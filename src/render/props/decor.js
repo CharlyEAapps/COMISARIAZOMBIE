@@ -299,14 +299,11 @@ add('senal', {
 });
 
 add('arbusto', {
+  // Las hojas las pone gfx/Foliage.js; aquí, la base de ramas y unas flores.
   build(b, fp) {
     const rnd = fp.rnd, s = fp.p.s ?? 1;
-    const greens = [C.green, C.greenL, C.greenD];
-    for (let k = 0; k < 4; k++) {
-      const x = (rnd() - 0.5) * 0.5 * s, z = (rnd() - 0.5) * 0.5 * s, d = (0.45 + rnd() * 0.3) * s;
-      b.sphere(x, 0, z, d, d * 0.85, d, greens[k % 3], 7, { ao: 0.25 });
-    }
-    if (rnd() < 0.7) for (let k = 0; k < 4; k++) b.box((rnd() - 0.5) * 0.7 * s, 0.35 * s + rnd() * 0.2, (rnd() - 0.5) * 0.7 * s, 0.06, 0.06, 0.06, [C.pink, C.yellow, C.white][k % 3], { ao: 0 });
+    b.sphere(0, 0, 0, 0.5 * s, 0.4 * s, 0.5 * s, 0x1c2d14, 8, { mat: 'tela' });
+    if (rnd() < 0.7) for (let k = 0; k < 5; k++) b.sphere((rnd() - 0.5) * 0.6 * s, 0.3 * s + rnd() * 0.22, (rnd() - 0.5) * 0.6 * s, 0.06, 0.06, 0.06, [C.pink, C.yellow, C.white][k % 3], 6, { ao: 0, mat: 'hoja' });
   },
 });
 

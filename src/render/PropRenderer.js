@@ -35,11 +35,12 @@ export function bakeBuilder(builder, mats, target, culled = false) {
 /** Materiales de los props (todos con el recorte de oclusión). */
 export function makePropMaterials(atlas) {
   const solid = withCutaway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.0 }));
+  solid.userData.fx = { pbr: true };
   const glow = withCutaway(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const red = withCutaway(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const blue = withCutaway(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const glass = withCutaway(new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.15, metalness: 0.0, transparent: true, opacity: 0.3, depthWrite: false,
+    vertexColors: true, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.32, depthWrite: false,
   }));
   const sign = withCutaway(new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.7, alphaTest: 0.4 }));
   const screen = withCutaway(new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.4 }));
@@ -67,7 +68,7 @@ export class PropRenderer {
     this.group = new THREE.Group();
     this.group.name = 'props';
 
-    const { builder, instances, rooms, facade, interacts } = buildProps(grid, opts.overrides ?? propsData);
+    const { builder, instances, rooms, facade, interacts } = buildProps(grid, opts.overrides ?? propsData, { bevel: true });
     this.instances = instances;
     /** @type {{type:string,x:number,y:number,z:number,color:number}[]} */
     this.lightAnchors = builder.lights;
@@ -129,7 +130,7 @@ export class PropRenderer {
     const usesGlobal = id === 'fachada' || !!room?.globalLevel;
     if (part.level === level && (!usesGlobal || part.global === global)) return false;
     this.clearRoom(part);
-    const b = new PropBuilder();
+    const b = new PropBuilder({ bevel: true });
     if (id === 'fachada') buildFacade(b, this.grid, global);
     else buildRoom(b, this.grid, room, level, global);
     this.bakeRoom(id, b, level, global);

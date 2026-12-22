@@ -4,10 +4,10 @@
     "maxSubSteps": 5
   },
   "camera": {
-    "fov": 40,
-    "pitchDeg": 60,
-    "distance": 22,
-    "minDistance": 14,
+    "fov": 38,
+    "pitchDeg": 55,
+    "distance": 18.5,
+    "minDistance": 11,
     "maxDistance": 34,
     "zoomStep": 2,
     "followSharpness": 8,
@@ -16,7 +16,8 @@
   },
   "world": {
     "size": 80,
-    "cellSize": 1
+    "cellSize": 1,
+    "characterScale": 1.16
   },
   "quality": {
     "default": "media",
@@ -24,17 +25,29 @@
       "baja": {
         "pixelRatio": 1,
         "shadows": false,
-        "shadowMapSize": 512
+        "shadowMapSize": 512,
+        "bloom": false,
+        "ao": false,
+        "samples": 2,
+        "detail": 0
       },
       "media": {
-        "pixelRatio": 1.25,
+        "pixelRatio": 1.5,
         "shadows": true,
-        "shadowMapSize": 1024
+        "shadowMapSize": 1536,
+        "bloom": true,
+        "ao": false,
+        "samples": 4,
+        "detail": 1
       },
       "alta": {
         "pixelRatio": 2,
         "shadows": true,
-        "shadowMapSize": 2048
+        "shadowMapSize": 2048,
+        "bloom": true,
+        "ao": true,
+        "samples": 4,
+        "detail": 2
       }
     }
   },
@@ -433,13 +446,47 @@
     "dedupePx": 40,
     "aimHeight": 1,
     "bossIcon": "☠",
-    "specials": { "escupidor": "🤢", "explosivo": "💥", "tanque": "🦍" },
+    "specials": {
+      "escupidor": "🤢",
+      "explosivo": "💥",
+      "tanque": "🦍",
+      "gritona": "📢",
+      "sanitaria": "💉",
+      "bombero": "🚒",
+      "perro": "🐕"
+    },
     "layout": {
       "margin": 36,
-      "touch": { "top": 80, "bossBarExtra": 36, "sideTop": 66, "topMinX": 128, "bottomFrac": 0.2, "bottomPx": 0, "cornerFrac": 0.3, "leftMinY": 150, "leftMaxFromBottom": 150, "rightMaxFromBottom": 250 },
-      "desktop": { "top": 24, "bossBarExtra": 76, "sideTop": 24, "topMinX": 290, "bottomFrac": 0, "bottomPx": 170, "cornerFrac": 0.2, "leftMinY": 430, "leftMaxFromBottom": 24, "rightMaxFromBottom": 200 }
+      "touch": {
+        "top": 80,
+        "bossBarExtra": 36,
+        "sideTop": 66,
+        "topMinX": 128,
+        "bottomFrac": 0.2,
+        "bottomPx": 0,
+        "cornerFrac": 0.3,
+        "leftMinY": 150,
+        "leftMaxFromBottom": 150,
+        "rightMaxFromBottom": 250
+      },
+      "desktop": {
+        "top": 24,
+        "bossBarExtra": 76,
+        "sideTop": 24,
+        "topMinX": 290,
+        "bottomFrac": 0,
+        "bottomPx": 170,
+        "cornerFrac": 0.2,
+        "leftMinY": 430,
+        "leftMaxFromBottom": 24,
+        "rightMaxFromBottom": 200
+      }
     },
-    "hurt": { "range": 3, "duration": 0.5, "strength": 0.9 }
+    "hurt": {
+      "range": 3,
+      "duration": 0.5,
+      "strength": 0.9
+    }
   },
   "touch": {
     "leftZone": 0.5,
@@ -451,7 +498,7 @@
     "aimDistance": 8,
     "assistAngleDeg": 14,
     "assistRange": 12,
-    "cameraDistance": 19,
+    "cameraDistance": 17,
     "fireStickInset": 95,
     "fireGrab": 1.9,
     "buildDistance": 1.6,

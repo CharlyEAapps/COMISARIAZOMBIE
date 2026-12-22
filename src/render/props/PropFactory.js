@@ -4,7 +4,7 @@ import { OUTDOOR } from './outdoor.js';
 import { DECOR } from './decor.js';
 import { ROOM_FURNITURE, ROOM_DECOR } from './rooms.js';
 import { defaultDecor } from './layout.js';
-import { FLOOR_COLORS } from '../MapRenderer.js';
+import { VEHICLES } from './vehicles.js';
 import { ROOMS_LIST, ROOM_RECTS, roomAt, roomSigns, wallPoint, roomMaxLevel, STATION } from '../../systems/Station.js';
 
 // Fábrica de props. El EDIFICIO sale de src/data/station.json: cada sala trae sus muebles
@@ -13,7 +13,7 @@ import { ROOMS_LIST, ROOM_RECTS, roomAt, roomSigns, wallPoint, roomMaxLevel, STA
 // 'L') y se clasifica por forma (con posibilidad de forzarlo desde props.json). Todo se acumula
 // en PropBuilders (capas): uno para lo fijo y uno por cada sala con nivel (se rehace al subirla).
 
-export const TYPES = { ...FURNITURE, ...OUTDOOR, ...DECOR, ...ROOM_FURNITURE, ...ROOM_DECOR };
+export const TYPES = { ...FURNITURE, ...OUTDOOR, ...VEHICLES, ...DECOR, ...ROOM_FURNITURE, ...ROOM_DECOR };
 
 /** Salas del edificio (coordenadas de celda, inclusivas), sacadas de station.json. */
 export const ROOMS = ROOM_RECTS;
@@ -147,25 +147,12 @@ function hash(...n) {
   return h >>> 0;
 }
 
-// Color del terreno (hex sRGB, como en MapRenderer) convertido a lineal para los colores por vértice.
-const srgbToLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-function terrainRgb(hex) {
-  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => srgbToLinear(v / 255));
-}
-
-function groundColor(grid, g) {
-  for (let j = g.j0 - 1; j <= g.j1 + 1; j++) {
-    for (let i = g.i0 - 1; i <= g.i1 + 1; i++) {
-      if (!grid.inBounds(i, j)) continue;
-      const ch = grid.chars[grid.index(i, j)];
-      if (ch === 'o') continue;
-      const f = grid.tiles[ch]?.floor;
-      if (f === 'hierba') return terrainRgb(FLOOR_COLORS.hierba[1]);
-      if (f === 'asfalto') return terrainRgb(FLOOR_COLORS.asfalto[1]);
-    }
-  }
-  return terrainRgb(FLOOR_COLORS.asfalto[1]);
-}
+/** Clase de material (Builder → PBR) de los colores sueltos de cada tipo de prop. */
+const MAT_BY_TYPE = {
+  patrulla: 'pintura', civil: 'pintura', furgoneta: 'pintura', contenedor: 'pintura', caseta: 'pintura', generador: 'pintura', vending: 'pintura',
+  sofa: 'tela', alfombra: 'tela', manta_suelo: 'tela', camastro: 'tela', camillas: 'tela', biombo: 'tela', bolsas_suelo: 'plastico', chalecos_armeria: 'tela', perchero_chalecos: 'tela',
+  wc: 'ceramica', lavabos: 'ceramica', duchas: 'ceramica', arbusto: 'hoja', planta: 'hoja', planta_deco: 'hoja', papeles_suelo: 'papel', acabado_sala: 'mate', linea: 'mate',
+};
 
 /**
  * Colocador ligado a un builder: construye un tipo en una posición (celdas) y devuelve sus límites.
@@ -178,11 +165,13 @@ function makePlacer(b, grid) {
   return (type, def, meta) => {
     b.root(wx(meta.u), meta.y ?? 0, wz(meta.v), meta.rot * DEG);
     b.resetBounds();
+    b.matClass = MAT_BY_TYPE[type] ?? null;
     const fp = {
       type, lw: meta.lw, ld: meta.ld, rot: meta.rot, seed: meta.seed, variant: meta.variant,
       rnd: rng(meta.seed), p: meta.p ?? {}, level: meta.level, global: meta.global,
     };
     def.build(b, fp);
+    b.matClass = null;
     return { fp, bounds: { ...b.bounds } };
   };
 }
@@ -287,8 +276,8 @@ export const LEVEL_ROOMS = ROOMS_LIST.filter((r) => (r.upgrades ?? []).length ||
  * @returns {{ builder, instances, rooms: Map<string, {builder, instances}>, facade: {builder, instances}, interacts }}
  *   builder = lo fijo (exterior y salas sin nivel); rooms = un builder por sala con nivel.
  */
-export function buildProps(grid, overrides = {}) {
-  const b = new PropBuilder();
+export function buildProps(grid, overrides = {}, opts = {}) {
+  const b = new PropBuilder(opts);
   const place = makePlacer(b, grid);
   const cs = grid.cellSize;
   const wx = (u) => grid.originX + u * cs;
@@ -301,11 +290,6 @@ export function buildProps(grid, overrides = {}) {
   for (const ch of ['o', 'c', 'k', 'L']) groupsAll.push(...findGroups(grid, ch, claimed));
   for (const g of groupsAll) {
     const cls = classifyGroup(grid, g, overrides);
-    if (g.ch === 'o' && !cls.room) {
-      // Exterior: la baldosa 'o' dibuja suelo interior; se tapa con el color del terreno.
-      b.root(wx((g.i0 + g.i1 + 1) / 2), 0, wz((g.j0 + g.j1 + 1) / 2), 0);
-      b.box(0, 0, 0, g.w, 0.012, g.h, groundColor(grid, g), { ao: 0 });
-    }
     placeGroup(place, g, cls, {}, instances, companions);
   }
   // Decoración exterior (layout.js + props.json) y acompañantes de los muebles.
@@ -318,7 +302,7 @@ export function buildProps(grid, overrides = {}) {
   const anchors = [b.interacts];
   for (const room of ROOMS_LIST) {
     if (LEVEL_ROOMS.includes(room.id)) {
-      const rb = new PropBuilder();
+      const rb = new PropBuilder(opts);
       const inst = buildRoom(rb, grid, room, 0, 0);
       rooms.set(room.id, { builder: rb, instances: inst });
       instances.push(...inst);
@@ -328,7 +312,7 @@ export function buildProps(grid, overrides = {}) {
       instances.push(...buildRoom(b, grid, room, 0, 0));
     }
   }
-  const fb = new PropBuilder();
+  const fb = new PropBuilder(opts);
   const facade = { builder: fb, instances: buildFacade(fb, grid, 0) };
   instances.push(...facade.instances);
 

@@ -1,121 +1,10 @@
 import { C, PI } from './common.js';
 
-// Props bloqueantes del exterior: coches, furgoneta, contenedores, farolas, árboles,
-// mástiles, caseta de vigilancia y generador.
+// Props bloqueantes del exterior: contenedores, farolas, árboles, mástiles, caseta de
+// vigilancia y generador. Los vehículos están en vehicles.js.
 
 export const OUTDOOR = {};
 const add = (name, def) => { OUTDOOR[name] = { blocking: true, ...def }; };
-
-const WHEEL = (b, x, z, r = 0.3, w = 0.22) => {
-  b.cyl(x, r, z, r, r, w, C.black, 12, { rx: PI / 2, oy: -w / 2, ao: 0 });
-  b.cyl(x, r, z + (z > 0 ? w / 2 + 0.004 : -w / 2 - 0.004), r * 0.55, r * 0.55, 0.01, C.steelL, 10, { rx: PI / 2, ao: 0 });
-};
-
-/** Sirenas: cúpulas roja (capa 'red') y azul (capa 'blue') sobre una base. */
-function lightBar(b, x, y, len = 1.2, rnd) {
-  const half = len / 2;
-  b.box(x, y, 0, 0.36, 0.045, len, C.iron);
-  b.box(x, y + 0.045, -half / 2 - 0.01, 0.3, 0.11, half - 0.06, 0xff3a3a, { layer: 'red', ao: 0.05 });
-  b.box(x, y + 0.045, half / 2 + 0.01, 0.3, 0.11, half - 0.06, 0x3a6aff, { layer: 'blue', ao: 0.05 });
-  b.box(x, y + 0.045, 0, 0.3, 0.11, 0.1, C.white, { ao: 0.05 });
-  b.box(x, y + 0.155, 0, 0.32, 0.015, len - 0.04, C.iron, { ao: 0 });
-  b.light('sirena', x, y + 0.2, -half / 2, 0xff2a2a);
-  b.light('sirena', x, y + 0.2, half / 2, 0x2a5aff);
-}
-
-function sedan(b, fp, o) {
-  const L = 3.92, W = 1.66, body = o.body, stripe = o.stripe, roof = o.roof ?? body;
-  for (const sx of [-1.22, 1.2]) for (const sz of [-1, 1]) WHEEL(b, sx, sz * (W / 2 - 0.08));
-  b.box(0, 0.18, 0, L, 0.5, W, body);                                  // carrocería baja
-  if (stripe != null) b.box(0, 0.36, 0, L + 0.012, 0.16, W + 0.012, stripe, { ao: 0 });
-  b.box(1.4, 0.68, 0, 1.1, 0.1, W - 0.06, body);                       // capó
-  b.box(-1.5, 0.68, 0, 0.85, 0.12, W - 0.06, body);                    // maletero
-  b.box(-0.05, 0.68, 0, 1.9, 0.3, W - 0.1, 0x2a3a4f, { ao: 0.05 });  // cristales bajos
-  b.box(-0.15, 0.98, 0, 1.36, 0.2, W - 0.2, 0x2a3a4f, { ao: 0.05 });  // cristales altos
-  b.box(-0.15, 1.18, 0, 1.44, 0.06, W - 0.2, roof);                    // techo
-  for (const sz of [-1, 1]) {
-    for (const px of [-0.95, -0.12, 0.84]) b.box(px, 0.68, sz * (W / 2 - 0.045), 0.08, 0.3, 0.05, body, { ao: 0.05 });
-    for (const px of [-0.8, -0.12, 0.55]) b.box(px, 0.98, sz * (W / 2 - 0.1), 0.07, 0.2, 0.05, body, { ao: 0.05 });
-    b.box(-0.45, 0.5, sz * (W / 2 + 0.004), 0.012, 0.3, 0.005, 0x4a4f57, { ao: 0 });
-    b.box(0.4, 0.5, sz * (W / 2 + 0.004), 0.012, 0.3, 0.005, 0x4a4f57, { ao: 0 });
-    b.box(0.2, 0.56, sz * (W / 2 + 0.012), 0.12, 0.025, 0.02, C.steelD, { ao: 0 });
-    b.box(0.9, 0.88, sz * (W / 2 + 0.06), 0.1, 0.08, 0.1, body, { ao: 0.05 });
-  }
-  // parachoques, parrilla, faros y pilotos
-  b.box(L / 2 + 0.03, 0.14, 0, 0.1, 0.2, W - 0.06, C.iron);
-  b.box(-L / 2 - 0.03, 0.14, 0, 0.1, 0.2, W - 0.06, C.iron);
-  b.box(L / 2 + 0.002, 0.36, 0, 0.02, 0.12, 0.7, C.black, { ao: 0 });
-  for (const sz of [-1, 1]) {
-    b.box(L / 2 + 0.002, 0.45, sz * 0.58, 0.03, 0.09, 0.22, 0xfff2c0, { layer: 'glow', ao: 0 });
-    b.box(-L / 2 - 0.002, 0.45, sz * 0.58, 0.03, 0.09, 0.22, 0xff3030, { layer: 'glow', ao: 0 });
-  }
-  b.box(-L / 2 - 0.002, 0.36, 0, 0.02, 0.07, 0.3, C.white, { ao: 0 });
-  b.light('lampara', L / 2 + 0.2, 0.5, 0.58, 0xfff2c0);
-  b.light('lampara', L / 2 + 0.2, 0.5, -0.58, 0xfff2c0);
-}
-
-add('patrulla', {
-  build(b, fp) {
-    const blue = fp.variant === 'azul';
-    sedan(b, fp, { body: blue ? C.blue : 0xf3f1ea, stripe: blue ? C.white : C.blue, roof: blue ? C.white : 0xf3f1ea });
-    for (const sz of [-1, 1]) {
-      b.push(0, 0, sz * 0.838, sz > 0 ? 0 : PI);
-      b.sprite('policia_lado', sz > 0 ? -0.1 : 0.1, 0.4, 0, 1.3, 0.254);
-      b.pop();
-    }
-    b.box(1.96, 0.62, -0.32, 0.03, 0.04, 0.12, 0xff3a3a, { layer: 'red', ao: 0 });
-    b.box(1.96, 0.62, 0.32, 0.03, 0.04, 0.12, 0x3a6aff, { layer: 'blue', ao: 0 });
-    lightBar(b, -0.1, 1.24, 1.15);
-    b.cyl(-0.4, 1.24, 0, 0.015, 0.015, 0.2, C.iron, 6); // antena
-    b.interact('coche_sirena', 'Sirena del coche', 0.3, (fp.rot === 0 ? 1 : -1) * (fp.ld / 2 + 0.5));
-  },
-});
-
-add('civil', {
-  build(b, fp) {
-    const col = fp.variant && /^#?[0-9a-f]{6}$/i.test(String(fp.variant)) ? parseInt(String(fp.variant).replace('#', ''), 16) : [0xd9a441, 0x4fa6a0, 0xc2564b, 0x7d8794][fp.seed % 4];
-    sedan(b, fp, { body: col, stripe: null });
-  },
-});
-
-add('furgoneta', {
-  build(b, fp) {
-    const W = 1.7, white = 0xf3f1ea;
-    for (const sx of [-1.15, 1.25]) for (const sz of [-1, 1]) WHEEL(b, sx, sz * (W / 2 - 0.08), 0.32, 0.24);
-    b.box(0, 0.2, 0, 3.92, 0.55, W, white);
-    b.box(0, 0.36, 0, 3.93, 0.18, W + 0.012, C.blue, { ao: 0 });
-    b.box(-0.55, 0.75, 0, 2.7, 1.0, W - 0.02, white);                   // caja
-    b.box(0.95, 0.75, 0, 1.05, 0.62, W - 0.06, 0x2a3a4f, { ao: 0.05 }); // cabina acristalada
-    b.box(0.95, 1.37, 0, 1.15, 0.06, W - 0.04, white);
-    b.box(1.65, 0.75, 0, 0.55, 0.1, W - 0.06, white);                    // capó
-    for (const sz of [-1, 1]) {
-      b.box(0.5, 0.75, sz * (W / 2 - 0.05), 0.07, 0.62, 0.05, white, { ao: 0.05 });
-      b.box(1.35, 0.75, sz * (W / 2 - 0.05), 0.07, 0.62, 0.05, white, { ao: 0.05 });
-      b.box(1.0, 0.93, sz * (W / 2 + 0.06), 0.1, 0.08, 0.1, white, { ao: 0.05 });
-      b.box(0.95, 0.4, sz * (W / 2 + 0.01), 0.012, 0.7, 0.005, 0x4a4f57, { ao: 0 });
-      b.push(0, 0, sz * (W / 2 - 0.02 + 0.016), sz > 0 ? 0 : PI);
-      b.sprite('policia_lado', sz > 0 ? -0.6 : 0.6, 1.25, 0, 1.9, 0.371);
-      b.pop();
-    }
-    // luna trasera con rejilla y puertas
-    b.box(-L2(), 0.95, 0, 0.012, 0.5, 1.2, 0x2a3a4f, { ao: 0 });
-    for (let k = 0; k < 6; k++) b.box(-L2() - 0.01, 0.95, -0.5 + k * 0.2, 0.012, 0.5, 0.025, C.iron, { ao: 0 });
-    b.box(-L2() - 0.01, 0.75, 0, 0.01, 1.0, 0.012, 0x4a4f57, { ao: 0 });
-    // paragolpes, parrilla y faros
-    b.box(2.0, 0.16, 0, 0.1, 0.22, W - 0.06, C.iron);
-    b.box(-1.97, 0.16, 0, 0.1, 0.22, W - 0.06, C.iron);
-    b.box(1.93, 0.45, 0, 0.02, 0.14, 0.8, C.black, { ao: 0 });
-    for (const sz of [-1, 1]) {
-      b.box(1.93, 0.5, sz * 0.66, 0.03, 0.1, 0.22, 0xfff2c0, { layer: 'glow', ao: 0 });
-      b.box(-1.96, 0.55, sz * 0.7, 0.03, 0.12, 0.14, 0xff3030, { layer: 'glow', ao: 0 });
-    }
-    b.box(1.93, 0.66, -0.34, 0.03, 0.04, 0.12, 0xff3a3a, { layer: 'red', ao: 0 });
-    b.box(1.93, 0.66, 0.34, 0.03, 0.04, 0.12, 0x3a6aff, { layer: 'blue', ao: 0 });
-    lightBar(b, 0.95, 1.43, 1.2);
-    b.box(-0.9, 1.75, 0, 0.5, 0.1, 0.5, C.steelL);   // ventilador
-  },
-});
-const L2 = () => 1.97;
 
 // ---------------------------------------------------------------- contenedor de basura
 add('contenedor', {
@@ -154,17 +43,21 @@ add('farola', {
 
 // ---------------------------------------------------------------- árbol y mástil
 add('arbol', {
-  ground: true,
   build(b, fp) {
-    const rnd = fp.rnd;
-    b.box(0, 0, 0, 0.26, 1.15, 0.26, C.woodD);
-    b.box(0.0, 0.0, 0, 0.36, 0.1, 0.36, C.woodDD, { ao: 0 });
-    const g = [C.green, C.greenL, C.greenD];
-    b.box(0, 0.9, 0, 0.92, 0.55, 0.92, g[0], { ry: 0.0 });
-    b.box(0, 1.4, 0, 0.78, 0.5, 0.78, g[1], { ry: 0.3 });
-    b.box(0, 1.85, 0, 0.55, 0.45, 0.55, g[2], { ry: 0.15 });
-    b.box(0.2 + rnd() * 0.1, 1.25, 0.25, 0.14, 0.14, 0.14, C.red, { ao: 0 });
-    b.box(-0.25, 0.85, 0.3, 0.14, 0.14, 0.14, C.yellow, { ao: 0 });
+    // Alcorque, tronco y ramas; la copa (hojas con viento) la pone gfx/Foliage.js.
+    const rnd = fp.rnd, bark = 0x5a4432, barkD = 0x473526;
+    b.box(0, 0, 0, 0.94, 0.05, 0.94, 0x6d6a64, { mat: 'mate' });
+    b.box(0, 0.045, 0, 0.78, 0.02, 0.78, 0x33271c, { mat: 'tela', bevel: 0 });
+    let x = 0, z = 0;
+    for (let k = 0; k < 4; k++) {
+      const r = 0.115 - k * 0.018, nx = x + (rnd() - 0.5) * 0.06, nz = z + (rnd() - 0.5) * 0.06;
+      b.cyl(x, 0.05 + k * 0.38, z, r - 0.014, r, 0.4, k & 1 ? barkD : bark, 9, { mat: 'tela', ao: 0.05, rx: (nz - z) / 0.4, rz: -(nx - x) / 0.4 });
+      x = nx; z = nz;
+    }
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.57 + rnd();
+      b.cyl(x, 1.25 + k * 0.08, z, 0.018, 0.045, 0.55, barkD, 6, { mat: 'tela', ry: a, rx: 0.75, ao: 0 });
+    }
   },
 });
 

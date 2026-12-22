@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { PARTS, PART_NAMES, partGeometry } from './BlockyCharacter.js';
+import { Pose, B, trot } from './gfx/Rig.js';
+import { frames } from './gfx/Crew.js';
+import { PropBuilder } from './props/Builder.js';
+import { VEHICLES } from './props/vehicles.js';
+import { bakeBuilder } from './PropRenderer.js';
 
 // Dibuja lo que crean las misiones (src/systems/Missions.js): la caja de pruebas, el gato, el
 // concejal, el coche patrulla y los anillos de aviso; y aplica sus efectos globales a la escena
@@ -38,112 +42,45 @@ function buildBox() {
   } };
 }
 
-function buildCat() {
-  const root = new THREE.Group();
-  const fur = std(0xd9923a), dark = std(0x8a5a22), eye = new THREE.MeshBasicMaterial({ color: 0x1a1a1a }), pink = std(0xe99a9a);
-  const body = box(0.3, 0.2, 0.55, fur, 0, 0.3, 0);
-  const head = new THREE.Group();
-  head.position.set(0, 0.42, 0.33);
-  head.add(box(0.24, 0.22, 0.22, fur, 0, 0, 0));
-  head.add(box(0.07, 0.09, 0.05, dark, -0.08, 0.15, -0.02), box(0.07, 0.09, 0.05, dark, 0.08, 0.15, -0.02));
-  head.add(box(0.04, 0.04, 0.02, eye, -0.06, 0.03, 0.115), box(0.04, 0.04, 0.02, eye, 0.06, 0.03, 0.115));
-  head.add(box(0.04, 0.03, 0.02, pink, 0, -0.03, 0.115));
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.36, -0.28);
-  tail.add(box(0.06, 0.06, 0.34, dark, 0, 0.05, -0.16));
-  const legs = [[-0.1, 0.2], [0.1, 0.2], [-0.1, -0.2], [0.1, -0.2]].map(([x, z]) => {
-    const l = new THREE.Group();
-    l.position.set(x, 0.22, z);
-    l.add(box(0.07, 0.22, 0.07, dark, 0, -0.11, 0));
-    root.add(l);
-    return l;
-  });
-  root.add(body, head, tail);
-  return { root, animate(e, t, g) {
-    const speed = Math.hypot(e.vx ?? 0, e.vz ?? 0);
-    const carried = e.state === 'carried';
-    const sit = e.state === 'safe';
-    root.position.set(e.x, carried ? 0.78 : 0, e.z);
-    root.rotation.y = carried ? g.player.facing + Math.PI : (e.facing ?? 0);
-    const ph = t * (speed > 2 ? 22 : 12);
-    legs.forEach((l, k) => { l.rotation.x = speed > 0.1 ? Math.sin(ph + (k % 2 ? Math.PI : 0) + (k > 1 ? Math.PI / 2 : 0)) * 0.7 : 0; });
-    tail.rotation.y = Math.sin(t * (speed > 2 ? 14 : 4)) * 0.5;
-    tail.rotation.x = sit ? -0.2 : speed > 2 ? -0.3 : 0.5;
-    head.rotation.x = sit ? -0.15 : 0;
-    root.scale.setScalar(carried ? 0.85 : 1);
-    body.position.y = 0.3 + (e.hurt > 0 ? 0.03 : 0);
-  } };
+const WHITE = new THREE.Color(1, 1, 1);
+/** Vista de un personaje con esqueleto (gato, concejal). */
+function actor(game, id, scale, animate) {
+  const root = new THREE.Group(), P = new Pose(), row = game.crew.row();
+  return { root, row, animate(e, t, g) { P.clear(); P.scale = scale; P.x = e.x; P.y = 0; P.z = e.z; animate(P, e, t, g); frames(g.crew.rig(id), P); g.crew.draw(id, row, P, WHITE, WHITE, WHITE, e.hurt > 0 ? 0.6 : 0, 0, 0, 2); } };
 }
 
-function buildConcejal() {
-  const root = new THREE.Group();
-  const colors = { legL: 0x3d4048, legR: 0x3d4048, torso: 0x59606e, armL: 0x59606e, armR: 0x59606e, head: 0xe2b48c };
-  const mats = {}, parts = {};
-  for (const n of PART_NAMES) {
-    mats[n] = std(colors[n]);
-    const m = new THREE.Mesh(partGeometry(n), mats[n]);
-    m.position.fromArray(PARTS[n].pivot);
-    m.castShadow = true;
-    root.add(m);
-    parts[n] = m;
-  }
-  // Camisa blanca, corbata roja y pelo cano de político.
-  parts.torso.add(box(0.12, 0.5, 0.02, std(0xf2efe6), 0, 0.3, 0.145), box(0.05, 0.36, 0.025, std(0xc23a3a), 0, 0.26, 0.155));
-  parts.head.add(box(0.4, 0.07, 0.4, std(0xb8b8b8), 0, 0.37, 0), box(0.04, 0.04, 0.02, new THREE.MeshBasicMaterial({ color: 0x1a1a1a }), -0.08, 0.2, 0.195), box(0.04, 0.04, 0.02, new THREE.MeshBasicMaterial({ color: 0x1a1a1a }), 0.08, 0.2, 0.195));
-  return { root, mats, animate(e, t, g) {
-    root.position.set(e.x, e.y ?? 0, e.z);
-    const p = g.player.position;
-    root.rotation.y = Math.atan2(p.x - e.x, p.z - e.z);
-    // Brazos en alto agitándose y un temblor de miedo.
-    parts.armL.rotation.x = -2.7 + Math.sin(t * 8) * 0.3;
-    parts.armR.rotation.x = -2.5 + Math.sin(t * 8 + 1.3) * 0.35;
-    parts.armL.rotation.z = -0.25; parts.armR.rotation.z = 0.25;
-    parts.legL.rotation.x = Math.sin(t * 16) * 0.08; parts.legR.rotation.x = -Math.sin(t * 16) * 0.08;
-    root.position.y += Math.abs(Math.sin(t * 6)) * 0.04;
-    const flash = e.hurt > 0 ? 0.7 : 0;
-    for (const n of PART_NAMES) mats[n].emissive.setRGB(flash, 0, 0);
-  } };
-}
+const buildCat = (game) => actor(game, 'gato', 0.62, (P, e, t, g) => {
+  const speed = Math.hypot(e.vx ?? 0, e.vz ?? 0), carried = e.state === 'carried', sit = e.state === 'safe';
+  trot(P, t * (speed > 2 ? 16 : 9), speed > 0.1 ? 1 : 0, speed > 2 ? 1 : 0);
+  P.set(B.extra, speed > 2 ? -0.2 : 0.7, Math.sin(t * (speed > 2 ? 14 : 3)) * 0.45); P.set(B.head, sit ? -0.15 : 0, Math.sin(t * 0.8) * 0.4 * (speed < 0.1 ? 1 : 0));
+  if (sit) { P.set(B.hips, -0.6); P.set(B.thL, -1.0); P.set(B.thR, -1.0); P.set(B.shL, 1.2); P.set(B.shR, 1.2); P.lift = -0.14; }
+  P.y = carried ? 0.95 : 0; P.yaw = carried ? g.player.facing + Math.PI / 2 : (e.facing ?? 0);
+});
 
-function buildCar() {
-  const root = new THREE.Group();
-  const body = std(0x1b1f27, { roughness: 0.5, metalness: 0.2 }), white = std(0xeceff2, { roughness: 0.5 });
-  const glass = std(0x1f3a52, { roughness: 0.2 }), tire = std(0x15171b);
-  const red = new THREE.MeshBasicMaterial({ color: 0xff2a2a }), blue = new THREE.MeshBasicMaterial({ color: 0x2a6aff });
-  const head = new THREE.MeshBasicMaterial({ color: 0xfff1b0 });
-  // Largo en X (4 m), ancho en Z (1,9 m).
-  const parts = [
-    box(4.0, 0.6, 1.9, body, 0, 0.55, 0), box(2.0, 0.5, 1.7, body, -0.1, 1.1, 0),
-    box(1.9, 0.18, 1.72, white, -0.1, 1.38, 0), box(1.25, 0.5, 1.93, white, 0.55, 0.52, 0), box(0.9, 0.5, 1.93, white, -1.45, 0.52, 0),
-    box(0.05, 0.28, 1.5, glass, 0.92, 1.12, 0), box(0.05, 0.28, 1.5, glass, -1.12, 1.12, 0),
-    box(1.2, 0.24, 0.04, glass, -0.1, 1.12, 0.86), box(1.2, 0.24, 0.04, glass, -0.1, 1.12, -0.86),
-    box(0.05, 0.14, 0.4, head, 2.0, 0.62, 0.6), box(0.05, 0.14, 0.4, head, 2.0, 0.62, -0.6),
-  ];
-  for (const p of parts) root.add(p);
-  for (const [x, z] of [[1.25, 0.95], [1.25, -0.95], [-1.25, 0.95], [-1.25, -0.95]]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), tire);
-    w.rotation.x = Math.PI / 2;
-    w.position.set(x, 0.34, z);
-    w.castShadow = true;
-    root.add(w);
-  }
-  const bar = new THREE.Group();
-  bar.position.set(-0.1, 1.55, 0);
-  const lr = box(0.2, 0.12, 0.7, red, 0, 0, 0.36), lb = box(0.2, 0.12, 0.7, blue, 0, 0, -0.36);
-  bar.add(lr, lb);
-  root.add(bar);
-  return { root, mats: { body, white }, animate(e, t, g) {
+const buildConcejal = (game) => actor(game, 'concejal', 1.12, (P, e, t, g) => {
+  // Brazos en alto agitándose y un temblor de miedo.
+  const p = g.player.position, q = Math.sin(t * 16);
+  P.y = (e.y ?? 0) + Math.abs(Math.sin(t * 6)) * 0.04; P.yaw = Math.atan2(p.x - e.x, p.z - e.z);
+  P.set(B.thL, -0.18 + q * 0.06, 0.1, 0.06); P.set(B.thR, -0.12 - q * 0.06, -0.1, -0.06); P.set(B.shL, 0.3); P.set(B.shR, 0.25);
+  P.set(B.spine, 0.06, Math.sin(t * 3) * 0.15); P.set(B.head, -0.25, Math.sin(t * 5) * 0.35); P.set(B.jaw, 0.35 + Math.sin(t * 11) * 0.2);
+  P.set(B.uaL, -2.75 + Math.sin(t * 8) * 0.3, 0, 0.35); P.set(B.uaR, -2.6 + Math.sin(t * 8 + 1.3) * 0.35, 0, -0.35); P.set(B.faL, -0.4 + Math.sin(t * 9) * 0.3); P.set(B.faR, -0.4 - Math.sin(t * 9) * 0.3);
+});
+
+/** Coche patrulla de la misión: el mismo modelo que los del aparcamiento, con daños. */
+function buildCar(game) {
+  const root = new THREE.Group(), b = new PropBuilder({ bevel: true });
+  b.root(0, 0, 0); b.matClass = 'pintura'; VEHICLES.patrulla.build(b, { rot: 0, ld: 2, variant: 'azul' });
+  const M = game.props.materials, own = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = m.userData; return c; };
+  const solid = own(M.solid), red = own(M.red), blue = own(M.blue), glow = own(M.glow);
+  const baked = bakeBuilder(b, { ...M, solid, red, blue, glow }, root, true);
+  const dispose = () => { for (const g of baked.geometries) g.dispose(); for (const m of [solid, red, blue, glow]) m.dispose(); };
+  return { root, dispose, animate(e, t, g) {
     root.position.set(e.x + (e.hurt > 0 ? Math.sin(t * 60) * 0.03 : 0), 0, e.z);
     root.rotation.y = e.rot === 90 ? Math.PI / 2 : 0;
-    const dead = e.hp <= 0;
-    const dmg = 1 - clamp01(e.hp / e.maxHp);
-    body.color.setHex(dead ? 0x0c0c0e : 0x1b1f27);
-    white.color.setRGB(1 - dmg * 0.55, 1 - dmg * 0.55, 1 - dmg * 0.55);
-    if (dead) white.color.setHex(0x2a2a2e);
-    const on = !dead && Math.floor(g.time * 5) % 2 === 0;
-    red.color.setHex(dead ? 0x222222 : on ? 0xff2a2a : 0x551010);
-    blue.color.setHex(dead ? 0x222222 : on ? 0x1a2a55 : 0x2a6aff);
-    body.emissive.setRGB(e.hurt > 0 ? 0.5 : 0, 0, 0);
+    const dead = e.hp <= 0, dmg = 1 - clamp01(e.hp / e.maxHp), on = !dead && Math.floor(g.time * 5) % 2 === 0;
+    solid.color.setScalar(dead ? 0.12 : 1 - dmg * 0.55);
+    solid.emissive.setRGB(e.hurt > 0 ? 0.35 : 0, 0, 0);
+    red.color.setScalar(dead ? 0.1 : on ? 3 : 0.25); blue.color.setScalar(dead ? 0.1 : on ? 0.25 : 3); glow.color.setScalar(dead ? 0.1 : 1.6);
   } };
 }
 
@@ -176,7 +113,7 @@ export class MissionRenderer {
     }
     for (const e of M.entities) {
       if (this.views.has(e) || !BUILDERS[e.kind]) continue;
-      const v = BUILDERS[e.kind]();
+      const v = BUILDERS[e.kind](this.game);
       v.ring = null;
       if (RING_COLORS[e.kind]) {
         v.ringMat = new THREE.MeshBasicMaterial({ color: RING_COLORS[e.kind], transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -192,6 +129,8 @@ export class MissionRenderer {
 
   disposeView(v) {
     this.group.remove(v.root);
+    if (v.dispose) { v.dispose(); v.root.clear(); }
+    if (v.row != null) this.game.crew.freeRow(v.row);
     v.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     if (v.ring) { this.group.remove(v.ring); v.ringMat.dispose(); }
   }
@@ -219,19 +158,15 @@ export class MissionRenderer {
     this.applyFog(dt);
   }
 
-  /** Apagón: sin farolas ni charcos de luz (Lighting los recalcula cada frame, aquí se atenúan). */
+  /** Apagón: sin farolas ni luz interior (Lighting lee `blackout` al calcular la luz horneada). */
   applyBlackout(dt) {
     const g = this.game;
     const target = g.missions.fx.blackout ? 1 : 0;
     const bstep = dt / 1.2;
     this.blackK = clamp01(this.blackK + Math.max(-bstep, Math.min(bstep, target - this.blackK)));
     const k = this.blackK;
-    if (k <= 0.001) return;
-    const L = g.lighting;
-    const keep = 1 - k;
-    for (const m of [L.lampPools, L.interiorPools, L.focoPools]) if (m) m.material.opacity *= keep;
-    for (const pl of [...L.lampLights, ...L.focoLights]) pl.intensity *= keep;
-    g.renderer.hemi.intensity *= 1 - 0.4 * k;
+    g.lighting.blackout = k;
+    if (k > 0.001) g.renderer.hemi.intensity *= 1 - 0.4 * k;
   }
 
   /** Niebla: acerca la niebla a la cámara (en proporción a su distancia al policía) y la aclara. */

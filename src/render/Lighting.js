@@ -1,26 +1,28 @@
 import * as THREE from 'three';
 import dn from '../data/daynight.json';
-import buildData from '../data/build.json';
-import despachoData from '../data/despacho.json';
+import { LightGrid } from './gfx/LightGrid.js';
+import { worldUniforms } from './gfx/WorldShading.js';
+import { charUniforms } from './gfx/Characters.js';
+import { ROOM_RECTS, STATION } from '../systems/Station.js';
 
 // Iluminación día/noche. Número de luces FIJO (cambiarlo recompila todos los shaders):
-// hemisférica + sol/luna (Renderer) + linterna + N luces de farola reasignadas a las más
-// cercanas + 1 luz de alarma. El resto de farolas y lámparas son "charcos de luz" aditivos
-// en el suelo (sin coste de iluminación).
+// hemisférica + sol/luna (Renderer) + linterna + luz de alarma + fogonazo (Effects). Las lámparas,
+// farolas y focos van horneados en la rejilla de luz (gfx/LightGrid), sin límite de número.
 
-function radialTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.35, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+/** Plantilla óptica de la linterna: anillos suaves y reflector irregular. */
+function cookieTexture() {
+  const n = 128, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (x + 0.5) / n * 2 - 1, dy = (y + 0.5) / n * 2 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    let v = 0.62 + 0.38 * Math.exp(-r * r * 9) + 0.05 * Math.sin(r * 34) * (1 - r) + 0.035 * Math.sin(a * 9 + r * 5);
+    v *= 1 - Math.max(0, Math.min(1, (r - 0.72) / 0.28)) ** 1.5;
+    const k = (y * n + x) * 4, c = Math.max(0, Math.min(1, v)) * 255;
+    d[k] = c; d[k + 1] = c; d[k + 2] = c * 0.97; d[k + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 
 const PAL = {};
@@ -28,8 +30,10 @@ for (const [k, p] of Object.entries(dn.palettes)) {
   PAL[k] = {
     background: new THREE.Color(p.background), hemiSky: new THREE.Color(p.hemiSky),
     hemiGround: new THREE.Color(p.hemiGround), sun: new THREE.Color(p.sun),
-    hemiIntensity: p.hemiIntensity, sunIntensity: p.sunIntensity,
-    fogNear: p.fogNear, fogFar: p.fogFar, exposure: p.exposure,
+    hemiIntensity: p.hemiIntensity, sunIntensity: p.sunIntensity, envIntensity: p.envIntensity,
+    fogNear: p.fogNear, fogFar: p.fogFar, exposure: p.exposure, env: p.env,
+    shadowTint: new THREE.Vector3(...p.shadowTint), lightTint: new THREE.Vector3(...p.lightTint),
+    sat: p.sat, contrast: p.contrast, vignette: p.vignette, bloom: p.bloom, sunHeight: p.sunHeight,
   };
 }
 
@@ -37,80 +41,80 @@ export class Lighting {
   constructor(game) {
     this.game = game;
     this.cfg = dn.lights;
-    const { scene } = game;
+    const { scene, grid } = game;
     this.r = game.renderer;
     this.nightFactor = 0;
     this.alarmTimer = 0;
     this.flashlightMul = 1; // mejora permanente "Linterna LED"
+    this.blackout = 0;      // 0..1: apagón de una misión (sin farolas ni interior)
+    this.lightning = 0;     // destello de relámpago (Weather)
 
     // Linterna del policía.
     const L = this.cfg;
     this.flashlight = new THREE.SpotLight(0xfff2d8, 0, L.flashlightDistance, THREE.MathUtils.degToRad(L.flashlightAngleDeg), L.flashlightPenumbra, 1.2);
-    this.flashlight.shadow.mapSize.set(512, 512);
+    this.flashlight.shadow.mapSize.set(1024, 1024);
     this.flashlight.shadow.camera.near = 0.3;
     this.flashlight.shadow.bias = -0.002;
+    this.flashlight.shadow.radius = 2;
+    this.cookie = cookieTexture();
+    this.flashlight.map = this.cookie;
     scene.add(this.flashlight, this.flashlight.target);
-
-    // Luces reales de farola (pocas) que se asignan a las farolas más cercanas.
-    this.lampLights = [];
-    for (let i = 0; i < L.lampPointLights; i++) {
-      const pl = new THREE.PointLight(0xffd49a, 0, L.lampPointDistance, 1.5);
-      scene.add(pl);
-      this.lampLights.push(pl);
-    }
-    this.assignTimer = 0;
-    this._sorted = []; // reutilizado al ordenar farolas por distancia
-
-    // Focos construidos: unas pocas luces reales (las de los más cercanos al jugador) y un
-    // charco de luz por foco.
-    this.focoLights = [];
-    for (let i = 0; i < L.focoPointLights; i++) {
-      const pl = new THREE.PointLight(0xfff4e0, 0, L.focoPointDistance, 1.4);
-      scene.add(pl);
-      this.focoLights.push(pl);
-    }
-    this._focoVersion = -1;
-    this._yardVersion = -1;
-    this._focoAll = []; // focos construidos + focos del patio (despacho del comisario)
-    this._focoDrawn = [];
-    this._focoSorted = [];
 
     // Luz roja de alarma.
     this.alarmLight = new THREE.PointLight(0xff2a2a, 0, 40, 1.2);
     scene.add(this.alarmLight);
 
-    this.poolTexture = radialTexture();
-    this.lampPools = null;
-    this.interiorPools = null;
+    // Rejilla de luz horneada y rectángulo del edificio (para la lluvia).
+    this.lightGrid = new LightGrid(grid);
+    const [x0, y0, x1, y1] = STATION.building, cs = grid.cellSize;
+    this.inRect = [grid.originX + (x0 + 0.35) * cs, grid.originZ + (y0 + 0.35) * cs, grid.originX + (x1 + 0.65) * cs, grid.originZ + (y1 + 0.65) * cs];
+    worldUniforms.uInRect.value.fromArray(this.inRect);
+    this._focoVersion = -1;
+    this._yardVersion = -1;
+    this._focoAll = []; // focos construidos + focos del patio (despacho del comisario)
     this.anchors = [];
-    this.setAnchors(game.grid.lights.map(({ i, j }) => ({ type: 'farola', x: game.grid.centerX(i), y: 4.3, z: game.grid.centerZ(j) })));
+    this.setAnchors(grid.lights.map(({ i, j }) => ({ type: 'farola', x: grid.centerX(i), y: 4.3, z: grid.centerZ(j) })));
 
     this._c = new THREE.Color();
     this._v = new THREE.Vector3();
+    this._lampCol = new THREE.Color(L.grid.lampColor);
+    this._focoCol = new THREE.Color(L.grid.focoColor);
   }
 
-  /** Reconstruye los charcos de luz a partir de los anchors (farolas del mapa o de PropRenderer). */
-  setAnchors(anchors) {
-    const { scene } = this.game;
-    for (const m of [this.lampPools, this.interiorPools]) {
-      if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  /** Luces de techo de cada sala: repartidas por su rectángulo con el color de la sala. */
+  roomLights() {
+    const G = this.cfg.grid, g = this.game.grid, out = [];
+    for (const [id, r] of Object.entries(ROOM_RECTS)) {
+      const c = new THREE.Color(G.rooms[id]?.color ?? G.roomColor), e = (G.rooms[id]?.e ?? 1) * G.roomE;
+      const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+      const nx = Math.max(1, Math.round(w / G.roomSpacing)), nz = Math.max(1, Math.round(h / G.roomSpacing));
+      for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
+        out.push({
+          x: g.originX + (r.x0 + (a + 0.5) * w / nx) * g.cellSize, z: g.originZ + (r.y0 + (b + 0.5) * h / nz) * g.cellSize,
+          r: G.roomR, y: 2.4, e, color: [c.r, c.g, c.b],
+        });
+      }
     }
+    return out;
+  }
+
+  /** Hornea la luz a partir de los anchors (farolas del mapa y lámparas de PropRenderer). */
+  setAnchors(anchors) {
+    const G = this.cfg.grid;
     this.anchors = anchors;
     this.lamps = anchors.filter((a) => a.type === 'farola');
-    this.interior = anchors.filter((a) => a.type === 'lampara');
-    this.lampPools = this.makePools(this.lamps, this.cfg.lampPoolRadius, 0xffcf8a);
-    this.interiorPools = this.makePools(this.interior, this.cfg.interiorPoolRadius, 0xfff3d6);
-    if (!this.focoPools) {
-      const maxFocos = buildData.pieces.foco.maxCount + despachoData.upgrades.focos.positions.length;
-      this.focoPools = this.makePools(new Array(maxFocos).fill(null), this.cfg.focoPoolRadius, 0xfff6e2);
-      this.focoPools.count = 0;
+    const interior = this.roomLights();
+    const c = new THREE.Color();
+    for (const a of anchors) {
+      if (a.type !== 'lampara' && a.type !== 'pantalla') continue;
+      const k = a.type === 'lampara' ? G.accentE : G.screenE;
+      c.set(a.color);
+      interior.push({ x: a.x, z: a.z, r: G.accentR, y: 1, e: k, color: [c.r, c.g, c.b] });
     }
+    this.lightGrid.bakeStatic(interior, this.lamps, G);
   }
 
-  /**
-   * Coloca los charcos de los focos construidos y de los del patio (solo cuando cambian las
-   * construcciones o las mejoras del despacho).
-   */
+  /** Vuelve a hornear los focos construidos y los del patio cuando cambian. */
   syncFocos() {
     const build = this.game.build;
     const despacho = this.game.despacho;
@@ -119,54 +123,13 @@ export class Lighting {
     this._focoVersion = build.version;
     this._yardVersion = yv;
     const list = this._focoAll;
+    let sig = 0;
     list.length = 0;
-    for (const f of build.lights) list.push(f);
-    for (const f of despacho?.yardLights ?? []) list.push(f);
-    const m = new THREE.Matrix4();
-    const R = this.cfg.focoPoolRadius;
-    const max = this.focoPools.instanceMatrix.count;
-    // Los charcos son aditivos: si dos focos están muy juntos, se dibuja solo uno (si no,
-    // la suma quema la imagen).
-    const minD2 = (R * this.cfg.focoPoolSpacing) ** 2;
-    let n = 0;
-    for (const f of list) {
-      if (n >= max) break;
-      let near = false;
-      for (let q = 0; q < n; q++) {
-        const o = list[this._focoDrawn[q]];
-        if ((o.cx - f.cx) ** 2 + (o.cz - f.cz) ** 2 < minD2) { near = true; break; }
-      }
-      if (near) continue;
-      this._focoDrawn[n] = list.indexOf(f);
-      m.makeScale(R * 2, 1, R * 2);
-      m.setPosition(f.cx, 0.045, f.cz);
-      this.focoPools.setMatrixAt(n++, m);
-    }
-    this.focoPools.count = n;
-    this.focoPools.instanceMatrix.needsUpdate = true;
-    this.assignTimer = 0; // reasignar las luces reales ya
-  }
-
-  makePools(list, radius, color) {
-    const geo = new THREE.PlaneGeometry(1, 1);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({
-      map: this.poolTexture, color, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
-    });
-    const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
-    mesh.count = list.length;
-    const m = new THREE.Matrix4();
-    list.forEach((a, k) => {
-      if (!a) return;
-      m.makeScale(radius * 2, 1, radius * 2);
-      m.setPosition(a.x, 0.04, a.z);
-      mesh.setMatrixAt(k, m);
-    });
-    mesh.renderOrder = 2;
-    mesh.frustumCulled = false;
-    this.game.scene.add(mesh);
-    return mesh;
+    for (const f of build.lights) { list.push(f); sig = (sig * 31 + f.cx * 7 + f.cz * 13 + 1) % 1e9; }
+    for (const f of despacho?.yardLights ?? []) { list.push(f); sig = (sig * 31 + f.cx * 7 + f.cz * 13 + 2) % 1e9; }
+    if (sig === this._focoSig) return;
+    this._focoSig = sig;
+    this.lightGrid.bakeFocos(list, this.cfg.grid);
   }
 
   /** Activa/desactiva sombras de la linterna según la calidad. */
@@ -185,12 +148,11 @@ export class Lighting {
 
   dispose() {
     const { scene } = this.game;
-    for (const m of [this.lampPools, this.interiorPools, this.focoPools]) {
-      if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
-    }
-    this.poolTexture.dispose();
+    this.lightGrid.dispose();
+    this.cookie.dispose();
     this.flashlight.dispose();
-    for (const l of [...this.lampLights, ...this.focoLights, this.alarmLight]) { scene.remove(l); l.dispose(); }
+    scene.remove(this.flashlight, this.flashlight.target, this.alarmLight);
+    this.alarmLight.dispose();
   }
 
   update(dt) {
@@ -212,6 +174,25 @@ export class Lighting {
     r.sun.color.copy(a.sun).lerp(b.sun, t);
     r.sun.intensity = a.sunIntensity + (b.sunIntensity - a.sunIntensity) * t;
     r.renderer.toneMappingExposure = a.exposure + (b.exposure - a.exposure) * t;
+    r.sunHeight = a.sunHeight + (b.sunHeight - a.sunHeight) * t;
+    r.setEnvironment((t < 0.5 ? a : b).env);
+    scene.environmentIntensity = (a.envIntensity + (b.envIntensity - a.envIntensity) * t);
+    const gr = r.post.grade;
+    gr.shadowTint.value.copy(a.shadowTint).lerp(b.shadowTint, t);
+    gr.lightTint.value.copy(a.lightTint).lerp(b.lightTint, t);
+    gr.satCon.value.set(a.sat + (b.sat - a.sat) * t, a.contrast + (b.contrast - a.contrast) * t);
+    gr.vig.value = a.vignette + (b.vignette - a.vignette) * t;
+    gr.bloom.value = a.bloom + (b.bloom - a.bloom) * t;
+    const pl0 = game.player;
+    const low = pl0.alive ? Math.max(0, 1 - pl0.hp / pl0.maxHp / cfg.lowHpFrom) : 0;
+    this._hurt = (this._hurt ?? 0) + (low - (this._hurt ?? 0)) * Math.min(1, dt * 4);
+    gr.hurt.value = this._hurt * (0.75 + 0.25 * Math.sin(game.time * 5));
+    // Relámpago: la luna y el cielo se encienden un instante.
+    if (this.lightning > 0) {
+      r.sun.intensity += this.lightning * cfg.lightningSun;
+      r.hemi.intensity += this.lightning * cfg.lightningHemi;
+      scene.background.lerp(this._c.set(0x9fb4e8), this.lightning * 0.5);
+    }
     // El sol recorre el cielo durante el día (sombras que giran); de noche, luna fija.
     r.sunAngle = dnSys.phase === 'dia' ? -0.9 + dnSys.progress * 1.8 : dnSys.phase === 'atardecer' ? 0.9 + dnSys.progress * 0.4 : 0.3;
 
@@ -240,50 +221,24 @@ export class Lighting {
     fl.target.position.set(p.position.x + dir.x * 9, 0, p.position.z + dir.z * 9);
     this.alarmLight.position.set(p.position.x, 6, p.position.z);
 
-    // Charcos de luz de farolas e interiores.
-    this.lampPools.material.opacity = cfg.lampPoolOpacity * night;
-    this.lampPools.visible = night > 0.01;
+    // Rejilla de luz: interior (con corriente), farolas y focos construidos.
+    const G = cfg.grid, on = 1 - this.blackout;
     const interiorOn = game.power?.lightsOn && game.power?.generator;
-    this.interiorPools.material.opacity = interiorOn ? cfg.interiorPoolOpacity * Math.max(cfg.interiorMinFactor, night) : 0;
-    this.interiorPools.visible = !!interiorOn;
-    if (interiorOn) {
-      // Interior iluminado: algo más de luz ambiente.
-      r.hemi.intensity += cfg.interiorHemiBoost * night;
-    }
-
-    // Reasignación periódica de las luces reales a las farolas más cercanas.
-    this.assignTimer -= dt;
-    if (this.assignTimer <= 0) {
-      this.assignTimer = cfg.lampAssignInterval;
-      const px = p.position.x, pz = p.position.z;
-      const sorted = this._sorted;
-      sorted.length = 0;
-      for (const l of this.lamps) { l._d = (l.x - px) ** 2 + (l.z - pz) ** 2; sorted.push(l); }
-      sorted.sort((x, y) => x._d - y._d);
-      const maxD2 = cfg.lampMaxDistance * cfg.lampMaxDistance;
-      for (let k = 0; k < this.lampLights.length; k++) {
-        const pl = this.lampLights[k], l = sorted[k];
-        if (l) pl.position.set(l.x, l.y - 0.3, l.z);
-        pl.userData.active = !!l && l._d < maxD2;
-      }
-      const focos = this._focoSorted;
-      focos.length = 0;
-      for (const f of this._focoAll) { f._d = (f.cx - px) ** 2 + (f.cz - pz) ** 2; focos.push(f); }
-      focos.sort((x, y) => x._d - y._d);
-      for (let k = 0; k < this.focoLights.length; k++) {
-        const pl = this.focoLights[k], f = focos[k];
-        if (f) pl.position.set(f.cx, cfg.focoHeight, f.cz);
-        pl.userData.active = !!f && f._d < maxD2;
-      }
-    }
-    for (const pl of this.lampLights) pl.intensity = pl.userData.active ? cfg.lampPointIntensity * night : 0;
-    // Focos: se encienden al caer la noche (y algo al atardecer).
+    this._power = (this._power ?? 1) + ((interiorOn ? 1 : 0) - (this._power ?? 1)) * Math.min(1, dt * 5);
+    // Los tubos parpadean un poco; mucho más si el transformador está tocado.
+    const tr = game.build?.transformer, bad = tr && tr.maxHp ? 1 - tr.hp / tr.maxHp : 0;
+    const n0 = Math.sin(game.time * 31) * Math.sin(game.time * 12.7 + 1.3) * Math.sin(game.time * 5.1);
+    const flicker = 1 - (n0 > 0.55 - bad * 0.45 ? 0.1 + bad * 0.55 : 0);
+    const inK = this._power * on * flicker * (G.dayIn + (1 - G.dayIn) * night) * G.inIntensity;
+    const al = this.alarmTimer > 0 ? 0.5 + 0.5 * Math.sin(game.time * Math.PI * 2 * cfg.alarmPulseHz) : 0;
+    worldUniforms.uLgIn.value.set(inK * (1 + al * 0.6), inK * (1 - al * 0.75), inK * (1 - al * 0.8));
+    const lk = G.lampIntensity * night * on, fk = Math.max(0, (night - cfg.focoMinNight) / (1 - cfg.focoMinNight));
+    worldUniforms.uLgLamp.value.set(this._lampCol.r * lk, this._lampCol.g * lk, this._lampCol.b * lk);
     this.syncFocos();
-    const focoOn = Math.max(0, (night - cfg.focoMinNight) / (1 - cfg.focoMinNight));
-    for (const pl of this.focoLights) pl.intensity = pl.userData.active ? cfg.focoPointIntensity * focoOn : 0;
-    this.focoPools.material.opacity = cfg.focoPoolOpacity * focoOn;
-    this.focoPools.visible = focoOn > 0.01 && this.focoPools.count > 0;
-    this.focoGlow = focoOn;
+    worldUniforms.uLgFoco.value.set(this._focoCol.r, this._focoCol.g, this._focoCol.b).multiplyScalar(G.focoIntensity * fk);
+    this.focoGlow = fk;
+    this.lampGlow = night * on;
+    worldUniforms.uTimeW.value = game.time;
 
     // Props: sirenas de los coches (atardecer, señuelo o alarma) y brillo de pantallas y lámparas.
     const props = game.props;
@@ -293,6 +248,10 @@ export class Lighting {
       props.setGlow(night > 0.5 ? (interiorOn ? cfg.glowNightLit : cfg.glowNightDark) : cfg.glowDay);
     }
 
+    // Contorno y relleno de los personajes: de noche hacen falta para que se recorten.
+    const C = cfg.characters;
+    charUniforms.uRim.value.set(...C.rimDay).lerp(this._v.set(...C.rimNight), night);
+    charUniforms.uFill.value.setScalar(C.fillDay + (C.fillNight - C.fillDay) * night);
     // Ojos de los zombis: brillan de noche.
     const eyes = game.zombies.eyeMaterial;
     if (eyes) eyes.opacity = cfg.zombieEyesDay + (cfg.zombieEyesNight - cfg.zombieEyesDay) * night;

@@ -19,10 +19,27 @@
       "fogFar": 120,
       "hemiSky": "#eef3ff",
       "hemiGround": "#6b6250",
-      "hemiIntensity": 1.5,
-      "sun": "#fff1d6",
-      "sunIntensity": 2.2,
-      "exposure": 1.0
+      "hemiIntensity": 0.55,
+      "sun": "#ffe9c4",
+      "sunIntensity": 3.4,
+      "exposure": 0.86,
+      "env": "dia",
+      "envIntensity": 0.62,
+      "sunHeight": 34,
+      "shadowTint": [
+        0.93,
+        0.97,
+        1.06
+      ],
+      "lightTint": [
+        1.02,
+        1.0,
+        0.97
+      ],
+      "sat": 1.08,
+      "contrast": 0.22,
+      "vignette": 0.32,
+      "bloom": 0.35
     },
     "atardecer": {
       "background": "#e3a37e",
@@ -30,35 +47,62 @@
       "fogFar": 100,
       "hemiSky": "#ffcfa8",
       "hemiGround": "#5a4030",
-      "hemiIntensity": 1.0,
+      "hemiIntensity": 0.45,
       "sun": "#ff9858",
-      "sunIntensity": 1.6,
-      "exposure": 1.0
+      "sunIntensity": 3.0,
+      "exposure": 0.9,
+      "env": "atardecer",
+      "envIntensity": 0.7,
+      "sunHeight": 17,
+      "shadowTint": [
+        0.95,
+        0.92,
+        1.12
+      ],
+      "lightTint": [
+        1.05,
+        0.98,
+        0.9
+      ],
+      "sat": 1.12,
+      "contrast": 0.28,
+      "vignette": 0.42,
+      "bloom": 0.5
     },
     "noche": {
-      "background": "#0d1424",
+      "background": "#0a1020",
       "fogNear": 26,
       "fogFar": 72,
-      "hemiSky": "#6a7fc0",
-      "hemiGround": "#2a2a3a",
-      "hemiIntensity": 0.95,
-      "sun": "#a8bcff",
-      "sunIntensity": 0.55,
-      "exposure": 1.1
+      "hemiSky": "#5570b8",
+      "hemiGround": "#1c1e2c",
+      "hemiIntensity": 0.55,
+      "sun": "#9db6ff",
+      "sunIntensity": 1.35,
+      "exposure": 1.08,
+      "env": "noche",
+      "envIntensity": 0.75,
+      "sunHeight": 38,
+      "shadowTint": [
+        0.82,
+        0.95,
+        1.2
+      ],
+      "lightTint": [
+        1.03,
+        1.0,
+        0.95
+      ],
+      "sat": 1.06,
+      "contrast": 0.3,
+      "vignette": 0.5,
+      "bloom": 0.75
     }
   },
   "lights": {
-    "flashlightIntensity": 70,
+    "flashlightIntensity": 150,
     "flashlightDistance": 26,
     "flashlightAngleDeg": 32,
     "flashlightPenumbra": 0.55,
-    "lampPoolRadius": 5.5,
-    "lampPoolOpacity": 0.5,
-    "lampPointLights": 4,
-    "lampPointIntensity": 14,
-    "lampPointDistance": 11,
-    "interiorPoolRadius": 4.5,
-    "interiorPoolOpacity": 0.45,
     "zombieEyesNight": 1.0,
     "zombieEyesDay": 0.0,
     "flashlightNightCurve": [
@@ -69,22 +113,96 @@
     "alarmTint": 0.35,
     "alarmHemiBoost": 0.25,
     "alarmPulseHz": 1.9,
-    "interiorMinFactor": 0.15,
-    "interiorHemiBoost": 0.25,
-    "lampAssignInterval": 0.3,
-    "lampMaxDistance": 30,
     "sirenHz": 4,
-    "glowDay": 0.85,
-    "glowNightLit": 1.0,
-    "glowNightDark": 0.5,
-    "focoPointLights": 3,
-    "focoPointIntensity": 16,
-    "focoPointDistance": 12,
-    "focoPoolRadius": 6,
-    "focoPoolOpacity": 0.4,
-    "focoHeight": 2.3,
+    "glowDay": 1.0,
+    "glowNightLit": 2.2,
+    "glowNightDark": 0.7,
     "focoMinNight": 0.15,
-    "focoPoolSpacing": 0.9
+    "lowHpFrom": 0.35,
+    "lightningSun": 6,
+    "lightningHemi": 2,
+    "grid": {
+      "_comment": "Luz horneada (gfx/LightGrid): alcance r (m), altura y, intensidad e.",
+      "lamp": {
+        "r": 12,
+        "y": 4,
+        "e": 1.5
+      },
+      "foco": {
+        "r": 9,
+        "y": 2.3,
+        "e": 1.6
+      },
+      "lampColor": "#ffb765",
+      "focoColor": "#fff0d2",
+      "lampIntensity": 5.2,
+      "focoIntensity": 4.5,
+      "inIntensity": 2.1,
+      "dayIn": 0.16,
+      "roomE": 0.85,
+      "roomR": 7,
+      "roomSpacing": 4.6,
+      "roomColor": "#ffdcae",
+      "accentE": 1.1,
+      "accentR": 3.2,
+      "screenE": 0.7,
+      "rooms": {
+        "calabozos": {
+          "color": "#c9e08a",
+          "e": 0.7
+        },
+        "archivos": {
+          "color": "#ffce8a",
+          "e": 0.8
+        },
+        "descanso": {
+          "color": "#ffbf7a",
+          "e": 0.95
+        },
+        "despacho": {
+          "color": "#ffb566",
+          "e": 0.95
+        },
+        "armeria": {
+          "color": "#cfe0ff",
+          "e": 0.95
+        },
+        "pasillo": {
+          "color": "#ffe2b8",
+          "e": 0.9
+        },
+        "enfermeria": {
+          "color": "#d8f0ff",
+          "e": 1.1
+        },
+        "recepcion": {
+          "color": "#ffd8a0",
+          "e": 1.0
+        },
+        "almacen": {
+          "color": "#ffc070",
+          "e": 0.75
+        },
+        "vestuarios": {
+          "color": "#bfe4ff",
+          "e": 0.85
+        }
+      }
+    },
+    "characters": {
+      "rimDay": [
+        0.1,
+        0.11,
+        0.13
+      ],
+      "rimNight": [
+        0.42,
+        0.52,
+        0.85
+      ],
+      "fillDay": 0.03,
+      "fillNight": 0.075
+    }
   },
   "nightEndsWhenCleared": true,
   "nightMinTime": 5,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchWorld, worldKey } from './gfx/WorldShading.js';
 
 // Recorte de oclusión: los fragmentos que quedan entre la cámara y el jugador, dentro de
 // un radio, se descartan con un tramado (dither). Funciona con InstancedMesh y no
@@ -18,6 +19,7 @@ export function updateCutaway(cameraPos, targetPos) {
 /** Aplica el recorte a un material estándar. */
 export function withCutaway(material) {
   material.onBeforeCompile = (shader) => {
+    if (material.isMeshStandardMaterial) patchWorld(shader, material.userData.fx);
     Object.assign(shader.uniforms, cutawayUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCutWorld;')
@@ -59,6 +61,6 @@ export function withCutaway(material) {
         }`,
       );
   };
-  material.customProgramCacheKey = () => 'cutaway';
+  material.customProgramCacheKey = () => `cutaway${material.isMeshStandardMaterial ? worldKey(material) : ''}`;
   return material;
 }

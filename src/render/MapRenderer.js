@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { withCutaway } from './Cutaway.js';
-import { roomAt, ROOM_BY_ID } from '../systems/Station.js';
+import { buildGround, wallFx } from './gfx/Ground.js';
+import { SURFACE_INDEX } from './gfx/Surfaces.js';
 
-// Blockout del mapa a partir de la rejilla: un plano de suelo con textura por celda
-// (1 draw call) y un InstancedMesh por tipo de obstáculo. En la fase 6 se sustituye por assets.
+// Mapa a partir de la rejilla: el suelo (gfx/Ground.js, 1 draw call) y un InstancedMesh por tipo
+// de obstáculo; los muros llevan yeso por dentro y ladrillo por fuera.
 
 // Paleta "maqueta": tonos claros y suaves (referencia visual de Carlos).
 export const FLOOR_COLORS = {
@@ -11,48 +12,8 @@ export const FLOOR_COLORS = {
   asfalto: [0x7e8187, 0x80838a, 0x7b7e84],
   interior: [0xe9e4d9, 0xb9b2a5], // damero de baldosas suave
 };
-const TEX_RES = 8; // píxeles de textura por celda (12,5 cm por píxel)
-
-/**
- * Suelos de las salas (station.json → rooms[].floor): dibujo y paleta. x, y = píxel de la textura.
- *   checker = damero de 50 cm · small = damero de 25 cm · tiles = baldosa de 50 cm con junta ·
- *   planks = tarima · noise = moteado suave · speckle = terrazo · diamond = chapa estriada.
- */
-export const ROOM_FLOORS = {
-  damero: { pattern: 'checker', colors: [0xe9e4d9, 0xb9b2a5] },
-  hormigon: { pattern: 'noise', colors: [0xa9a8a2, 0xa3a29c, 0xb0afa8] },
-  hormigon_lineas: { pattern: 'noise', colors: [0x9c9c98, 0x969692, 0xa3a39e] },
-  moqueta: { pattern: 'noise', colors: [0x7b8aa0, 0x7686a0, 0x8090a6] },
-  linoleo: { pattern: 'small', colors: [0xddd6bb, 0xc9c3a8] },
-  madera: { pattern: 'planks', colors: [0xb07a48, 0xa06c3e, 0xbb8552, 0x7a4e2c] },
-  chapa: { pattern: 'diamond', colors: [0x8a929c, 0xa3abb5] },
-  baldosa_blanca: { pattern: 'tiles', colors: [0xf0f1ec, 0xc9cec9] },
-  baldosa_azul: { pattern: 'tiles', colors: [0xb4d2e4, 0x86a8bc] },
-  terrazo: { pattern: 'speckle', colors: [0xe2dbcd, 0xc7b9a3, 0xf1ece2] },
-};
-
-const pixHash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000;
-
-/** Color (hex) de un píxel del suelo de una sala. */
-function roomFloorPixel(f, x, y) {
-  const c = f.colors;
-  switch (f.pattern) {
-    case 'checker': return c[((x >> 2) + (y >> 2)) & 1];
-    case 'small': return c[((x >> 1) + (y >> 1)) & 1];
-    case 'tiles': return (x % 4 === 0 || y % 4 === 0) ? c[1] : c[0];
-    case 'diamond': return ((x + y) % 4 === 0 || (x - y + 64) % 4 === 0) ? c[1] : c[0];
-    case 'planks': {
-      const plank = y >> 1, off = (plank * 5) % 16;
-      if ((x + off) % 16 === 0) return c[3];
-      return c[pixHash(plank, ((x + off) >> 4)) % 3];
-    }
-    case 'speckle': {
-      const h = pixHash(x, y);
-      return h < 45 ? c[1] : h < 90 ? c[2] : c[0];
-    }
-    default: return c[pixHash(x, y) % c.length];
-  }
-}
+/** Suelos válidos de las salas (station.json → rooms[].floor): id → capa de material. */
+export const ROOM_FLOORS = Object.fromEntries(['damero', 'hormigon', 'hormigon_lineas', 'moqueta', 'linoleo', 'madera', 'chapa', 'baldosa_blanca', 'baldosa_azul', 'terrazo'].map((id) => [id, { layer: SURFACE_INDEX[id] }]));
 
 const BLOCK_STYLE = {
   '#': { color: 0xeee5d3, cutaway: true, cap: 0x2b2b30 },
@@ -80,63 +41,10 @@ export class MapRenderer {
     this.buildBlocks();
   }
 
+  /** Suelo de todo el mapa (y más allá, para que no se vea el vacío): ver gfx/Ground.js. */
   buildFloor() {
-    const { grid } = this;
-    const tw = grid.w * TEX_RES, th = grid.h * TEX_RES;
-    const data = new Uint8Array(tw * th * 4);
-    const tileAt = (i, j) => grid.tiles[grid.chars[grid.index(i, j)]];
-    // Celda "costura": interior que no pertenece a ninguna sala (muros, puertas, esquinas).
-    const isSeam = (i, j) => grid.inBounds(i, j) && tileAt(i, j).floor === 'interior' && !roomAt(i, j);
-    const seamSource = (i, j, west, north) => {
-      const hi = west ? i - 1 : i + 1, vj = north ? j - 1 : j + 1;
-      if (grid.inBounds(hi, j) && !isSeam(hi, j)) return [hi, j];
-      if (grid.inBounds(i, vj) && !isSeam(i, vj)) return [i, vj];
-      if (grid.inBounds(hi, vj) && !isSeam(hi, vj)) return [hi, vj];
-      return [i, j];
-    };
-    for (let y = 0; y < th; y++) {
-      for (let x = 0; x < tw; x++) {
-        let i = (x / TEX_RES) | 0, j = (y / TEX_RES) | 0;
-        // Muros y puertas son barras finas centradas en su celda: cada mitad de la celda lleva
-        // el suelo del lado al que da (sala, pasillo o calle) para que no queden franjas sueltas.
-        if (isSeam(i, j)) [i, j] = seamSource(i, j, (x % TEX_RES) < TEX_RES / 2, (y % TEX_RES) < TEX_RES / 2);
-        const t = grid.tiles[grid.chars[grid.index(i, j)]];
-        const palette = FLOOR_COLORS[t.floor] ?? FLOOR_COLORS.hierba;
-        const room = t.floor === 'interior' ? roomAt(i, j) : null;
-        const rf = room ? ROOM_FLOORS[ROOM_BY_ID[room].floor] : null;
-        let v;
-        if (rf) v = roomFloorPixel(rf, x, y);
-        else if (t.floor === 'interior') v = roomFloorPixel(ROOM_FLOORS.damero, x, y);
-        else v = palette[(i * 7 + j * 13 + ((i * j) % 5)) % palette.length]; // variación estable por celda
-        // Bytes sRGB tal cual (la textura está marcada como sRGB): sin pasar por THREE.Color,
-        // que los convertiría a lineal y oscurecería el suelo.
-        // El mapa ASCII tiene la fila 0 al norte; la textura se rellena de abajo arriba.
-        const k = ((th - 1 - y) * tw + x) * 4;
-        data[k] = (v >> 16) & 255; data[k + 1] = (v >> 8) & 255; data[k + 2] = v & 255; data[k + 3] = 255;
-      }
-    }
-    const tex = new THREE.DataTexture(data, tw, th, THREE.RGBAFormat);
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    this.floorTexture = tex;
-
-    const geo = new THREE.PlaneGeometry(grid.w * grid.cellSize, grid.h * grid.cellSize);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
-    const floor = new THREE.Mesh(geo, mat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    this.group.add(floor);
-
-    // Suelo exterior más allá del mapa para que no se vea el vacío en los bordes.
-    const outer = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 400),
-      new THREE.MeshStandardMaterial({ color: 0x8c8f95, roughness: 1 }),
-    );
-    outer.rotation.x = -Math.PI / 2;
-    outer.position.y = -0.02;
-    this.group.add(outer);
+    this.ground = buildGround(this.grid);
+    this.group.add(this.ground);
   }
 
   buildBlocks() {
@@ -167,6 +75,8 @@ export class MapRenderer {
       const pieces = this.buildPieces(ch, cells, style);
       if (style.bars) { this.buildBars(pieces, t.height, style.color); continue; }
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+      if (ch === '#') mat.userData.fx = wallFx();
+      if (ch === '=') { mat.metalness = 0.7; mat.roughness = 0.45; }
       if (style.cutaway) withCutaway(mat);
       const mesh = new THREE.InstancedMesh(style.pole ? pole : box, mat, pieces.length);
       mesh.castShadow = true;

@@ -36,6 +36,11 @@ export function pickType(types, n, rnd = Math.random, sizeOf = packSize) {
   return types[0].type;
 }
 
+/** Datos del jefe de la noche n: el de serie, salvo que esa noche tenga el suyo (byNight). */
+export function bossOf(boss, n) {
+  return { ...boss, ...(boss.byNight?.[n] ?? {}) };
+}
+
 /** ¿Hay jefe en la noche n? */
 export function isBossNight(boss, n) {
   return !!boss && n > 0 && n % boss.every === 0;
@@ -151,7 +156,7 @@ export class WaveDirector {
 
   /** El jefe: más vida en cada aparición. Aparece en el punto activo más alejado del jugador. */
   spawnBoss() {
-    const b = this.cfg.boss;
+    const b = bossOf(this.cfg.boss, this.nightNumber);
     const d = zombieData[b.type];
     const { grid, player } = this.game;
     let best = this.activeSpawns[0], bestD = -1;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import config from '../data/config.json';
 import { WEAPON_SPECS } from './WeaponModels.js';
+import { patchWorld } from './gfx/WorldShading.js';
 
 // Efectos visuales con pools fijos (todo instanciado, sin asignaciones por frame):
 //  - trazadoras de bala y fogonazo (una única luz reutilizada),
@@ -38,6 +39,7 @@ export function withInstanceAlpha(mat, { tiles = 0 } = {}) {
   mat.transparent = true;
   mat.depthWrite = false;
   mat.onBeforeCompile = (sh) => {
+    if (mat.isMeshStandardMaterial) patchWorld(sh, { grime: 0, foot: 0, wet: 0 });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute float instanceAlpha;\nvarying float vInstAlpha;${tiles ? '\nattribute float instanceTile;' : ''}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInstAlpha = instanceAlpha;');

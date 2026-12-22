@@ -1,47 +1,26 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import zombieData from '../data/zombies.json';
 import { FlowField, WideFlowField } from './FlowField.js';
 import { resolveCircleVsGrid, raycastGrid, rayCircle, SpatialHash } from './Physics.js';
-import { PARTS, PART_NAMES, partGeometry, computePose, makePose, fallCurve, hitReaction } from '../render/BlockyCharacter.js';
+import { fallCurve, hitReaction } from '../render/BlockyCharacter.js';
+import { Crew, frames } from '../render/gfx/Crew.js';
+import { charUniforms } from '../render/gfx/Characters.js';
+import { Pose, B } from '../render/gfx/Rig.js';
+import { zombiePose, limp } from '../render/gfx/ZombieAnim.js';
 import config from '../data/config.json';
-import { ACCESSORIES, ACCESSORY_SETS } from '../render/ZombieAccessories.js';
 
 const FX_HIT = config.fx.zombieHit;
 const FX_DEATH = config.fx.zombieDeath;
-const AXIS_X = new THREE.Vector3(1, 0, 0);
-const AXIS_Y = new THREE.Vector3(0, 1, 0);
-const SHIRTS = [0x7a5c3e, 0x4b5d73, 0x8c3b3b, 0x5f6b4e, 0x6b6b6b, 0x6a4f7a];
-const PANTS = [0x2e3542, 0x3e3328, 0x24282e, 0x40464f];
-const WHITE = new THREE.Color(0xffffff);
-const PART_COUNT = PART_NAMES.length;
-const HEAD_INDEX = PART_NAMES.indexOf('head');
-const ATTACH_INDEX = { head: HEAD_INDEX, torso: PART_NAMES.indexOf('torso'), armR: PART_NAMES.indexOf('armR'), base: -1 };
+const LOOK = zombieData._look;
 
 export const Z_STATE = { CHASE: 0, DYING: 1 };
 
-/**
- * Cuerpo de un tipo de zombi: escala de cada parte y pivotes desplazados (un torso más alto
- * sube la cabeza y los hombros; `armSpread` separa los brazos de un torso ancho).
- */
-export function bodyOf(d) {
-  const b = d.body ?? {};
-  const key = (n) => (n.startsWith('leg') ? 'legs' : n.startsWith('arm') ? 'arms' : n);
-  const dy = PARTS.torso.size[1] * ((b.torso?.[1] ?? 1) - 1);
-  const pivots = PART_NAMES.map((n) => {
-    const v = new THREE.Vector3().fromArray(PARTS[n].pivot);
-    if (n === 'head' || n.startsWith('arm')) v.y += dy;
-    if (n.startsWith('arm')) v.x += Math.sign(v.x) * (b.armSpread ?? 0);
-    return v;
-  });
-  const scales = PART_NAMES.map((n) => new THREE.Vector3().fromArray(b[key(n)] ?? [1, 1, 1]));
-  const hex = (list, fallback) => (list ? list.map((c) => new THREE.Color(c).getHex()) : fallback);
-  return {
-    pivots, scales, lean: b.lean ?? 0,
-    shirts: hex(d.shirts, SHIRTS), pants: hex(d.pants, PANTS),
-    accessories: ACCESSORY_SETS[d.accessory] ?? [],
-  };
+const hexes = (list, fallback) => (list ?? fallback).map((c) => new THREE.Color(c));
+/** Aspecto de un tipo: modelos entre los que se elige, animación y paletas de piel y ropa. */
+export function lookOf(d) {
+  return { models: d.models ?? ['oficinista'], anim: d.anim ?? 'shamble', skins: hexes(d.skins, LOOK.skins), shirts: hexes(d.shirts, LOOK.shirts), pants: hexes(d.pants, LOOK.pants) };
 }
+const pick = (a, r = Math.random()) => a[(r * a.length) | 0];
 
 function makeZombie(id) {
   return {
@@ -53,9 +32,10 @@ function makeZombie(id) {
     deathTimer: 0, fall: 0, sink: 0,
     hitAt: -9, hitDirX: 0, hitDirZ: 0, hitPower: 1, fallYaw: 0, // reacciones visuales a impactos
     stunTimer: 0, slowMul: 1, vandal: false, attackTarget: 0, // 0 jugador, 1 estructura, 2 transformador
-    targetCell: -1, body: null, turn: 0, big: false, nick: '', shieldMsgAt: -9,
+    targetCell: -1, look: null, model: '', seed: 0, turn: 0, big: false, nick: '', shieldMsgAt: -9,
     spitCd: 0, spitWindup: 0, spitLos: false, selfDestruct: false, exploded: false,
-    colors: PART_NAMES.map(() => new THREE.Color()),
+    castCd: 0, castT: 0, castTotal: 1, rage: 0, strikeAt: -9,
+    colors: [new THREE.Color(), new THREE.Color(), new THREE.Color()], // piel, camisa, pantalón
   };
 }
 
@@ -66,8 +46,8 @@ export class ZombieSystem {
     this.game = game;
     this.types = zombieData;
     this.ai = zombieData._ai;
-    this.bodies = {};
-    for (const [type, d] of Object.entries(zombieData)) if (!type.startsWith('_')) this.bodies[type] = bodyOf(d);
+    this.looks = {};
+    for (const [type, d] of Object.entries(zombieData)) if (!type.startsWith('_')) this.looks[type] = lookOf(d);
     this.boss = null; // jefe vivo (barra de vida en el HUD)
     const max = this.ai.maxZombies;
     this.pool = Array.from({ length: max }, (_, id) => makeZombie(id));
@@ -85,60 +65,24 @@ export class ZombieSystem {
     const g = game.grid;
     this.hash = new SpatialHash(Math.max(g.w, g.h) * g.cellSize, 2, max + 8);
     this.neighbors = new Array(max + 8); // resultado reutilizable de las consultas al hash
-    this.pose = makePose();
+    this.pose = new Pose();
+    this._s = { v: 0, ph: 0, atk: 0, hit: 0, seed: 0, t: 0, stun: 0, cast: 0, spit: 0, run: 0 };
     this.blockedWalk = (i, j) => !g.isWalkable(i, j);
     this.blockedShot = (i, j) => g.isShotBlocked(i, j);
     this._vandalTargets = [];
     this._wp = { x: 0, z: 0 };
 
-    // Un InstancedMesh por parte del cuerpo → 6 draw calls para toda la horda.
-    this.meshList = PART_NAMES.map((name) => {
-      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-      const mesh = new THREE.InstancedMesh(partGeometry(name), mat, max);
-      mesh.castShadow = true;
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      mesh.setColorAt(0, WHITE); // crea instanceColor
-      game.scene.add(mesh);
-      return mesh;
-    });
-    // Accesorios de los tipos especiales: un InstancedMesh por accesorio.
-    this.accessoryMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-    this.accessoryMeshes = {};
-    for (const [name, a] of Object.entries(ACCESSORIES)) {
-      const mesh = new THREE.InstancedMesh(a.geometry(), this.accessoryMaterial, max);
-      mesh.castShadow = true;
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      game.scene.add(mesh);
-      this.accessoryMeshes[name] = { mesh, attach: ATTACH_INDEX[a.part] };
-    }
-    this._partM = PART_NAMES.map(() => new THREE.Matrix4());
-
-    // Ojos brillantes (visibles de noche): dos cubitos en la cara, siguen a la cabeza.
-    const eyeL = new THREE.BoxGeometry(0.08, 0.05, 0.02); eyeL.translate(-0.085, 0.2, 0.2);
-    const eyeR = new THREE.BoxGeometry(0.08, 0.05, 0.02); eyeR.translate(0.085, 0.2, 0.2);
-    this.eyeMaterial = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0, fog: false });
-    this.eyes = new THREE.InstancedMesh(mergeGeometries([eyeL, eyeR]), this.eyeMaterial, max);
-    this.eyes.count = 0;
-    this.eyes.frustumCulled = false;
-    game.scene.add(this.eyes);
+    // Personajes con esqueleto (gfx/Crew): un draw call por modelo distinto en pantalla.
+    this.ownCrew = !game.crew;
+    this.crew = game.crew ?? new Crew(game.scene, null, max);
+    // Brillo de los ojos (0 de día, 1 de noche): lo mueven Lighting y la niebla de las misiones.
+    this.eyeMaterial = { opacity: 0 };
 
     // Señuelo (sirena de coche) y modificador global de velocidad (alarma).
     this.decoy = { x: 0, z: 0, timer: 0, radius: 0 };
     this.speedMul = 1;
     this.speedMulTimer = 0;
-    this._base = new THREE.Matrix4();
-    this._part = new THREE.Matrix4();
-    this._m = new THREE.Matrix4();
-    this._q = new THREE.Quaternion();
-    this._e = new THREE.Euler();
-    this._v = new THREE.Vector3();
-    this._s = new THREE.Vector3();
-    this._one = new THREE.Vector3(1, 1, 1);
     this._c = new THREE.Color();
-    this._qa = new THREE.Quaternion();
-    this._qb = new THREE.Quaternion();
   }
 
   get aliveCount() {
@@ -222,7 +166,9 @@ export class ZombieSystem {
     zb.active = true;
     zb.type = type;
     zb.data = d;
-    zb.body = this.bodies[type];
+    zb.look = this.looks[type];
+    zb.seed = Math.random();
+    zb.model = pick(zb.look.models);
     zb.pos.x = x; zb.pos.z = z;
     zb.vx = zb.vz = 0;
     zb.facing = Math.random() * Math.PI * 2;
@@ -241,7 +187,8 @@ export class ZombieSystem {
     zb.turn = d.turnSharpness ?? this.ai.turnSharpness;
     zb.spitCd = d.spit ? d.spit.cooldown * Math.random() : 0;
     zb.spitWindup = 0; zb.spitLos = false; zb.selfDestruct = false; zb.exploded = false;
-    zb.shieldMsgAt = -9;
+    zb.shieldMsgAt = -9; zb.strikeAt = -9;
+    zb.castCd = d.cast ? d.cast.cooldown * (0.35 + Math.random() * 0.5) : 0; zb.castT = 0; zb.rage = 0;
     const build = this.game.build;
     const tcfg = build?.cfg.transformer;
     // Los jefes no se distraen con las instalaciones eléctricas.
@@ -250,17 +197,9 @@ export class ZombieSystem {
     zb.vandal = !zb.big && !d.boss && !!build && build.vandalTargetsAlive() &&
       this.game.dayNight.night >= tcfg.vandalFromNight && Math.random() < tcfg.vandalChance;
     zb.trapAcc = 0;
-    const body = zb.body;
-    const skin = this._c.set(d.color).multiplyScalar(rnd(d.colorVariance));
-    const shirt = body.shirts[(Math.random() * body.shirts.length) | 0];
-    const pants = body.pants[(Math.random() * body.pants.length) | 0];
-    for (let k = 0; k < PART_COUNT; k++) {
-      const n = PART_NAMES[k], c = zb.colors[k];
-      if (n === 'torso') c.setHex(shirt);
-      else if (n === 'legL' || n === 'legR') c.setHex(pants);
-      else if (n === 'armL' || n === 'armR') c.setHex(d.armsShirt || Math.random() < 0.5 ? shirt : skin.getHex());
-      else c.copy(skin);
-    }
+    zb.colors[0].copy(pick(zb.look.skins)).multiplyScalar(rnd(d.colorVariance ?? 0.1));
+    zb.colors[1].copy(pick(zb.look.shirts)).multiplyScalar(rnd(0.12));
+    zb.colors[2].copy(pick(zb.look.pants)).multiplyScalar(rnd(0.12));
     if (d.boss) {
       this.boss = zb;
       zb.nick = this.game.humor?.pick('bossNames') ?? '';
@@ -384,6 +323,7 @@ export class ZombieSystem {
       const zb = this.active[n];
       const d = zb.data;
       zb.flash = Math.max(0, zb.flash - dt);
+      if (zb.rage > 0) zb.rage -= dt;
 
       if (zb.state === Z_STATE.DYING) {
         zb.deathTimer += dt;
@@ -402,11 +342,11 @@ export class ZombieSystem {
 
       // Atrapado en un cepo o aturdido: no se mueve ni ataca (un explosivo a punto de
       // reventar revienta igual).
-      if (zb.stunTimer > 0 && !(d.explosion && zb.windup > 0)) {
+      if (zb.stunTimer > 0 && !(d.explosion && !d.explosion.onDeathOnly && zb.windup > 0)) {
         zb.stunTimer -= dt;
         zb.vx *= 0.5; zb.vz *= 0.5;
         zb.windup = 0; zb.attackAnim = 0;
-        zb.spitWindup = 0;
+        zb.spitWindup = 0; zb.castT = 0;
         zb.slowMul = 1;
         continue;
       }
@@ -492,6 +432,22 @@ export class ZombieSystem {
         }
       }
 
+      // Habilidades (grito, cura, refuerzos): se para, la prepara y la suelta.
+      if (d.cast) {
+        zb.castCd -= dt;
+        if (zb.castT > 0) {
+          mx = 0; mz = 0;
+          const before = zb.castT;
+          zb.castT -= dt;
+          const at = zb.castTotal * (1 - d.cast.releaseAt);
+          if (before > at && zb.castT <= at) this.releaseCast(zb, d.cast);
+        } else if (zb.castCd <= 0 && player.alive && dist < d.cast.range && zb.windup <= 0 && this.canCast(zb, d.cast)) {
+          zb.castT = zb.castTotal = d.cast.time;
+          zb.castCd = d.cast.cooldown * rnd(0.2);
+          game.bus.emit('zombie:cast', { zombie: zb, kind: d.cast.kind });
+        } else if (d.cast.keepRange && zb.hasLos && dist < d.cast.keepRange) { mx = -ux * 0.6; mz = -uz * 0.6; }
+      }
+
       // Separación blanda entre zombis (dirección de evitación).
       let sx = 0, sz = 0;
       let count = hash.queryInto(zb.pos.x, zb.pos.z, sepR, neighbors);
@@ -520,7 +476,7 @@ export class ZombieSystem {
         zb.attackAnim = 1 - zb.windup / zb.data.attackWindup;
         if (zb.windup <= 0) {
           // El explosivo no golpea: revienta.
-          if (d.explosion) {
+          if (d.explosion && !d.explosion.onDeathOnly) {
             zb.selfDestruct = true;
             this.kill(zb);
             continue;
@@ -532,15 +488,17 @@ export class ZombieSystem {
           } else if (zb.attackTarget === 1 && zb.targetCell >= 0) game.build.damageCell(zb.targetCell, sdmg);
           else if (zb.attackTarget === 2 && zb.targetCell === -2) game.build.damageTransformer(sdmg);
           zb.cooldown = zb.data.attackCooldown;
+          zb.strikeAt = game.time ?? 0;
+          if (d.grab && zb.attackTarget === 0 && clear) player.addBuff?.('speed', d.grab.slow, d.grab.seconds);
           zb.attackAnim = 0;
         }
-      } else if (inRange && zb.cooldown <= 0) {
+      } else if (inRange && zb.cooldown <= 0 && zb.castT <= 0) {
         zb.windup = zb.data.attackWindup;
         zb.attackTarget = playerInRange ? 0 : zb.targetCell >= 0 ? 1 : 2;
       }
 
       const turn = 1 - Math.exp(-zb.turn * dt);
-      const baseSpeed = zb.speed * this.speedMul * zb.slowMul;
+      const baseSpeed = zb.speed * this.speedMul * zb.slowMul * (zb.rage > 0 ? ai.rageSpeedMul : 1);
       zb.slowMul = 1; // las trampas lo vuelven a fijar en cada paso
       const speed = zb.windup > 0 || inRange ? baseSpeed * ai.attackSlowFactor : baseSpeed;
       let tvx = mx * speed + sx * ai.separationStrength;
@@ -657,102 +615,92 @@ export class ZombieSystem {
     acid.launch(zb.pos.x, zb.pos.z, tx, tz, sp, sp.launchHeight * zb.scale);
   }
 
-  dispose() {
-    const { scene } = this.game;
-    const meshes = [...this.meshList, this.eyes, ...Object.values(this.accessoryMeshes).map((a) => a.mesh)];
-    for (const m of meshes) {
-      scene.remove(m);
-      m.geometry.dispose();
-      m.dispose();
+  /** ¿Tiene sentido usar la habilidad ahora? (curar solo si hay a quién, gritar si hay público). */
+  canCast(zb, c) {
+    let n = 0;
+    for (const o of this.active) {
+      if (o === zb || o.state === Z_STATE.DYING) continue;
+      if (Math.hypot(o.pos.x - zb.pos.x, o.pos.z - zb.pos.z) > c.radius) continue;
+      if (c.kind === 'heal' && o.hp >= o.maxHp) continue;
+      if (++n >= (c.minTargets ?? 1)) return true;
     }
-    for (const m of this.meshList) m.material.dispose();
-    this.eyeMaterial.dispose();
-    this.accessoryMaterial.dispose();
+    return c.kind === 'summon' ? this.aliveCount < c.maxAlive : false;
+  }
+
+  /** Efecto de una habilidad: 'scream' enfurece, 'heal' cura y 'summon' trae refuerzos. */
+  releaseCast(zb, c) {
+    const { effects, floating, grid } = this.game;
+    const col = Number(c.color);
+    effects?.ring?.(zb.pos.x, zb.pos.z, c.radius, 0.7, col, 0, 1.1);
+    if (c.kind === 'scream') effects?.ring?.(zb.pos.x, zb.pos.z, c.radius * 0.7, 0.6, col, 0.14, 0.8);
+    let left = c.maxTargets ?? 99;
+    if (c.kind !== 'heal') effects?.shake?.(c.shake ?? 0);
+    for (const o of this.active) {
+      if (o.state === Z_STATE.DYING || (c.kind === 'heal' && o === zb)) continue;
+      if (Math.hypot(o.pos.x - zb.pos.x, o.pos.z - zb.pos.z) > c.radius) continue;
+      if (c.kind === 'heal') {
+        if (o.hp >= o.maxHp || left-- <= 0) continue;
+        const h = Math.min(c.heal, o.maxHp - o.hp); o.hp += h;
+        floating?.spawn(`+${Math.round(h)}`, o.pos.x, 2.2 * o.scale, o.pos.z, 'neg');
+        for (let n = 0; n < 5; n++) effects?.spark?.(o.pos.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random(), o.pos.z + (Math.random() - 0.5) * 0.6, 0, 1.4, 0, col, 0.6, 0.05, 0);
+      } else o.rage = c.seconds;
+    }
+    if (c.kind === 'summon') {
+      for (let n = 0; n < c.count; n++) {
+        const a = (n / c.count) * Math.PI * 2 + Math.random(), x = zb.pos.x + Math.cos(a) * 2.2, z = zb.pos.z + Math.sin(a) * 2.2;
+        if (grid.isWalkable(grid.cellX(x), grid.cellZ(z)) && this.spawn(pick(c.types), x, z, this.game.waves?.mods)) effects?.puff?.(x, 0.3, z, 0, 0.8, 0, 0.5, 1.6, 0.8, 0.5, 0x6b7a5a, 1.5, 0);
+      }
+    }
+    if (c.msg) floating?.spawn(c.msg, zb.pos.x, 2.5 * zb.scale, zb.pos.z, 'neg');
+  }
+
+  dispose() {
+    if (this.ownCrew) this.crew.dispose();
   }
 
   render() {
-    const { meshList, pose, _base, _part, _m, _q, _e, _v, _s, _c, _partM, _qa, _qb } = this;
+    const { pose: P, crew, _s: s } = this;
     const now = this.game.time ?? 0;
-    const acc = this.accessoryMeshes;
-    for (const name in acc) acc[name].mesh.count = 0;
-    let count = 0;
+    charUniforms.uEyes.value = this.eyeMaterial.opacity;
+    crew.setLod(this.active.length > this.ai.lodFrom);
     for (const zb of this.active) {
-      const d = zb.data, body = zb.body;
-      const dying = zb.state === Z_STATE.DYING;
-      const moving = Math.min(1, Math.hypot(zb.vx, zb.vz) / Math.max(zb.speed, 0.01));
-      computePose(pose, zb.walkPhase, dying ? 0 : moving, 'zombie', zb.attackAnim);
-      if (d.pose === 'boss') {
-        // Escudo al frente con la izquierda; la porra se levanta durante la preparación.
-        pose.armL.x = -1.2; pose.armL.z = 0.3;
-        pose.armR.x = -0.35 - zb.attackAnim * 2.5; pose.armR.z = 0.05;
-      }
-      if (zb.spitWindup > 0) pose.head.x = -0.35; // echa la cabeza atrás antes de escupir
-      // Reacción a un impacto: el torso y la cabeza se echan hacia donde empuja la bala y los
-      // brazos se sacuden; el cuerpo se desplaza un poco (solo visual, la física no cambia).
+      const d = zb.data, L = zb.look, dying = zb.state === Z_STATE.DYING;
+      const speed = Math.hypot(zb.vx, zb.vz);
+      s.v = dying ? 0 : Math.min(1, speed / Math.max(zb.speed * 0.8, 0.01));
+      s.run = Math.min(1, speed / 3.2);
+      s.ph = zb.walkPhase * 1.9; s.seed = zb.seed; s.t = now + zb.seed * 50;
+      s.atk = zb.attackAnim; s.hit = Math.max(0, 1 - (now - zb.strikeAt) / 0.28);
+      s.stun = zb.stunTimer > 0 && !dying ? 1 : 0;
+      s.cast = zb.castT > 0 ? Math.min(1, (zb.castTotal - zb.castT) / zb.castTotal * 1.6) * Math.min(1, zb.castT * 5) : 0;
+      s.spit = zb.spitWindup > 0 ? 1 - zb.spitWindup / d.spit.windup : 0;
+      zombiePose(P, L.anim, s);
+      // Reacción a un impacto: torso y cabeza se echan hacia donde empuja la bala.
       let shift = 0;
       if (!dying) {
         const hk = hitReaction(now - zb.hitAt, FX_HIT.time) * zb.hitPower;
         if (hk > 0) {
           const hf = zb.hitDirX * Math.sin(zb.facing) + zb.hitDirZ * Math.cos(zb.facing);
           const hr = zb.hitDirX * Math.cos(zb.facing) - zb.hitDirZ * Math.sin(zb.facing);
-          pose.torso.x += hf * hk * FX_HIT.torsoTilt; pose.torso.z -= hr * hk * FX_HIT.torsoTilt;
-          pose.head.x += hf * hk * FX_HIT.headTilt; pose.head.z -= hr * hk * FX_HIT.headTilt;
-          pose.armL.x -= hk * FX_HIT.armKick; pose.armR.x -= hk * FX_HIT.armKick;
+          P.add(B.spine, hf * hk * FX_HIT.torsoTilt * 0.5, hr * hk * 0.5, -hr * hk * FX_HIT.torsoTilt * 0.5);
+          P.add(B.chest, hf * hk * FX_HIT.torsoTilt * 0.6, hr * hk * 0.5, -hr * hk * FX_HIT.torsoTilt * 0.5);
+          P.add(B.head, -hf * hk * FX_HIT.headTilt * 0.6, 0, -hr * hk * FX_HIT.headTilt * 0.5);
+          P.add(B.uaL, -hk * FX_HIT.armKick, 0, hk * 0.3); P.add(B.uaR, -hk * FX_HIT.armKick, 0, -hk * 0.3);
           shift = hk * FX_HIT.shift;
         }
       }
-      // Base: posición, giro, inclinación al correr y, al morir, caída hacia la dirección del
-      // último impacto (con rebote al asentarse) y hundimiento final.
+      P.yaw = zb.facing;
       if (dying) {
-        // Ry(caída) · Rx(ángulo) · Ry(mirada − caída): el cuerpo cae hacia `fallYaw`.
-        _qa.setFromAxisAngle(AXIS_Y, zb.fallYaw);
-        _qb.setFromAxisAngle(AXIS_X, fallCurve(zb.fall) * Math.PI / 2);
-        _qa.multiply(_qb);
-        _qb.setFromAxisAngle(AXIS_Y, zb.facing - zb.fallYaw);
-        _q.copy(_qa).multiply(_qb);
-      } else {
-        _e.set(body.lean * moving, zb.facing, 0, 'YXZ');
-        _q.setFromEuler(_e);
-      }
-      _v.set(zb.pos.x + zb.hitDirX * shift, -zb.sink * 0.6 + zb.fall * 0.12, zb.pos.z + zb.hitDirZ * shift);
+        const q = fallCurve(zb.fall);
+        limp(P, q, zb.seed, L.anim);
+        if (L.anim === 'dog') { P.fallYaw = zb.facing + (zb.seed > 0.5 ? 1 : -1) * Math.PI / 2; P.fall = q * 1.45; P.y = q * 0.12; } else if (L.anim !== 'crawl') { P.fallYaw = zb.fallYaw; P.fall = q * Math.PI / 2; P.y = q * 0.13 * zb.scale; } else P.y = -0.03 * q;
+      } else P.y = 0;
+      P.x = zb.pos.x + zb.hitDirX * shift; P.z = zb.pos.z + zb.hitDirZ * shift;
       // El explosivo se hincha y parpadea mientras está a punto de reventar.
-      const fusing = d.explosion && zb.windup > 0 && !dying;
-      const swell = fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1;
-      _s.setScalar(zb.scale * swell);
-      _base.compose(_v, _q, _s);
-      const blink = fusing && Math.sin(zb.attackAnim * 40) > 0;
-      for (let k = 0; k < PART_COUNT; k++) {
-        const p = pose[PART_NAMES[k]];
-        _e.set(p.x, 0, p.z, 'XYZ');
-        _q.setFromEuler(_e);
-        _part.compose(body.pivots[k], _q, body.scales[k]);
-        _m.multiplyMatrices(_base, _part);
-        _partM[k].copy(_m);
-        meshList[k].setMatrixAt(count, _m);
-        _c.copy(zb.colors[k]);
-        if (zb.flash > 0 || blink) _c.lerp(WHITE, 0.7);
-        if (dying) _c.multiplyScalar(0.6);
-        meshList[k].setColorAt(count, _c);
-        if (k === HEAD_INDEX) {
-          // Los muertos no tienen ojos brillantes: se esconden escalando a 0.
-          if (dying) _m.makeScale(0, 0, 0);
-          this.eyes.setMatrixAt(count, _m);
-        }
-      }
-      for (const name of body.accessories) {
-        const a = acc[name];
-        a.mesh.setMatrixAt(a.mesh.count++, a.attach < 0 ? _base : _partM[a.attach]);
-      }
-      count++;
+      const fusing = d.explosion && !d.explosion.onDeathOnly && zb.windup > 0 && !dying;
+      P.scale = zb.scale * config.world.characterScale * (fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1);
+      const flash = zb.flash > 0 ? zb.flash * 10 : fusing && Math.sin(zb.attackAnim * 40) > 0 ? 0.8 : zb.rage > 0 ? 0.10 + 0.06 * Math.sin(now * 14) : 0;
+      frames(crew.rig(zb.model), P);
+      crew.draw(zb.model, zb.id, P, zb.colors[0], zb.colors[1], zb.colors[2], Math.min(1, flash), zb._burn && !dying ? 1 : 0, zb.sink, zb.seed);
     }
-    for (const m of meshList) {
-      m.count = count;
-      m.instanceMatrix.needsUpdate = true;
-      m.instanceColor.needsUpdate = true;
-    }
-    for (const name in acc) if (acc[name].mesh.count) acc[name].mesh.instanceMatrix.needsUpdate = true;
-    this.eyes.count = count;
-    this.eyes.instanceMatrix.needsUpdate = true;
-    this.eyes.visible = this.eyeMaterial.opacity > 0.01;
   }
 }

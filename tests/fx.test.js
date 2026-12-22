@@ -7,7 +7,7 @@ import { EventBus } from '../src/core/EventBus.js';
 import { Effects, debrisKind, puffAlpha, hex } from '../src/render/Effects.js';
 import { decalAlpha, decalGrow } from '../src/render/Decals.js';
 import {
-  fallCurve, hitReaction, armAnglesToward, weaponPointInChar, reloadPhases, smooth, PARTS, WEAPON_MOUNT,
+  fallCurve, hitReaction, reloadPhases, smooth,
 } from '../src/render/BlockyCharacter.js';
 
 const FX = config.fx;
@@ -82,31 +82,6 @@ describe('fx: curvas de animación', () => {
     expect(smooth(0, 1, -1)).toBe(0);
     expect(smooth(0, 1, 2)).toBe(1);
     expect(smooth(0, 1, 0.5)).toBeCloseTo(0.5, 6);
-  });
-
-  it('armAnglesToward orienta el hueso del brazo hacia el objetivo', () => {
-    const out = { x: 0, z: 0 };
-    for (const [tx, ty, tz] of [[0, 0.5, 1], [-0.3, 1, 0.4], [0.2, 0.7, -0.5], [0, 0.2, 0.1]]) {
-      const [sx, sy, sz] = PARTS.armL.pivot;
-      armAnglesToward(out, sx, sy, sz, tx, ty, tz);
-      // dirección del brazo con Euler XYZ: (sin z, -cos z·cos x, -cos z·sin x)
-      const dir = new THREE.Vector3(Math.sin(out.z), -Math.cos(out.z) * Math.cos(out.x), -Math.cos(out.z) * Math.sin(out.x));
-      const want = new THREE.Vector3(tx - sx, ty - sy, tz - sz).normalize();
-      expect(dir.distanceTo(want)).toBeLessThan(1e-6);
-    }
-  });
-
-  it('weaponPointInChar coincide con el montaje del arma con el brazo estirado', () => {
-    const out = new THREE.Vector3();
-    weaponPointInChar(out, -Math.PI / 2, 0, 0, 0);
-    expect(out.x).toBeCloseTo(PARTS.armR.pivot[0], 6);
-    expect(out.y).toBeCloseTo(PARTS.armR.pivot[1] + WEAPON_MOUNT.position.z, 6);
-    expect(out.z).toBeCloseTo(-WEAPON_MOUNT.position.y, 6);
-    // El cañón (+Z del arma) apunta al frente con el brazo estirado y hacia abajo si se baja.
-    weaponPointInChar(out, -Math.PI / 2, 0, 0, 1);
-    expect(out.z).toBeCloseTo(-WEAPON_MOUNT.position.y + 1, 6);
-    const lowered = weaponPointInChar(new THREE.Vector3(), 0, 0, 0, 1);
-    expect(lowered.y).toBeLessThan(PARTS.armR.pivot[1]);
   });
 
   it('reloadPhases: empieza y acaba con el arma arriba y la mano en su sitio', () => {

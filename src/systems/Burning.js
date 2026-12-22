@@ -39,7 +39,7 @@ export class Burning {
   }
 
   ignite(zb, seconds, dps) {
-    if (zb.state !== ALIVE) return false;
+    if (zb.state !== ALIVE || zb.data?.fireproof) return false;
     let e = zb._burn;
     if (!e || !e.active || e.zb !== zb) {
       e = this.free.pop();

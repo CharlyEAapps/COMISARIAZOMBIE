@@ -9,6 +9,8 @@ import { Renderer } from '../render/Renderer.js';
 import { CameraRig } from '../render/CameraRig.js';
 import { MapRenderer } from '../render/MapRenderer.js';
 import { PropRenderer, PROP_TILES } from '../render/PropRenderer.js';
+import { Foliage } from '../render/gfx/Foliage.js';
+import { Crew } from '../render/gfx/Crew.js';
 import { Effects } from '../render/Effects.js';
 import { Decals } from '../render/Decals.js';
 import { Lighting } from '../render/Lighting.js';
@@ -75,9 +77,11 @@ export class Game {
     this.grid = new NavGrid(map.rows, tiles, config.world.cellSize);
     this.mapRenderer = new MapRenderer(this.scene, this.grid, { skip: PROP_TILES });
     this.props = new PropRenderer(this.scene, this.grid);
+    this.foliage = new Foliage(this.scene, this.grid, this.props.instances);
     this.effects = new Effects(this.scene);
     this.effects.bind(this);
     this.decals = new Decals(this);
+    this.crew = new Crew(this.scene, this.renderer.renderer, zombieData._ai.maxZombies);
     this.player = new Player(this);
     this.zombies = new ZombieSystem(this);
     this.weapons = new WeaponSystem(this);
@@ -95,6 +99,7 @@ export class Game {
     this.lighting = new Lighting(this);
     this.lighting.setAnchors(this.props.lightAnchors);
     this.lighting.applyQuality(config.quality.presets[this.qualityName]);
+    this.foliage.applyQuality(config.quality.presets[this.qualityName]);
     this.interactions.setAnchors([...this.props.interactAnchors, ...this.shopAnchors()]);
     this.shop = new ShopSystem(this);
     this.build = new BuildSystem(this);
@@ -234,6 +239,7 @@ export class Game {
     this._resizeObs?.disconnect();
     this.input.dispose();
     this.props.dispose();
+    this.foliage.dispose();
     this.structureRenderer.dispose();
     this.despachoRenderer.dispose();
     this.despacho.dispose();
@@ -244,6 +250,7 @@ export class Game {
     this.weapons.dispose();
     this.acid.dispose();
     this.zombies.dispose();
+    this.crew.dispose();
     this.effects.dispose();
     this.decals.dispose();
     this.audio.dispose();
@@ -256,7 +263,7 @@ export class Game {
     this.threats.dispose();
     this.lighting.dispose();
     this.debug.gui.destroy();
-    this.renderer.renderer.dispose();
+    this.renderer.dispose();
   }
 
   setQuality(name) {
@@ -264,6 +271,7 @@ export class Game {
     const preset = config.quality.presets[name];
     this.renderer.applyQuality(preset);
     this.lighting.applyQuality(preset);
+    this.foliage.applyQuality(preset);
     this.resize();
   }
 
@@ -462,6 +470,7 @@ export class Game {
 
   frame(now) {
     const dt = Math.min((now - this._last) / 1000, 0.25);
+    this.renderer.adapt(now - this._last);
     this._last = now;
     this.tick(dt);
     if (!this._disposed) requestAnimationFrame(this._frame);
@@ -506,6 +515,7 @@ export class Game {
     }
 
     const visualDt = this.state === STATE.PAUSED ? 0 : dt;
+    this.crew.begin();
     this.player.render();
     this.zombies.render();
     this.structureRenderer.update();
@@ -516,6 +526,7 @@ export class Game {
     this.decals.update(visualDt);
     this.lighting.update(visualDt);
     this.missionRenderer.update(visualDt); // niebla y apagón: después de la luz, que fija esos valores cada frame
+    this.crew.end();
     if (this.debug.flags.showFlowField) this.flowViz.update(this.zombies.flow, visualDt);
 
     const pp = this.player.position;
@@ -537,7 +548,7 @@ export class Game {
     this.debug.frame(dt, this.debug.visible ? [
       `Estado ${this.state} · ${this.dayNight.phase} ${this.dayNight.night} (${this.dayNight.t.toFixed(0)}/${this.dayNight.duration.toFixed(0)} s)`,
       `Zombis ${this.zombies.aliveCount} vivos / ${this.zombies.active.length} activos · por salir ${this.waves.toSpawn}`,
-      `Draw calls ${this.renderer.renderer.info.render.calls}`,
+      `Draw calls ${this.renderer.post.stats?.calls ?? 0} · escala ${this.renderer.scale}`,
       `Jugador ${pp.x.toFixed(1)}, ${pp.z.toFixed(1)}`,
     ] : null);
   }

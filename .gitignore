@@ -3,3 +3,5 @@ dist/
 *.log
 .DS_Store
 dist-estable/
+
+tools/characters/.cache/

@@ -88,6 +88,12 @@
     "explosivo": ["Uy, perdón", "No debí cenar fabada", "¡Sorpresa!", "Era gas, era gas", "Me siento… liberado"],
     "escupidor": ["Te lo dije…", "Glup", "Solo era un catarro", "Tápate al toser…"],
     "antidisturbios": ["Yo solo… cumplía órdenes…", "Pido… el traslado…", "¡Exijo… las horas extra!", "Esto va… al sindicato…"],
+    "reptador": ["Al menos… no me duelen los pies", "Rodilla en tierra… bueno, no", "Ha sido un golpe bajo", "Me arrastro ante usted"],
+    "perro": ["¡Caín, caín!", "Guau… (con acento de Cuenca)", "¿Quién era… un buen chico?", "Solo quería la pelota"],
+    "gritona": ["¡Ya hablaré yo… con el presidente!", "¡Que son las tres… de la mañana!", "¡Esto lo pongo… en el grupo!", "Mis rulos… no…"],
+    "sanitaria": ["Le doy cita… para marzo", "Tome paracetamol…", "Era… mi noveno turno seguido", "Siguiente…"],
+    "bombero": ["Falsa… alarma…", "¿Y el gato… del árbol?", "Aquí… huele a quemado", "Ni en el calendario… salí"],
+    "comisario": ["¡Esto… no quedará así!", "¿Quién… firma ahora… los partes?", "Cancelen… mi mesa… de las dos"],
     "agente_antidisturbios": ["Mi turno… acababa… a las tres…", "¡Esto no está… en el protocolo!", "Pido… refuerzos… (de verdad)", "Mi escudo… era de alquiler…"]
   },
   "bossNames": [

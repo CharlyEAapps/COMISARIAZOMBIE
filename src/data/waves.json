@@ -47,6 +47,41 @@
         "fromNight": 4,
         "perNight": 0.015,
         "maxWeight": 0.18
+      },
+      {
+        "type": "reptador",
+        "weight": 0.14,
+        "fromNight": 2,
+        "perNight": 0.01,
+        "maxWeight": 0.22
+      },
+      {
+        "type": "perro",
+        "weight": 0.16,
+        "fromNight": 4,
+        "perNight": 0.02,
+        "maxWeight": 0.3
+      },
+      {
+        "type": "gritona",
+        "weight": 0.035,
+        "fromNight": 5,
+        "perNight": 0.006,
+        "maxWeight": 0.08
+      },
+      {
+        "type": "sanitaria",
+        "weight": 0.04,
+        "fromNight": 6,
+        "perNight": 0.006,
+        "maxWeight": 0.09
+      },
+      {
+        "type": "bombero",
+        "weight": 0.06,
+        "fromNight": 7,
+        "perNight": 0.015,
+        "maxWeight": 0.18
       }
     ],
     "firstSpawnDelay": 2,
@@ -69,7 +104,14 @@
     "every": 5,
     "delay": 25,
     "title": "¡JEFE: ANTIDISTURBIOS!",
-    "sub": "Su escudo para las balas de frente: flanquéalo o usa explosivos"
+    "sub": "Su escudo para las balas de frente: flanquéalo o usa explosivos",
+    "byNight": {
+      "15": {
+        "type": "comisario",
+        "title": "¡JEFE FINAL: EL COMISARIO!",
+        "sub": "Llama a la guardia cada poco: córtale los refuerzos y no pares de moverte"
+      }
+    }
   },
   "introSeconds": 8
 }

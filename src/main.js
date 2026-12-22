@@ -1,4 +1,9 @@
 import { Game } from './core/Game.js';
+import { loadCharacters } from './render/gfx/Characters.js';
+import charsUrl from './assets/chars.bin?url';
+
+// Los modelos de los personajes se cargan antes de crear el juego (los precachea el service worker).
+await loadCharacters(charsUrl);
 
 const game = new Game({
   canvas: document.getElementById('game-canvas'),

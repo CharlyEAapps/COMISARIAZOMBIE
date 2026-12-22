@@ -7,7 +7,8 @@ import { PHASE } from '../systems/DayNight.js';
 const STORE_KEY = 'turno-de-noche.audio';
 const BASE = import.meta.env?.BASE_URL ?? '/';
 const MATERIAL_SOUND = { madera: 'hit_wood', metal: 'hit_metal', blando: 'hit_soft', hormigon: 'hit_concrete' };
-const TYPE_VOICE = { corredor: 'runner_screech', tanque: 'tank_grunt', explosivo: 'bloat_hiss' };
+const TYPE_VOICE = { corredor: 'runner_screech', tanque: 'tank_grunt', explosivo: 'bloat_hiss', perro: 'dog_snarl' };
+const CAST_SOUND = { scream: 'neighbour_scream', heal: 'heal_pulse', summon: 'summon_horn' };
 const HIT_OPTS = { vol: cfg.ambient.hitVolume };
 const BOSS_OPTS = { rate: cfg.ambient.bossVoiceRate };
 const NORMAL_OPTS = { rate: 1 };
@@ -287,9 +288,13 @@ export class AudioSystem {
     bus.on('weapon:empty', () => this.play('empty'));
     bus.on('grenade:thrown', () => this.playAt('grenade_throw', P()));
     bus.on('zombie:hit', ({ zombie }) => this.playAt('hit_flesh', zombie.pos, HIT_OPTS));
+    bus.on('zombie:cast', ({ zombie, kind }) => this.playAt(CAST_SOUND[kind], zombie.pos));
+    bus.on('luigi:bark', (e) => this.playAt('luigi_bark', e?.pos ?? this.game.despacho.luigi.pos));
+    bus.on('luigi:yelp', (e) => this.playAt('luigi_yelp', e?.pos ?? this.game.despacho.luigi.pos));
+    bus.on('weather:thunder', () => this.play('thunder'));
     bus.on('zombie:blocked', ({ zombie }) => this.playAt('hit_shield', zombie.pos));
     bus.on('zombie:killed', ({ type, x, z, selfDestruct }) => {
-      if (type === 'antidisturbios') this.play('boss_death', x, z, BOSS_OPTS);
+      if (type === 'antidisturbios' || type === 'comisario') this.play('boss_death', x, z, BOSS_OPTS);
       else if (!selfDestruct) this.play('zombie_death', x, z);
     });
     bus.on('explosion', ({ x, z }) => this.play('explosion', x, z));

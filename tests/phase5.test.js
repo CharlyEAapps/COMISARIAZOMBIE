@@ -7,9 +7,10 @@ import shop from '../src/data/shop.json';
 import { NavGrid } from '../src/systems/NavGrid.js';
 import { FlowField } from '../src/systems/FlowField.js';
 import { typeWeight, pickType, isBossNight } from '../src/systems/WaveDirector.js';
-import { bodyOf } from '../src/systems/ZombieSystem.js';
-import { PART_NAMES } from '../src/render/BlockyCharacter.js';
-import { ACCESSORIES, ACCESSORY_SETS } from '../src/render/ZombieAccessories.js';
+import { lookOf } from '../src/systems/ZombieSystem.js';
+import { bossOf } from '../src/systems/WaveDirector.js';
+import { parseCharacters } from '../src/render/gfx/Characters.js';
+import { readFileSync } from 'node:fs';
 
 const ZTYPES = Object.keys(zombies).filter((t) => !t.startsWith('_'));
 
@@ -45,34 +46,40 @@ describe('Fase 5: oleadas', () => {
 });
 
 describe('Fase 5: cuerpos y accesorios', () => {
-  it('cada tipo tiene un cuerpo válido (pivotes y escalas por parte)', () => {
+  const bin = readFileSync(new URL('../src/assets/chars.bin', import.meta.url));
+  const chars = parseCharacters(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+
+  it('cada tipo tiene modelos esculpidos, animación y paletas', () => {
     for (const t of ZTYPES) {
-      const b = bodyOf(zombies[t]);
-      expect(b.pivots.length).toBe(PART_NAMES.length);
-      expect(b.scales.length).toBe(PART_NAMES.length);
-      for (const v of [...b.pivots, ...b.scales]) expect(Number.isFinite(v.x + v.y + v.z)).toBe(true);
-      for (const a of b.accessories) expect(ACCESSORIES[a]).toBeTruthy();
+      const l = lookOf(zombies[t]);
+      for (const m of l.models) expect(chars.has(m), `${t}: ${m}`).toBe(true);
+      for (const list of [l.skins, l.shirts, l.pants]) expect(list.length).toBeGreaterThan(0);
     }
+    for (const m of ['carlos', 'luigi', 'gato', 'concejal']) expect(chars.has(m)).toBe(true);
+  });
+
+  it('la malla de cada personaje es válida (sin NaN, índices y huesos en rango, pesos que suman 1)', () => {
+    for (const [id, c] of chars) for (const g of [c.hi, c.lo]) {
+      const n = g.pos.length / 3;
+      expect(n, id).toBeGreaterThan(50);
+      let bad = 0;
+      for (const v of g.pos) if (!Number.isFinite(v) || Math.abs(v) > 2.56) bad++;
+      for (const i of g.idx) if (i >= n) bad++;
+      for (const b of g.si) if (b >= 18) bad++;
+      for (let k = 0; k < n; k++) if (Math.abs(g.sw[k * 4] + g.sw[k * 4 + 1] + g.sw[k * 4 + 2] + g.sw[k * 4 + 3] - 255) > 1) bad++;
+      expect(bad, id).toBe(0);
+      expect(g.idx.length / 3, id).toBeLessThan(id === 'carlos' ? 20000 : 9000);
+    }
+  });
+
+  it('el jefe de la noche 15 es el comisario y el resto, el de serie', () => {
+    expect(bossOf(waves.boss, 5).type).toBe('antidisturbios');
+    expect(bossOf(waves.boss, 15).type).toBe('comisario');
+    expect(zombies.comisario.boss).toBe(true);
   });
 
   it('todos los zombis caben por un hueco de puerta de 2 celdas (radio < 0,9 m)', () => {
     for (const t of ZTYPES) expect(zombies[t].radius * zombies[t].scale * 1.06, t).toBeLessThan(0.9);
-  });
-
-  it('un torso más alto sube la cabeza', () => {
-    const base = bodyOf(zombies.caminante), tall = bodyOf(zombies.explosivo);
-    const h = PART_NAMES.indexOf('head');
-    expect(tall.pivots[h].y).toBeGreaterThan(base.pivots[h].y);
-  });
-
-  it('los accesorios generan geometría sin NaN', () => {
-    for (const [name, a] of Object.entries(ACCESSORIES)) {
-      const g = a.geometry();
-      const pos = g.attributes.position.array;
-      expect(pos.length, name).toBeGreaterThan(0);
-      for (const v of pos) expect(Number.isFinite(v)).toBe(true);
-    }
-    for (const set of Object.values(ACCESSORY_SETS)) for (const n of set) expect(ACCESSORIES[n]).toBeTruthy();
   });
 });
 

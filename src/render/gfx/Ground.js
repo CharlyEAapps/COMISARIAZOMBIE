@@ -99,7 +99,7 @@ uniform sampler2D uIds; uniform sampler2D uMask; uniform vec4 uGrMap;`,
         vec2 q = (wPos.xz - uGrMap.xy) * uGrMap.zw;
         int id = int(texture2D(uIds, q).r * 255. + .5);
         vec4 mk = texture2D(uMask, q);
-        vec4 nz = texture2D(uNoiseT, wPos.xz * .31), nl = texture2D(uNoiseT, wPos.xz * .021 + .4);
+        vec4 nz = texture2D(uNoiseT, wPos.xz * .31), nl = mix(texture2D(uNoiseT, wPos.xz * .021 + .4), texture2D(uNoiseT, wPos.zx * .0137 + .71), .5);
         vec2 g; vec4 s = surf(id, wPos.xz, g);
         float rough = uSurfRough[id] + (.5 - s.a) * .22;
         metalnessFactor = uSurfMetal[id];
@@ -119,8 +119,8 @@ uniform sampler2D uIds; uniform sampler2D uMask; uniform vec4 uGrMap;`,
         }
         // Charcos: más y más grandes cuando llueve.
         float pn = nl.a * .62 + texture2D(uNoiseT, wPos.xz * .093 + .13).r * .38;
-        gPud = smoothstep(.60 - uWet * .16, .68 - uWet * .10, pn) * out0 * (1. - gr * .85) * (.25 + .75 * uWet) * float(id == ${SURFACE_INDEX.asfalto} || id == ${SURFACE_INDEX.acera});
-        float damp = max(uWet * out0, smoothstep(.50, .66, pn) * out0 * .6);
+        gPud = smoothstep(.60 - uWet * .16, .68 - uWet * .10, pn) * out0 * (1. - gr * .85) * (.10 + .90 * uWet) * float(id == ${SURFACE_INDEX.asfalto} || id == ${SURFACE_INDEX.acera});
+        float damp = max(uWet * out0, smoothstep(.50, .66, pn) * out0 * .10);
         s.rgb *= 1. - .42 * damp;
         rough = mix(rough, .34, damp * .75);
         rough = mix(rough, .045, gPud);

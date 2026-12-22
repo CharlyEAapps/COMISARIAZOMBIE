@@ -134,7 +134,6 @@ export class ThreatIndicators {
     this.secNear = new Float32Array(S);
     this.px = new Float32Array(MAX_ARROWS);
     this.py = new Float32Array(MAX_ARROWS);
-    this.pIcon = new Array(MAX_ARROWS).fill('');
 
     this._v = new THREE.Vector3();
     this._v2 = new THREE.Vector3();
@@ -312,15 +311,14 @@ export class ThreatIndicators {
     for (let i = 0; i < this.nc && shown < MAX_ARROWS; i++) {
       const c = this.cands[i];
       edgePosition(c.nx, c.ny, c.behind, L, pos);
-      // Si dos del mismo tipo caen casi en el mismo sitio, solo se dibuja la más cercana.
+      // Si dos avisos se pisan, solo se dibuja el más prioritario (jefe, luego el más cercano).
       let dup = false;
       for (let j = 0; j < shown; j++) {
-        if (c.kind !== 0 && this.pIcon[j] !== c.icon) continue; // las genéricas ceden ante cualquier flecha cercana
         const ddx = this.px[j] - pos.x, ddy = this.py[j] - pos.y;
         if (ddx * ddx + ddy * ddy < minD2) { dup = true; break; }
       }
       if (dup) continue;
-      this.px[shown] = pos.x; this.py[shown] = pos.y; this.pIcon[shown] = c.icon;
+      this.px[shown] = pos.x; this.py[shown] = pos.y;
       this.paint(this.slots[shown], c, pos);
       shown++;
     }

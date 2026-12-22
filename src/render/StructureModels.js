@@ -973,12 +973,13 @@ export function joinShape(mask) {
 function mergeParts(parts) {
   let n = 0;
   for (const g of parts) n += g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), pbr = new Float32Array(n * 2);
   let o = 0;
   for (const g of parts) {
     pos.set(g.attributes.position.array, o * 3);
     nor.set(g.attributes.normal.array, o * 3);
     col.set(g.attributes.color.array, o * 3);
+    if (g.attributes.aPbr) pbr.set(g.attributes.aPbr.array, o * 2);
     o += g.attributes.position.count;
     g.dispose();
   }
@@ -986,6 +987,7 @@ function mergeParts(parts) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.setAttribute('aPbr', new THREE.BufferAttribute(pbr, 2));
   out.computeBoundingBox();
   return out;
 }

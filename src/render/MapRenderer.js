@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { withCutaway } from './Cutaway.js';
 import { buildGround, wallFx } from './gfx/Ground.js';
 import { SURFACE_INDEX } from './gfx/Surfaces.js';
+import { worldUniforms } from './gfx/WorldShading.js';
+import { PropBuilder } from './props/Builder.js';
 
 // Mapa a partir de la rejilla: el suelo (gfx/Ground.js, 1 draw call) y un InstancedMesh por tipo
 // de obstáculo; los muros llevan yeso por dentro y ladrillo por fuera.
@@ -74,9 +76,9 @@ export class MapRenderer {
       const t = grid.tiles[ch];
       const pieces = this.buildPieces(ch, cells, style);
       if (style.bars) { this.buildBars(pieces, t.height, style.color); continue; }
+      if (ch === '=') { this.buildFence(pieces, t.height); continue; }
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
       if (ch === '#') mat.userData.fx = wallFx();
-      if (ch === '=') { mat.metalness = 0.7; mat.roughness = 0.45; }
       if (style.cutaway) withCutaway(mat);
       const mesh = new THREE.InstancedMesh(style.pole ? pole : box, mat, pieces.length);
       mesh.castShadow = true;
@@ -170,19 +172,44 @@ export class MapRenderer {
     }
   }
 
+  /** Valla del recinto: murete de hormigón, pilares y reja de lanzas (se ve a través). */
+  buildFence(pieces, height) {
+    const b = new PropBuilder({ bevel: true, round: false }), BASE = 0.42, IRON = 0x2f363e;
+    pieces.forEach((p, n) => {
+      const ax = p.sx >= p.sz, len = ax ? p.sx : p.sz;
+      b.root(p.x, 0, p.z, ax ? 0 : Math.PI / 2);
+      b.box(0, 0, 0, len + 0.01, BASE, 0.2, 0x8f8b82, { mat: 'mate', bevel: 0.015 }); b.box(0, BASE, 0, len + 0.01, 0.05, 0.25, 0xa8a399, { mat: 'mate' });
+      if (len > 0.6 && n % 3 === 0) { b.box(0, BASE, 0, 0.11, height - BASE + 0.04, 0.11, IRON, { mat: 'hierro' }); b.box(0, height + 0.02, 0, 0.15, 0.05, 0.15, IRON, { mat: 'hierro' }); }
+      for (const y of [BASE + 0.14, height - 0.22]) b.box(0, y, 0, len + 0.01, 0.035, 0.045, IRON, { mat: 'hierro', bevel: 0 });
+      const k = Math.max(1, Math.round(len / 0.2));
+      for (let q = 0; q < k; q++) { const x = -len / 2 + (q + 0.5) * len / k; b.box(x, BASE + 0.05, 0, 0.024, height - BASE - 0.1, 0.024, IRON, { mat: 'hierro', bevel: 0, ao: 0 }); b.cyl(x, height - 0.05, 0, 0.001, 0.022, 0.09, IRON, 4, { mat: 'hierro', ao: 0 }); }
+    });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true });
+    mat.userData.fx = { pbr: true };
+    const mesh = new THREE.Mesh(b.toGeometry('solid'), withCutaway(mat));
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.group.add(mesh);
+  }
+
+  /** Marcas de las tiendas: aros luminosos que laten en el suelo, delante de cada mostrador. */
   buildShopMarkers() {
     const { grid } = this;
-    // Marcadores de tiendas (provisional): cilindro de color sobre el suelo.
-    const shopColors = { armeria: 0xe8b23a, enfermeria: 0xd9473b, almacen: 0x3a7be8, despacho: 0x9b59d0 };
-    const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20);
-    for (const [name, list] of Object.entries(grid.shops)) {
-      const mat = new THREE.MeshStandardMaterial({ color: shopColors[name], emissive: shopColors[name], emissiveIntensity: 0.4 });
-      for (const { i, j } of list) {
-        const marker = new THREE.Mesh(geo, mat);
-        marker.position.set(grid.centerX(i), 0.03, grid.centerZ(j));
-        marker.name = `tienda-${name}`;
-        this.group.add(marker);
-      }
-    }
+    const shopColors = { armeria: 0xffb52e, enfermeria: 0xff4a3a, almacen: 0x3a8cff, despacho: 0xb06aff };
+    const spots = Object.entries(grid.shops).flatMap(([name, list]) => list.map(({ i, j }) => [grid.centerX(i), grid.centerZ(j), new THREE.Color(shopColors[name])]));
+    const geo = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
+    geo.setAttribute('position', p.attributes.position); geo.setAttribute('uv', p.attributes.uv); geo.setIndex(p.index);
+    geo.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(([x, z]) => [x, z])), 2));
+    geo.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(([, , c]) => [c.r, c.g, c.b])), 3));
+    geo.instanceCount = spots.length;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uTimeW: worldUniforms.uTimeW }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute vec2 iP; attribute vec3 iC; varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2. - 1.; vC = iC; gl_Position = projectionMatrix * viewMatrix * vec4(position + vec3(iP.x, .035, iP.y), 1.); }',
+      fragmentShader: `varying vec2 vU; varying vec3 vC; uniform float uTimeW; void main() { float r = length(vU), a = atan(vU.y, vU.x), t = uTimeW;
+        float ring = smoothstep(.045, 0., abs(r - .74)), dash = smoothstep(.03, 0., abs(r - .90)) * step(.35, fract(a * 1.909 + t * .12)), w = fract(t * .45), wave = smoothstep(.10, 0., abs(r - w * .74)) * (1. - w), core = smoothstep(.75, 0., r) * .22;
+        gl_FragColor = vec4(vC * (ring * 1.7 + dash * .9 + wave * .8 + core) * (.85 + .15 * sin(t * 3.)), 1.); }`,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.frustumCulled = false; m.renderOrder = 3; m.name = 'tiendas';
+    this.group.add(m);
   }
 }

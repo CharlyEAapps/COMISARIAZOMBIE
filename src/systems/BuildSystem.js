@@ -788,7 +788,7 @@ export class BuildSystem {
         z.slowMul = Math.min(z.slowMul, this.levelStat(s.def, s.level, 'slow'));
         s.hp -= s.def.wearPerZombieSecond * dt;
         if (Math.random() < dt * 3) this.game.bus.emit('trap', { kind: 'spike', x: s.cx, z: s.cz });
-        if (Math.random() < dt * 6) effects.burst(z.pos.x, 0.3, z.pos.z, 1, 0x4a1d1d, { speed: 1, up: 1.5, size: 0.06, life: 0.5 });
+        if (Math.random() < dt * 6) effects.burst(z.pos.x, 0.3, z.pos.z, 1, 0x4c5a1e, { speed: 1, up: 1.5, size: 0.06, life: 0.5 });
         if (s.hp <= 0) {
           this.game.hud.toast(s.type === 'pinchos' ? '📌 Unos pinchos se han roto' : '➰ Un alambre de espino se ha roto');
           this.remove(s);
@@ -798,7 +798,7 @@ export class BuildSystem {
         zombies.stun(z, this.levelStat(s.def, s.level, 'holdTime'));
         z.pos.x = s.cx; z.pos.z = s.cz;
         zombies.damage(z, s.def.damage);
-        effects.burst(z.pos.x, 0.3, z.pos.z, 8, 0x4a1d1d, { speed: 2, up: 2, size: 0.07, life: 0.8 });
+        effects.burst(z.pos.x, 0.3, z.pos.z, 8, 0x4c5a1e, { speed: 2, up: 2, size: 0.07, life: 0.8 });
         s.rearm = this.levelStat(s.def, s.level, 'holdTime') + s.def.rearmTime;
         s.flash = 0.2;
         this.game.bus.emit('trap', { kind: 'trap_snap', x: s.cx, z: s.cz });

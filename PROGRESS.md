@@ -234,8 +234,14 @@ Tono ácido sin gore. Todo el texto en `src/data/humor.json` (más frases en tie
   - Cada sala se reforma al subir de nivel (PropRenderer reconstruye solo esa sala y libera su geometría). La fachada muestra el nivel global (pintura, rótulo luminoso, placas de acero).
   - El despacho del jefe (mesa con «!» y marcador morado) vende 13 mejoras agrupadas por sala. «Continuar turno» pasa a la versión 2.
 
+- **Rediseño gráfico** (`docs/GRAFICOS_AAA.md`, diciembre de 2026):
+  - Motor HDR con bloom, etalonado por hora, luz horneada con oclusión de muros y resolución adaptativa (`render/gfx/`).
+  - Personajes esculpidos con esqueleto (`tools/characters` → `src/assets/chars.bin`): Carlos, Luigi y todos los zombis.
+  - Zombis nuevos: reptador, perro, gritona, sanitaria, bombero y el jefe Comisario (noche 15).
+  - Suelos, muros, coches, vegetación, verja y barrio nuevos; fuego, humo, explosiones, lluvia, tormenta y niebla.
+
 ## Placeholders pendientes de sustituir
-- Arte: todo procedural en el estilo de la referencia (decisión de Carlos). Los packs CC0 solo se usarán para sonido y música (fase 6).
+- Arte: todo procedural (decisión de Carlos). Los packs CC0 solo se usan para sonido y música.
 - Trampas, barricadas y armas: se modelarán por código en sus fases.
 
 ## Ideas de Carlos (backlog)

@@ -152,8 +152,8 @@ export class PropRenderer {
   setSirens(on, phase = 0) {
     const flash = Math.floor(phase * 8) % 2 === 0;
     const { red, blue } = this.materials;
-    red.color.setScalar(on ? (flash ? 1 : 0.18) : 0.18);
-    blue.color.setScalar(on ? (flash ? 0.18 : 1) : 0.18);
+    red.color.setScalar(on ? (flash ? 4 : 0.18) : 0.25);
+    blue.color.setScalar(on ? (flash ? 0.18 : 4) : 0.25);
   }
 
   /** Atenúa/enciende las superficies emisivas (pantallas, faros, lámparas). */

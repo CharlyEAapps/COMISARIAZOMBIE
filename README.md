@@ -1,6 +1,6 @@
 # Turno de Noche
 
-Supervivencia zombi en 3D low-poly para el navegador. Eres un policía que defiende su comisaría: de día preparas la defensa y de noche aguantas la horda.
+Supervivencia zombi en 3D para el navegador. Eres un policía que defiende su comisaría: de día preparas la defensa y de noche aguantas la horda.
 
 ## Arrancar
 ```bash
@@ -76,8 +76,14 @@ Mejoras de la comisaría para el turno en curso, todas visibles en el mapa:
 | Corredor | Noche 2 | Rápido y frágil, llega en manadas: construye y no te dejes rodear |
 | Escupidor | Noche 3 | Lanza ácido por encima de los sacos y deja charcos que queman y corroen: muévete y cázalo primero |
 | Explosivo | Noche 3 | Revienta al morir o al alcanzarte y rompe barricadas: abátelo de lejos (o junto a sus amigos) |
+| Reptador | Noche 2 | Va a ras de suelo, medio escondido entre los demás: mira abajo |
+| Perro | Noche 4 | Muy rápido y con poca vida, llega en jauría |
+| Gritona | Noche 5 | Su grito enfurece a los que tiene cerca: es la primera que tiene que callarse |
+| Sanitaria | Noche 6 | Cura a los zombis de alrededor: quítala de en medio antes que a los tanques |
+| Bombero | Noche 7 | No arde y su botella revienta al caer: ni lanzallamas ni cuerpo a cuerpo |
 | Tanque | Noche 4 | Mucha vida, triple de daño a las construcciones y te empuja: fuego concentrado, trampas y distancia |
 | **Jefe Antidisturbios** | Cada 5 noches | Escudo frontal que para balas, porra, táser y torretas: rodéalo o usa explosivos (le hacen el doble). Barra de vida propia; la noche no acaba hasta abatirlo |
+| **El Comisario** | Noche 15 | El jefe de los jefes: pide refuerzos con su silbato |
 
 ## Interacciones de la comisaría
 | Objeto | Efecto |
@@ -107,7 +113,8 @@ Mejoras de la comisaría para el turno en curso, todas visibles en el mapa:
 - **Continuar turno:** al amanecer (desde el día 2) se guarda el turno en curso. Desde el menú principal puedes seguir donde lo dejaste; al caer o abandonar se borra.
 - **Iniciales de recreativa:** si entras en los récords, escribes tus 3 iniciales. Cada móvil guarda su propio progreso, medallas y turno.
 - **Indicadores de amenaza:** flechas en el borde de la pantalla hacia los zombis especiales y el jefe fuera de cámara, y destello rojo en el lado por el que te golpean.
-- **Opciones:** volúmenes, calidad gráfica, temblor de cámara y borrar el progreso.
+- **El tiempo:** desde la noche 2 puede tocar noche despejada, lluvia, tormenta o niebla (solo cambia la imagen y el sonido).
+- **Opciones:** volúmenes, calidad gráfica (baja, media o alta; la resolución se adapta sola para mantener la fluidez), temblor de cámara y borrar el progreso.
 - Todo se guarda en el navegador (`localStorage`). Si el navegador no deja guardar, el juego funciona igual y lo avisa.
 
 ## Sonido
@@ -127,6 +134,7 @@ El juego es una app web instalable (PWA): a pantalla completa, en horizontal y *
 - `npm test`: tests unitarios.
 - `npm run build`: build de producción.
 - `node tools/genmap.cjs`: regenera `src/data/map.json` (mapa de la comisaría).
+- `node tools/characters/bake.mjs [ids…]`: vuelve a esculpir los personajes y genera `src/assets/chars.bin`. Para verlos: `npm run dev` y abrir `/characters-preview.html`.
 - `python tools/gen_icons.py`: regenera los iconos de la PWA en `public/icons/` (Pillow).
 - `python tools/convert_audio.py`: genera el `.mp3` de cada `.ogg` de `public/audio` (ffmpeg). Safari/iOS usa los MP3. Hay que ejecutarlo al añadir un sonido nuevo.
 - Service worker (`public/sw.js`): la lista de archivos a precachear se inyecta al hacer el build (`vite.config.js`). Si cambia la lógica de caché, sube `CACHE` (`tdn-v2`…).

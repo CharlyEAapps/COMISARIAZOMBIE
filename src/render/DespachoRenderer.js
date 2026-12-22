@@ -49,7 +49,9 @@ export class DespachoRenderer {
     this._version = -1;
     this.geos = [];
 
-    this.material = withCutaway(new THREE.MeshStandardMaterial(Models.STRUCTURE_MATERIAL_OPTIONS));
+    const mat = new THREE.MeshStandardMaterial(Models.STRUCTURE_MATERIAL_OPTIONS);
+    mat.userData.fx = { pbr: true };
+    this.material = withCutaway(mat);
     const mesh = (geo, mat = this.material) => {
       this.geos.push(geo);
       const m = new THREE.Mesh(geo, mat);

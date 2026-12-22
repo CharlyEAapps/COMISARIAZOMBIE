@@ -541,7 +541,6 @@
     "structureReach": 0.35,
     "bigRadius": 0.55,
     "bigLookahead": 0.4,
-    "rageSpeedMul": 1.4,
-    "lodFrom": 70
+    "rageSpeedMul": 1.4
   }
 }

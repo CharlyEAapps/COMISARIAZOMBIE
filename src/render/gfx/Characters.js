@@ -93,7 +93,7 @@ varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying
         diffuseColor.rgb = vC.rgb * (.84 + .32 * n2.g) * mix(1., .72 + .45 * n1.r, step(.5, cMask) * .75);
         if (cMask > 3.5) { cGlow += vC.rgb * uEyes * 5. * (1. - vFx.z); diffuseColor.rgb *= .35; }
         // Impacto y fuego.
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), vFx.x * .6); cGlow += vec3(1., .75, .55) * vFx.x * .55;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), vFx.x * .42); cGlow += vec3(1., .75, .55) * vFx.x * .16;
         if (vFx.y > .01) { float fl = smoothstep(.35, .8, texture2D(uNoiseT, q * 2.1 + vec2(0., -uTimeW * .9)).r + vFx.y * .25); cGlow += vec3(3.2, .95, .12) * fl * vFx.y; }
       }`,
       post: /* glsl */`

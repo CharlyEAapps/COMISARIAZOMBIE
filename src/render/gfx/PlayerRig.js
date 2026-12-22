@@ -115,7 +115,7 @@ export class PlayerRig {
       v.set(0.0, -0.018, -0.082 * h).applyMatrix4(m);
       ikArm(rig, P, false, v.x, v.y, v.z, def?.melee ? -0.9 : -0.55, -1, -0.35);
       const sup = this.spec?.support;
-      if (sup) v.set(sup[0] + 0.012, sup[1] - 0.045, sup[2] - 0.055).applyMatrix4(m);
+      if (sup) v.set(sup[0] + 0.098, sup[1] - 0.012, sup[2] - 0.125).applyMatrix4(m); // la muñeca queda antes: la palma es la que abraza el guardamanos
       else if (H === HOLD.pistol) v.set(0.035, -0.045, -0.062).applyMatrix4(m);
       else v.set(0.24, 1.02 + cy, 0.12 + sin(ph) * 0.12 * this.move);
       if (using) v.set(0.05, 1.24 + cy, 0.24);

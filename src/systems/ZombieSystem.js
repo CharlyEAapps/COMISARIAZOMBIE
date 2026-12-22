@@ -662,7 +662,7 @@ export class ZombieSystem {
     const { pose: P, crew, _s: s } = this;
     const now = this.game.time ?? 0;
     charUniforms.uEyes.value = this.eyeMaterial.opacity;
-    crew.setLod(this.active.length > this.ai.lodFrom);
+    crew.setLod(this.active.length > (config.quality.presets[this.game.qualityName]?.zombieLodFrom ?? Infinity)); // malla ligera solo en calidad baja
     for (const zb of this.active) {
       const d = zb.data, L = zb.look, dying = zb.state === Z_STATE.DYING;
       const speed = Math.hypot(zb.vx, zb.vz);

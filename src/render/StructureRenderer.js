@@ -58,7 +58,9 @@ export class StructureRenderer {
     scene.add(this.group);
 
     const matOpts = Models.STRUCTURE_MATERIAL_OPTIONS ?? { vertexColors: true, roughness: 0.8 };
-    this.material = withCutaway(new THREE.MeshStandardMaterial(matOpts));
+    const mat = new THREE.MeshStandardMaterial(matOpts);
+    mat.userData.fx = { pbr: true };
+    this.material = withCutaway(mat);
     this.meshes = {}; // tipo → [InstancedMesh por nivel]
     this.leafMeshes = [];    // hojas de puerta abiertas por nivel
     const instanced = (geo) => {

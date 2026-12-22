@@ -431,7 +431,7 @@ export class WeaponSystem {
         }
         this._exclude.add(hit.zombie);
         zombies.damage(hit.zombie, w.stats.damage, dx, dz, d.knockback);
-        effects.burst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, 7, d.hitColor ?? 0x4a1d1d, { speed: 2.5, dirX: dx, dirZ: dz, size: 0.08 });
+        effects.burst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, 7, d.hitColor ?? 0x4c5a1e, { speed: 2.5, dirX: dx, dirZ: dz, size: 0.08 });
         if (d.beam) effects.sparkBurst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, -dx, -dz, FX.laser.impactSparks, 4, 1.5, d.hitColor, 0.25, 0.04);
         if (d.stun) this.taserChain(hit.zombie, w);
         // Sin perforación restante, la trazadora acaba en este zombi; si no, sigue hasta el muro.
@@ -487,7 +487,7 @@ export class WeaponSystem {
     const ax = player.aimDir.x, az = player.aimDir.z;
     const cosArc = Math.cos(THREE.MathUtils.degToRad(d.arcDeg / 2));
     const range = w.stats.range;
-    const hitColor = d.hitColor ?? 0x4a1d1d;
+    const hitColor = d.hitColor ?? 0x4c5a1e;
     let hits = 0;
     for (const z of zombies.active) {
       if (z.state !== 0) continue;
@@ -579,6 +579,10 @@ export class WeaponSystem {
     for (let n = 0; n < F.puffs; n++) {
       const a = aim + (Math.random() * 2 - 1) * half * 0.6, v = v0 * 0.55;
       effects.puff(m.x, m.y, m.z, Math.sin(a) * v, 0.7, Math.cos(a) * v, F.puffSize[0], F.puffSize[1], F.puffLife, F.puffAlpha, F.puffColor, 1.5, 0, F.puffColor2);
+    }
+    for (let n = 0; n < F.fires; n++) {
+      const a = aim + (Math.random() * 2 - 1) * half * 0.75, v = Math.min(v0 + Math.random() * (v1 - v0), (reach / F.life) * 0.95) * 1.5;
+      effects.fire?.(m.x, m.y, m.z, { vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: Math.random() * 0.9, s0: 0.16, s1: 0.8 + Math.random() * 0.7, life: F.life * (0.8 + Math.random() * 0.4), k: 2.0 });
     }
     effects.muzzleFlash(m, F.flashColor);
     effects.shake(d.shake);

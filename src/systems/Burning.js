@@ -102,6 +102,7 @@ export class Burning {
           (Math.random() - 0.5) * 0.6, CFG.flameRise * (0.7 + Math.random() * 0.6), (Math.random() - 0.5) * 0.6,
           c, CFG.flameLife, CFG.flameWidth, 0,
         );
+        game.effects.fire?.(zb.pos.x + (Math.random() - 0.5) * 0.3, h * 0.9, zb.pos.z + (Math.random() - 0.5) * 0.3, { vy: 1.5, s0: 0.35, s1: 0.75, life: 0.4, k: 1.6 });
       } else if (e.acc > 2) e.acc = 2;
     }
   }

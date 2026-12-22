@@ -29,7 +29,8 @@
         "bloom": false,
         "ao": false,
         "samples": 2,
-        "detail": 0
+        "detail": 0,
+        "zombieLodFrom": 60
       },
       "media": {
         "pixelRatio": 1.5,
@@ -70,10 +71,10 @@
       "width": 0.05
     },
     "flash": {
-      "intensity": 25,
+      "intensity": 42,
       "time": 0.05,
-      "explosionIntensity": 70,
-      "explosionTime": 0.22
+      "explosionIntensity": 95,
+      "explosionTime": 0.3
     },
     "casings": {
       "max": 48,
@@ -98,7 +99,7 @@
       "restOffsetY": 0.012
     },
     "puffs": {
-      "max": 260
+      "max": 240
     },
     "rings": {
       "max": 12,
@@ -211,8 +212,8 @@
       "max": 96,
       "stainLife": 20,
       "stainFadeFraction": 0.55,
-      "stainAlpha": 0.62,
-      "stainColor": "0x2a1214",
+      "stainAlpha": 0.7,
+      "stainColor": "0x1c2412",
       "stainRadius": 0.62,
       "stainRadiusJitter": 0.25,
       "stainOffset": 0.45,
@@ -251,8 +252,8 @@
       "smokeSize": 0.7,
       "smokeGrow": 2.4,
       "smokeSpread": 0.9,
-      "smokeAlpha": 0.55,
-      "smokeColor": "0x3a3836",
+      "smokeAlpha": 0.62,
+      "smokeColor": "0x2a2826",
       "smokeColorLight": "0x8d8985",
       "dustCount": 12,
       "dustSpeed": 5.0,
@@ -269,7 +270,9 @@
       "emberColor": "0xffc13a",
       "refRadius": 4,
       "ringBright": 0.5,
-      "ring2Bright": 0.28
+      "ring2Bright": 0.28,
+      "fireCount": 18,
+      "fireSpeed": 5.5
     },
     "sprintDust": {
       "interval": 0.11,
@@ -431,19 +434,22 @@
       "armKick": 0.6,
       "shift": 0.14,
       "resistDamp": 0.85
+    },
+    "fires": {
+      "max": 160
     }
   },
   "threats": {
     "_comment": "Indicadores de amenaza: flechas en el borde hacia zombis peligrosos fuera de pantalla y destello de daño direccional. Distancias en metros, tiempos en segundos, margenes en px.",
     "updateHz": 15,
-    "offscreenNdc": 0.92,
+    "offscreenNdc": 1.0,
     "specialRange": 26,
     "normalRange": 14,
     "maxArrows": 8,
     "maxGeneric": 3,
     "groupMin": 2,
     "sectors": 8,
-    "dedupePx": 40,
+    "dedupePx": 44,
     "aimHeight": 1,
     "bossIcon": "☠",
     "specials": {

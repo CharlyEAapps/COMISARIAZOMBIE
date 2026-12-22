@@ -803,3 +803,9 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
 .touch-layer.ba-sell .bact-sell { display: flex; }
 .touch-layer.ba-armed .bact-sell { background: rgba(214, 60, 48, 0.95); animation: use-pulse 0.8s ease-in-out infinite; }
 .bact.down { filter: brightness(1.3); transform: scale(0.97); }
+
+/* Pantalla de carga: se quita al arrancar el juego. */
+#boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b0d10; color: #e9e6dc; text-align: center; padding: 0 24px; font-family: system-ui, sans-serif; }
+#boot b { color: #e8b13a; font-size: clamp(28px, 7vw, 64px); font-weight: 900; letter-spacing: .08em; }
+#boot span { font-style: italic; opacity: .8; animation: boot-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes boot-pulse { to { opacity: .35; } }

@@ -166,9 +166,9 @@ describe('fx: Effects (pools sin DOM)', () => {
     expect(fx.recoil).toBeGreaterThan(0);
     game.bus.emit('weapon:fired', { id: 'taser' });
     expect(live(fx.casings)).toBe(1);
-    // El casquillo sale hacia la derecha del jugador (apunta a +X → derecha = -Z).
+    // El casquillo sale hacia la derecha del jugador (apunta a +X → derecha = +Z).
     const c = fx.casings.find((p) => p.life > 0);
-    expect(c.vz).toBeLessThan(0);
+    expect(c.vz).toBeGreaterThan(0);
   });
 
   it('los casquillos rebotan, se quedan quietos en el suelo y desaparecen en ~2 s', () => {
@@ -196,7 +196,7 @@ describe('fx: Effects (pools sin DOM)', () => {
     for (let i = 0; i < FX.sparks.max * 3; i++) fx.spark(0, 1, 0, 1, 1, 0, 0xffffff, 0.3);
     for (let i = 0; i < FX.casings.max * 3; i++) fx.casing(0, 1, 0, 1, 0, 0, 0, 0xffffff, 1);
     fx.update(1 / 60);
-    expect(fx.puffMesh.count).toBeLessThanOrEqual(FX.puffs.max);
+    expect(fx.sprites.smoke.n).toBeLessThanOrEqual(FX.puffs.max);
     expect(fx.sparkMesh.count).toBeLessThanOrEqual(FX.sparks.max);
     expect(fx.casingMesh.count).toBeLessThanOrEqual(FX.casings.max);
   });
@@ -224,10 +224,10 @@ describe('fx: Effects (pools sin DOM)', () => {
     const fx = new Effects(new THREE.Scene());
     fx.puff(0, 1, 0, 0, 1, 0, 0.1, 0.3, 1, 0.4, 0xffffff, 1, 0.5);
     fx.update(0.25);
-    expect(fx.puffMesh.count).toBe(0);
+    expect(fx.sprites.smoke.n).toBe(0);
     fx.update(0.3);
     fx.update(1 / 60);
-    expect(fx.puffMesh.count).toBe(1);
+    expect(fx.sprites.smoke.n).toBe(1);
   });
 
   it('la trazadora que acaba contra un muro suelta chispas; en campo abierto, no', () => {
@@ -278,7 +278,7 @@ describe('fx: Effects (pools sin DOM)', () => {
     expect(fx.recoil).toBe(0);
     expect(fx.flashLight.intensity).toBe(0);
     fx.update(0.1);
-    expect(fx.puffMesh.count + fx.casingMesh.count + fx.ringMesh.count + fx.sparkMesh.count + fx.particleMesh.count).toBe(0);
+    expect(fx.sprites.smoke.n + fx.casingMesh.count + fx.ringMesh.count + fx.sparkMesh.count + fx.particleMesh.count).toBe(0);
   });
 
   it('dispose() cancela las suscripciones al bus', () => {

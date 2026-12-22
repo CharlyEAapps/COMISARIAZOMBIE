@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import config from '../data/config.json';
 import { WEAPON_SPECS } from './WeaponModels.js';
 import { patchWorld } from './gfx/WorldShading.js';
+import { Sprites, TILE } from './gfx/Sprites.js';
 
 // Efectos visuales con pools fijos (todo instanciado, sin asignaciones por frame):
 //  - trazadoras de bala y fogonazo (una única luz reutilizada),
@@ -75,6 +76,7 @@ const FLASH_COLOR = 0xffc870; // color de serie del fogonazo (el láser y el lan
 
 export class Effects {
   constructor(scene) {
+    this.halos = []; // brillos fijos del mundo (farolas, sirenas): los rellena Lighting
     this.shakeMul = 1; // opción "Temblor de cámara"
     this.scene = scene;
     this.game = null; // se enlaza con bind(game)
@@ -114,7 +116,7 @@ export class Effects {
     }
     this._pIdx = 0;
     this.particleMesh = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.IcosahedronGeometry(0.62, 0).scale(1, 0.72, 0.86),
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
       maxP,
     );
@@ -154,20 +156,18 @@ export class Effects {
     this.casingMesh.setColorAt(0, new THREE.Color());
     scene.add(this.casingMesh);
 
-    // Humo y polvo: cubos translúcidos (alfa por instancia) que crecen, suben y se desvanecen.
+    // Humo y polvo: carteles suaves (gfx/Sprites) que crecen, suben y se desvanecen.
     const maxU = this.maxPuffs = FX.puffs.max;
     this.puffs = Array.from({ length: maxU }, () => ({
       life: 0, age: 0, delay: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0.1, s1: 0.2, a0: 0.4, drag: 1,
       rot: 0, spin: 0, color: new THREE.Color(), color2: new THREE.Color(), blend: false,
     }));
     this._uIdx = 0;
-    const puffGeo = new THREE.BoxGeometry(1, 1, 1);
-    this.puffAlpha = instanceAttr(puffGeo, 'instanceAlpha', maxU);
-    this.puffMesh = new THREE.InstancedMesh(puffGeo, withInstanceAlpha(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })), maxU);
-    this.puffMesh.frustumCulled = false;
-    this.puffMesh.count = 0;
-    this.puffMesh.setColorAt(0, new THREE.Color());
-    scene.add(this.puffMesh);
+    this.sprites = new Sprites(scene);
+    // Fuego y destellos: carteles aditivos HDR (blanco → amarillo → naranja → rojo al envejecer).
+    const maxF = this.maxFires = FX.fires.max;
+    this.fires = Array.from({ length: maxF }, () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0.2, s1: 0.5, rot: 0, spin: 0, k: 1, tile: 1, r: 1, g: 1, b: 1, hot: true, delay: 0, long: 1 }));
+    this._fIdx = 0;
 
     // Anillos de onda expansiva (planos, aditivos).
     const maxR = this.maxRings = FX.rings.max;
@@ -221,7 +221,7 @@ export class Effects {
     t.mesh.position.copy(from);
     t.mesh.lookAt(to);
     t.mesh.scale.set(FX.tracers.width * widthMul, FX.tracers.width * widthMul, len);
-    t.mesh.material.color.set(color);
+    t.mesh.material.color.set(color).multiplyScalar(3.2);
     t.mesh.material.opacity = 1;
     t.mesh.visible = true;
     t.maxLife = FX.tracers.life * lifeMul;
@@ -247,6 +247,10 @@ export class Effects {
     this.flashDur = FX.flash.time;
     this.flashLight.intensity = this.flashPeak;
     this.flashTimer = this.flashDur;
+    if (color === FLASH_COLOR) {
+      this.fire(pos.x, pos.y, pos.z, { s0: 0.55, s1: 0.95, life: 0.055, k: 6, tile: TILE.ESTRELLA, color: 0xffd9a0, spin: 0 });
+      this.fire(pos.x, pos.y, pos.z, { s0: 1.0, s1: 1.4, life: 0.07, k: 1.1, tile: TILE.HALO, color: 0xffa850, spin: 0 });
+    }
   }
 
   // ------------------------------------------------------------------ partículas de cubitos
@@ -384,7 +388,7 @@ export class Effects {
     // Casquillo por la ventana de eyección (a la derecha del arma).
     if (cfg.casings > 0) {
       const back = WEAPON_SPECS[id] ? cfg.ejectBack : 0.2;
-      const rx = az, rz = -ax; // derecha del jugador
+      const rx = -az, rz = ax; // derecha del jugador
       this.casing(
         m.x - ax * back + rx * CASINGS.ejectSide, m.y, m.z - az * back + rz * CASINGS.ejectSide,
         rx, rz, -ax, -az, hex(cfg.casingColor), cfg.casingScale,
@@ -461,6 +465,13 @@ export class Effects {
     // Ondas.
     this.ring(x, z, radius * EXP.ringMul, EXP.ringLife, hex(EXP.ringColor), 0, EXP.ringBright);
     this.ring(x, z, radius * EXP.ringMul * 0.8, EXP.ring2Life, hex(EXP.ring2Color), EXP.ring2Delay, EXP.ring2Bright);
+    // Bola de fuego: núcleo que estalla y lenguas que suben rodando.
+    this.fire(x, 0.9, z, { s0: 2.2 * sc, s1: 5.5 * sc, life: 0.16, k: 2.0, tile: TILE.HALO, color: 0xffd8a0, spin: 0 });
+    this.fire(x, 0.8, z, { s0: 1.4 * sc, s1: 4.2 * sc, life: 0.13, k: 2.6, tile: TILE.ESTRELLA, color: 0xffe2b0, spin: 0 });
+    for (let n = 0; n < EXP.fireCount; n++) {
+      const a = Math.random() * Math.PI * 2, v = EXP.fireSpeed * sc * (0.3 + Math.random() * 0.9), u = Math.random();
+      this.fire(x + Math.cos(a) * 0.25 * sc, 0.4 + u * 0.6, z + Math.sin(a) * 0.25 * sc, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + u * 3.6 * sc, s0: 0.5 * sc, s1: (1.3 + Math.random()) * sc, life: 0.28 + Math.random() * 0.36, k: 1.9, delay: u * 0.05 });
+    }
     // Anillo de polvo que sale rodando por el suelo.
     for (let n = 0; n < EXP.dustCount; n++) {
       const a = (n / EXP.dustCount) * Math.PI * 2 + Math.random() * 0.4;
@@ -592,7 +603,7 @@ export class Effects {
       _s.set(p.w, p.w, Math.max(0.03, sp * FX.sparks.streak) * (0.4 + 0.6 * k));
       _m.compose(_v, _q, _s);
       mesh.setMatrixAt(count, _m);
-      mesh.setColorAt(count, _c.copy(p.color).multiplyScalar(k * k * 1.2));
+      mesh.setColorAt(count, _c.copy(p.color).multiplyScalar(k * k * 3.6));
       count++;
     }
     mesh.count = count;
@@ -637,9 +648,8 @@ export class Effects {
   }
 
   updatePuffs(dt) {
-    const { _m, _q, _e, _v, _s, _c } = this;
-    const mesh = this.puffMesh, alpha = this.puffAlpha.array;
-    let count = 0;
+    const S = this.sprites, c = this._c;
+    S.begin();
     for (const p of this.puffs) {
       if (p.life <= 0) continue;
       if (p.delay > 0) { p.delay -= dt; continue; }
@@ -651,20 +661,40 @@ export class Effects {
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const size = p.s0 + (p.s1 - p.s0) * (1 - (1 - t) * (1 - t));
       p.rot += p.spin * dt;
-      _e.set(p.rot * 0.5, p.rot, 0);
-      _q.setFromEuler(_e);
-      _v.set(p.x, Math.max(p.y, size * 0.3), p.z);
-      _s.setScalar(size);
-      _m.compose(_v, _q, _s);
-      mesh.setMatrixAt(count, _m);
-      mesh.setColorAt(count, p.blend ? _c.copy(p.color).lerp(p.color2, t) : p.color);
-      alpha[count] = puffAlpha(t, p.a0);
-      count++;
+      if (p.blend) c.copy(p.color).lerp(p.color2, t); else c.copy(p.color);
+      S.put(S.smoke, p.x, Math.max(p.y, size * 0.35), p.z, size * 1.75, c.r, c.g, c.b, puffAlpha(t, p.a0) * 1.15, TILE.HUMO, p.rot);
     }
-    mesh.count = count;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    this.puffAlpha.needsUpdate = true;
+    this.updateFires(dt);
+    for (const h of this.halos) S.put(S.glow, h.x, h.y, h.z, h.s, h.r * h.k, h.g * h.k, h.b * h.k, 1, TILE.HALO);
+    S.end();
+  }
+
+  /**
+   * Lengua de fuego o destello. `hot`: el color lo pone la edad (cuerpo negro); si no, el dado.
+   * o: { s0, s1, life, k (brillo HDR), tile, color, vx, vy, vz, delay, long, rot }
+   */
+  fire(x, y, z, { s0 = 0.2, s1 = 0.6, life = 0.4, k = 3, tile = TILE.FUEGO, color = 0, vx = 0, vy = 0, vz = 0, delay = 0, long = 1, rot = Math.random() * 6.28, spin = (Math.random() - 0.5) * 3 } = {}) {
+    const f = this.fires[this._fIdx];
+    this._fIdx = (this._fIdx + 1) % this.maxFires;
+    f.life = f.max = life; f.x = x; f.y = y; f.z = z; f.vx = vx; f.vy = vy; f.vz = vz; f.s0 = s0; f.s1 = s1; f.k = k; f.tile = tile; f.delay = delay; f.long = long; f.rot = rot; f.spin = spin;
+    f.hot = !color;
+    if (color) { this._c.set(color); f.r = this._c.r; f.g = this._c.g; f.b = this._c.b; }
+  }
+
+  updateFires(dt) {
+    const S = this.sprites;
+    for (const f of this.fires) {
+      if (f.life <= 0) continue;
+      if (f.delay > 0) { f.delay -= dt; continue; }
+      f.life -= dt;
+      if (f.life <= 0) continue;
+      const t = 1 - f.life / f.max, d = Math.exp(-2.2 * dt);
+      f.vx *= d; f.vz *= d; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rot += f.spin * dt;
+      let { r, g, b } = f, k = f.k * (1 - t) ** 1.1;
+      if (f.hot) { r = 1; g = 0.62 * (1 - t) ** 0.8; b = 0.20 * Math.max(0, 1 - t * 2.2); k *= 1 + 0.8 * Math.max(0, 1 - t * 3); }
+      const s = f.s0 + (f.s1 - f.s0) * (1 - (1 - t) ** 2.2);
+      S.put(S.glow, f.x, f.y, f.z, s, r * k, g * k, b * k, 1, f.tile, f.rot, f.long);
+    }
   }
 
   updateRings(dt) {
@@ -696,14 +726,16 @@ export class Effects {
     for (const p of this.sparks) p.life = 0;
     for (const p of this.casings) p.life = 0;
     for (const p of this.puffs) p.life = 0;
+    for (const p of this.fires) p.life = 0;
     for (const p of this.rings) p.life = 0;
     for (const t of this.tracers) { t.life = 0; t.mesh.visible = false; }
+    this.sprites.begin(); this.sprites.end();
     this.flashTimer = 0;
     this.flashLight.intensity = 0;
     this.trauma = 0;
     this.recoil = 0;
     this._dustT = 0;
-    for (const m of [this.particleMesh, this.sparkMesh, this.casingMesh, this.puffMesh, this.ringMesh]) m.count = 0;
+    for (const m of [this.particleMesh, this.sparkMesh, this.casingMesh, this.ringMesh]) m.count = 0;
   }
 
   dispose() {
@@ -712,8 +744,9 @@ export class Effects {
     const { scene } = this;
     for (const t of this.tracers) { scene.remove(t.mesh); t.mesh.material.dispose(); }
     this.tracerGeo.dispose();
+    this.sprites.dispose();
     scene.remove(this.flashLight);
-    for (const m of [this.particleMesh, this.sparkMesh, this.casingMesh, this.puffMesh, this.ringMesh]) {
+    for (const m of [this.particleMesh, this.sparkMesh, this.casingMesh, this.ringMesh]) {
       scene.remove(m);
       m.geometry.dispose();
       m.material.dispose();

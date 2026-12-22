@@ -51,7 +51,7 @@ export class Lighting {
 
     // Linterna del policía.
     const L = this.cfg;
-    this.flashlight = new THREE.SpotLight(0xfff2d8, 0, L.flashlightDistance, THREE.MathUtils.degToRad(L.flashlightAngleDeg), L.flashlightPenumbra, 1.2);
+    this.flashlight = new THREE.SpotLight(0xfff2d8, 0, L.flashlightDistance, THREE.MathUtils.degToRad(L.flashlightAngleDeg), L.flashlightPenumbra, 1.0);
     this.flashlight.shadow.mapSize.set(1024, 1024);
     this.flashlight.shadow.camera.near = 0.3;
     this.flashlight.shadow.bias = -0.002;
@@ -130,6 +130,20 @@ export class Lighting {
     if (sig === this._focoSig) return;
     this._focoSig = sig;
     this.lightGrid.bakeFocos(list, this.cfg.grid);
+  }
+
+  /** Halos (carteles aditivos) de las farolas y focos cercanos y de las sirenas encendidas. */
+  updateHalos(H, p) {
+    H.length = 0;
+    const pool = (this._haloPool ??= []), G = this.cfg.halo, R2 = G.range * G.range;
+    const put = (x, y, z, s, r, g, b, k) => { const o = (pool[H.length] ??= {}); o.x = x; o.y = y; o.z = z; o.s = s; o.r = r; o.g = g; o.b = b; o.k = k; H.push(o); };
+    const near = (x, z) => (x - p.position.x) ** 2 + (z - p.position.z) ** 2 < R2;
+    if (this.lampGlow > 0.02) for (const l of this.lamps) if (near(l.x, l.z)) put(l.x, l.y - 0.02, l.z, G.lampSize, 1, 0.66, 0.32, G.lamp * this.lampGlow);
+    if (this.focoGlow > 0.02) for (const f of this._focoAll) if (near(f.cx, f.cz)) put(f.cx, 2.25, f.cz, G.focoSize, 1, 0.9, 0.7, G.foco * this.focoGlow);
+    if (this.sirens) {
+      const on = Math.floor(this.sirenPhase * 8) % 2 === 0;
+      for (const a of this.anchors) if (a.type === 'sirena' && near(a.x, a.z)) { const red = a.color === 0xff2a2a || a.color === 0xff3a3a; if (red === on) put(a.x, a.y - 0.05, a.z, 3.4, red ? 1 : 0.15, red ? 0.1 : 0.3, red ? 0.08 : 1, 1.5); }
+    }
   }
 
   /** Activa/desactiva sombras de la linterna según la calidad. */
@@ -244,7 +258,8 @@ export class Lighting {
     const props = game.props;
     if (props) {
       const sirens = game.zombies.decoy.timer > 0 || this.alarmTimer > 0 || dnSys.phase === 'atardecer';
-      props.setSirens(sirens, game.time * cfg.sirenHz / 4);
+      this.sirens = sirens; this.sirenPhase = game.time * cfg.sirenHz / 4;
+      props.setSirens(sirens, this.sirenPhase);
       props.setGlow(night > 0.5 ? (interiorOn ? cfg.glowNightLit : cfg.glowNightDark) : cfg.glowDay);
     }
 
@@ -252,6 +267,13 @@ export class Lighting {
     const C = cfg.characters;
     charUniforms.uRim.value.set(...C.rimDay).lerp(this._v.set(...C.rimNight), night);
     charUniforms.uFill.value.setScalar(C.fillDay + (C.fillNight - C.fillDay) * night);
+    // Ambiente de las partículas y halos de farolas, focos y sirenas.
+    const fx = game.effects;
+    if (fx?.sprites) {
+      const am = 0.95 - 0.78 * night;
+      fx.sprites.amb.value.set(am, am * (1 + night * 0.12), am * (1 + night * 0.5));
+      this.updateHalos(fx.halos, p);
+    }
     // Ojos de los zombis: brillan de noche.
     const eyes = game.zombies.eyeMaterial;
     if (eyes) eyes.opacity = cfg.zombieEyesDay + (cfg.zombieEyesNight - cfg.zombieEyesDay) * night;

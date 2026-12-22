@@ -1,6 +1,19 @@
 import * as THREE from 'three';
 import { raycastGrid } from './Physics.js';
+import { worldUniforms } from '../render/gfx/WorldShading.js';
 
+/** Charco de ácido: borde irregular, burbujas que revientan y filo luminoso. */
+function acidMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: worldUniforms, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vU; varying vec2 vW; void main() { vU = position.xz / 1.15; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec2 vU; varying vec2 vW; uniform sampler2D uNoiseT; uniform float uTimeW;
+      void main() { float n = texture2D(uNoiseT, vW * .55).r, m = texture2D(uNoiseT, vW * .9 + vec2(uTimeW * .05, -uTimeW * .04)).a, r = length(vU) + (n - .5) * .45;
+        float a = smoothstep(1., .88, r); if (a < .01) discard; float rim = smoothstep(.55, .93, r);
+        vec2 g = vW * 5.5, c = floor(g); float b = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 q = c + vec2(i, j); vec3 h = fract(sin(vec3(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)), dot(q, vec2(419.2, 371.9)))) * 43758.5); float t = fract(uTimeW * .55 + h.z * 7.), R = .32 * t; float d = length(g - q - h.xy); b += smoothstep(.06, 0., abs(d - R)) * (1. - t); }
+        vec3 col = mix(vec3(.10, .26, .02), vec3(.42, .95, .10), m * .8 + rim * .5) * (.30 + rim * .55) + vec3(.55, 1., .25) * b * .40; gl_FragColor = vec4(col, a * (.62 + rim * .3)); }`,
+  });
+}
 const MAX_BLOBS = 32;
 const MAX_PUDDLES = 24;
 const BLOB_COLOR = 0x9be03c;
@@ -15,13 +28,13 @@ export class AcidSystem {
     this.shotBlocked = (i, j) => game.grid.isShotBlocked(i, j);
 
     this.blobMesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.16, 0),
-      new THREE.MeshBasicMaterial({ color: BLOB_COLOR }),
+      new THREE.IcosahedronGeometry(0.17, 2),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOB_COLOR).multiplyScalar(2.2) }),
       MAX_BLOBS,
     );
     this.puddleMesh = new THREE.InstancedMesh(
-      new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x7fd02a, transparent: true, opacity: 0.55, depthWrite: false }),
+      new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
+      acidMaterial(),
       MAX_PUDDLES,
     );
     for (const m of [this.blobMesh, this.puddleMesh]) {

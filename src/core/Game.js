@@ -10,6 +10,8 @@ import { CameraRig } from '../render/CameraRig.js';
 import { MapRenderer } from '../render/MapRenderer.js';
 import { PropRenderer, PROP_TILES } from '../render/PropRenderer.js';
 import { Foliage } from '../render/gfx/Foliage.js';
+import { Atmosphere } from '../render/gfx/Atmosphere.js';
+import { City } from '../render/gfx/City.js';
 import { Crew } from '../render/gfx/Crew.js';
 import { Effects } from '../render/Effects.js';
 import { Decals } from '../render/Decals.js';
@@ -78,6 +80,7 @@ export class Game {
     this.mapRenderer = new MapRenderer(this.scene, this.grid, { skip: PROP_TILES });
     this.props = new PropRenderer(this.scene, this.grid);
     this.foliage = new Foliage(this.scene, this.grid, this.props.instances);
+    this.city = new City(this.scene, this.grid, this.props);
     this.effects = new Effects(this.scene);
     this.effects.bind(this);
     this.decals = new Decals(this);
@@ -100,6 +103,8 @@ export class Game {
     this.lighting.setAnchors(this.props.lightAnchors);
     this.lighting.applyQuality(config.quality.presets[this.qualityName]);
     this.foliage.applyQuality(config.quality.presets[this.qualityName]);
+    this.atmosphere = new Atmosphere(this);
+    this.atmosphere.applyQuality(config.quality.presets[this.qualityName]);
     this.interactions.setAnchors([...this.props.interactAnchors, ...this.shopAnchors()]);
     this.shop = new ShopSystem(this);
     this.build = new BuildSystem(this);
@@ -240,6 +245,7 @@ export class Game {
     this.input.dispose();
     this.props.dispose();
     this.foliage.dispose();
+    this.city.dispose();
     this.structureRenderer.dispose();
     this.despachoRenderer.dispose();
     this.despacho.dispose();
@@ -262,6 +268,7 @@ export class Game {
     this.touch.dispose();
     this.threats.dispose();
     this.lighting.dispose();
+    this.atmosphere.dispose();
     this.debug.gui.destroy();
     this.renderer.dispose();
   }
@@ -272,6 +279,7 @@ export class Game {
     this.renderer.applyQuality(preset);
     this.lighting.applyQuality(preset);
     this.foliage.applyQuality(preset);
+    this.atmosphere.applyQuality(preset);
     this.resize();
   }
 
@@ -525,6 +533,8 @@ export class Game {
     this.effects.update(visualDt);
     this.decals.update(visualDt);
     this.lighting.update(visualDt);
+    this.atmosphere.update(visualDt);
+    this.city.update(this.lighting.nightFactor, this.time);
     this.missionRenderer.update(visualDt); // niebla y apagón: después de la luz, que fija esos valores cada frame
     this.crew.end();
     if (this.debug.flags.showFlowField) this.flowViz.update(this.zombies.flow, visualDt);

@@ -24,10 +24,12 @@
 ## Estado
 - [x] 1 Motor
 - [x] 2 Suelos y muros
-- [x] 3 Atrezo (falta repasar construcciones y armas)
-- [x] 4 Personajes (tools/characters → src/assets/chars.bin; falta Luigi, gato y concejal en el juego)
+- [x] 3 Atrezo, construcciones y armas
+- [x] 4 Personajes (tools/characters → src/assets/chars.bin)
 - [x] 5 Zombis nuevos (reptador, perro, gritona, sanitaria, bombero y comisario)
-- [ ] 6 Efectos y clima
-- [ ] 7 Pulido y publicación
+- [x] 6 Efectos y clima, y barrio alrededor (`gfx/City.js`)
+- [x] 7 Pulido y publicación (caché v13)
+
+Medido en un portátil a 844×390 ×3: 12 ms por fotograma con 60-130 zombis en calidad media. Sin medir en un iPhone real.
 
 Banco de capturas: `shot.mjs` en el scratchpad de la sesión (Chrome sin ventana con GPU real por CDP).

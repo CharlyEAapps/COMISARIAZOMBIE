@@ -3,12 +3,20 @@ import { loadCharacters } from './render/gfx/Characters.js';
 import charsUrl from './assets/chars.bin?url';
 
 // Los modelos de los personajes se cargan antes de crear el juego (los precachea el service worker).
-await loadCharacters(charsUrl);
+const boot = document.getElementById('boot');
+try {
+  await loadCharacters(charsUrl);
+} catch (e) {
+  boot.lastElementChild.textContent = 'No se han podido cargar los personajes. Comprueba la conexión y vuelve a abrir el juego.';
+  throw e;
+}
 
 const game = new Game({
   canvas: document.getElementById('game-canvas'),
   uiRoot: document.getElementById('ui-root'),
 });
+
+boot.remove();
 
 // Acceso para depuración y para el agente de QA.
 window.__game = game;

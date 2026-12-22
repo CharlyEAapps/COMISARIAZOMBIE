@@ -1,6 +1,6 @@
 # Turno de Noche (juego de navegador)
 
-Juego de supervivencia zombi en 3D low-poly (Three.js + Vite, JavaScript con módulos ES). Un policía defiende una comisaría con ciclo de día y noche, construcción de defensas, tiendas físicas y meta-progresión.
+Juego de supervivencia zombi en 3D (Three.js + Vite, JavaScript con módulos ES). Un policía defiende una comisaría con ciclo de día y noche, construcción de defensas, tiendas físicas y meta-progresión.
 
 > Este proyecto NO tiene relación con el EA de trading (ORB Breakout) del `CLAUDE.md` de la carpeta superior. Ignora ese contexto aquí.
 
@@ -9,12 +9,12 @@ Juego de supervivencia zombi en 3D low-poly (Three.js + Vite, JavaScript con mó
 - La especificación completa está en `PROMPT_JUEGO_ZOMBIS.md` (diseño, fases, agentes). El estado actual está en `PROGRESS.md`.
 - El desarrollo va **por fases**: al cerrar cada una se para y se espera el visto bueno de Carlos.
 
-## Estilo visual (referencia de Carlos)
-Diorama/maqueta 3D de un juego hecho con Claude que Carlos vio en un vídeo:
-- Personajes "de bloques" (vóxel, tipo Minecraft/Roblox) animados por código: `render/BlockyCharacter.js`.
-- Tabiques finos de color crema/pastel con remate superior oscuro, suelos de baldosa o madera, mobiliario hecho con primitivas, luz clara y suave y sombras.
+## Estilo visual
+Desde diciembre de 2026 (petición de Carlos) el juego busca un aspecto "AAA", ya no de bloques. Detalle en `docs/GRAFICOS_AAA.md`:
+- Motor propio en `render/gfx/`: HDR + bloom (`PostFX.js`), luz horneada (`LightGrid.js`) y sombreado común de mundo (`WorldShading.js`, se ajusta con `material.userData.fx`).
+- Personajes esculpidos por código en `tools/characters` y horneados en `src/assets/chars.bin` (`node tools/characters/bake.mjs`), con esqueleto y skinning en GPU.
+- Atrezo con `PropBuilder({ bevel: true })`; todo procedural, sin descargas.
 - HUD de paneles oscuros translúcidos, reloj grande en monoespaciada, barras de color, aviso de tecla "E" y bocadillos "!".
-- Casi todo se genera por código; los assets CC0 son secundarios (ver `ASSETS_CATALOGO.md`).
 
 ## Comandos
 - `npm run dev`: servidor de desarrollo en http://localhost:5173 (configuración "juego" de `.claude/launch.json` para `preview_start`).

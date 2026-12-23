@@ -33,3 +33,6 @@
 Medido en un portátil a 844×390 ×3: 12 ms por fotograma con 60-130 zombis en calidad media. Sin medir en un iPhone real.
 
 Banco de capturas: `shot.mjs` en el scratchpad de la sesión (Chrome sin ventana con GPU real por CDP).
+
+### Animaciones (petición de Carlos tras publicar)
+- [x] Carlos, perros y zombis rehechos con marcha por apoyos, IK de piernas, inercia, giros con pasitos y caídas en dos tiempos (caché v14).

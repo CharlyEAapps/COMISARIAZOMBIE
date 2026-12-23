@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import zombieData from '../data/zombies.json';
 import { FlowField, WideFlowField } from './FlowField.js';
 import { resolveCircleVsGrid, raycastGrid, rayCircle, SpatialHash } from './Physics.js';
-import { fallCurve, hitReaction } from '../render/BlockyCharacter.js';
+import { hitReaction } from '../render/BlockyCharacter.js';
 import { Crew, frames } from '../render/gfx/Crew.js';
 import { charUniforms } from '../render/gfx/Characters.js';
-import { Pose, B } from '../render/gfx/Rig.js';
-import { zombiePose, limp } from '../render/gfx/ZombieAnim.js';
+import { Pose } from '../render/gfx/Rig.js';
+import { zombiePose, flinch, collapse, strideOf } from '../render/gfx/ZombieAnim.js';
 import config from '../data/config.json';
 
 const FX_HIT = config.fx.zombieHit;
+const FX_ANIM = config.fx.zombieAnim;
 const FX_DEATH = config.fx.zombieDeath;
 const LOOK = zombieData._look;
 
@@ -28,7 +29,7 @@ function makeZombie(id) {
     pos: { x: 0, z: 0 }, vx: 0, vz: 0, facing: 0, scale: 1,
     hp: 0, maxHp: 0, speed: 0, radius: 0.38,
     state: Z_STATE.CHASE, windup: 0, cooldown: 0, attackAnim: 0,
-    losTimer: 0, hasLos: false, walkPhase: 0, flash: 0,
+    losTimer: 0, hasLos: false, walked: 0, walkedR: 0, cycle: 0, amp: 0, vis: 0, side: 1, struck: false, flash: 0,
     deathTimer: 0, fall: 0, sink: 0,
     hitAt: -9, hitDirX: 0, hitDirZ: 0, hitPower: 1, fallYaw: 0, // reacciones visuales a impactos
     stunTimer: 0, slowMul: 1, vandal: false, attackTarget: 0, // 0 jugador, 1 estructura, 2 transformador
@@ -180,7 +181,7 @@ export class ZombieSystem {
     zb.windup = 0; zb.cooldown = 0; zb.attackAnim = 0;
     zb.losTimer = Math.random() * this.ai.losCheckInterval;
     zb.hasLos = false;
-    zb.walkPhase = Math.random() * 10;
+    zb.walked = zb.walkedR = 0; zb.cycle = Math.random(); zb.amp = zb.vis = 0; zb.side = Math.random() < 0.5 ? -1 : 1; zb.struck = false;
     zb.flash = 0; zb.deathTimer = 0; zb.fall = 0; zb.sink = 0;
     zb.hitAt = -9; zb.hitDirX = zb.hitDirZ = 0; zb.hitPower = 1; zb.fallYaw = 0;
     zb.stunTimer = 0; zb.slowMul = 1; zb.attackTarget = 0; zb.targetCell = -1;
@@ -539,7 +540,7 @@ export class ZombieSystem {
       let df = targetFacing - zb.facing;
       df = Math.atan2(Math.sin(df), Math.cos(df));
       zb.facing += df * turn;
-      zb.walkPhase += Math.hypot(zb.vx, zb.vz) * dt * 2.4 * (d.walkCycle ?? 1);
+      zb.walked += Math.hypot(zb.vx, zb.vz) * dt; // metros andados: mueven la zancada
     }
 
     // Empuje jugador–zombis: el jugador cede poco para que la horda no lo arrastre.
@@ -663,41 +664,33 @@ export class ZombieSystem {
     const now = this.game.time ?? 0;
     charUniforms.uEyes.value = this.eyeMaterial.opacity;
     crew.setLod(this.active.length > (config.quality.presets[this.game.qualityName]?.zombieLodFrom ?? Infinity)); // malla ligera solo en calidad baja
+    const rdt = Math.min(0.1, Math.max(0, now - (this._rt ?? now))); this._rt = now;
     for (const zb of this.active) {
       const d = zb.data, L = zb.look, dying = zb.state === Z_STATE.DYING;
-      const speed = Math.hypot(zb.vx, zb.vz);
-      s.v = dying ? 0 : Math.min(1, speed / Math.max(zb.speed * 0.8, 0.01));
-      s.run = Math.min(1, speed / 3.2);
-      s.ph = zb.walkPhase * 1.9; s.seed = zb.seed; s.t = now + zb.seed * 50;
-      s.atk = zb.attackAnim; s.hit = Math.max(0, 1 - (now - zb.strikeAt) / 0.28);
+      const S = zb.scale * config.world.characterScale, speed = Math.hypot(zb.vx, zb.vz);
+      // La zancada avanza con los metros andados: así el pie apoyado no patina.
+      if (!dying) zb.amp += ((speed > zb.speed * 0.12 ? 1 : 0) - zb.amp) * (1 - Math.exp(-rdt * FX_ANIM.blend));
+      zb.vis += (speed / S - zb.vis) * (1 - Math.exp(-rdt * FX_ANIM.blend));
+      s.v = zb.vis; s.len = strideOf(L.anim, s.v); s.amp = zb.amp;
+      zb.cycle += (zb.walked - zb.walkedR) / S / s.len; zb.walkedR = zb.walked;
+      s.c = zb.cycle; s.seed = zb.seed; s.t = now + zb.seed * 50;
+      s.atk = zb.attackAnim; s.hit = Math.max(0, 1 - (now - zb.strikeAt) / FX_ANIM.strike);
+      if (s.hit > 0) zb.struck = true; else if (zb.struck) { zb.struck = false; zb.side = -zb.side; }
+      s.side = zb.side;
       s.stun = zb.stunTimer > 0 && !dying ? 1 : 0;
       s.cast = zb.castT > 0 ? Math.min(1, (zb.castTotal - zb.castT) / zb.castTotal * 1.6) * Math.min(1, zb.castT * 5) : 0;
       s.spit = zb.spitWindup > 0 ? 1 - zb.spitWindup / d.spit.windup : 0;
       zombiePose(P, L.anim, s);
-      // Reacción a un impacto: torso y cabeza se echan hacia donde empuja la bala.
-      let shift = 0;
+      // Reacción a un impacto: el cuerpo cede hacia donde empuja la bala, con los pies en su sitio.
       if (!dying) {
-        const hk = hitReaction(now - zb.hitAt, FX_HIT.time) * zb.hitPower;
-        if (hk > 0) {
-          const hf = zb.hitDirX * Math.sin(zb.facing) + zb.hitDirZ * Math.cos(zb.facing);
-          const hr = zb.hitDirX * Math.cos(zb.facing) - zb.hitDirZ * Math.sin(zb.facing);
-          P.add(B.spine, hf * hk * FX_HIT.torsoTilt * 0.5, hr * hk * 0.5, -hr * hk * FX_HIT.torsoTilt * 0.5);
-          P.add(B.chest, hf * hk * FX_HIT.torsoTilt * 0.6, hr * hk * 0.5, -hr * hk * FX_HIT.torsoTilt * 0.5);
-          P.add(B.head, -hf * hk * FX_HIT.headTilt * 0.6, 0, -hr * hk * FX_HIT.headTilt * 0.5);
-          P.add(B.uaL, -hk * FX_HIT.armKick, 0, hk * 0.3); P.add(B.uaR, -hk * FX_HIT.armKick, 0, -hk * 0.3);
-          shift = hk * FX_HIT.shift;
-        }
+        const hk = hitReaction(now - zb.hitAt, FX_HIT.time) * zb.hitPower, sf = Math.sin(zb.facing), cf = Math.cos(zb.facing);
+        flinch(P, hk, zb.hitDirX * sf + zb.hitDirZ * cf, zb.hitDirX * cf - zb.hitDirZ * sf, L.anim);
       }
-      P.yaw = zb.facing;
-      if (dying) {
-        const q = fallCurve(zb.fall);
-        limp(P, q, zb.seed, L.anim);
-        if (L.anim === 'dog') { P.fallYaw = zb.facing + (zb.seed > 0.5 ? 1 : -1) * Math.PI / 2; P.fall = q * 1.45; P.y = q * 0.12; } else if (L.anim !== 'crawl') { P.fallYaw = zb.fallYaw; P.fall = q * Math.PI / 2; P.y = q * 0.13 * zb.scale; } else P.y = -0.03 * q;
-      } else P.y = 0;
-      P.x = zb.pos.x + zb.hitDirX * shift; P.z = zb.pos.z + zb.hitDirZ * shift;
+      P.yaw = zb.facing; P.y = 0; P.x = zb.pos.x; P.z = zb.pos.z;
+      if (dying) collapse(P, zb.fall, zb.seed, L.anim, zb.facing, zb.fallYaw, S);
       // El explosivo se hincha y parpadea mientras está a punto de reventar.
       const fusing = d.explosion && !d.explosion.onDeathOnly && zb.windup > 0 && !dying;
-      P.scale = zb.scale * config.world.characterScale * (fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1);
+      P.scale = S * (fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1);
       const flash = zb.flash > 0 ? zb.flash * 10 : fusing && Math.sin(zb.attackAnim * 40) > 0 ? 0.8 : zb.rage > 0 ? 0.10 + 0.06 * Math.sin(now * 14) : 0;
       frames(crew.rig(zb.model), P);
       crew.draw(zb.model, zb.id, P, zb.colors[0], zb.colors[1], zb.colors[2], Math.min(1, flash), zb._burn && !dying ? 1 : 0, zb.sink, zb.seed);

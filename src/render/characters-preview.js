@@ -3,7 +3,9 @@ import { Renderer } from './Renderer.js';
 import config from '../data/config.json';
 import url from '../assets/chars.bin?url';
 import { loadCharacters, BoneTexture, characterMaterial, characterDepthMaterial, CharacterMesh, NB, charUniforms, character } from './gfx/Characters.js';
-import { makeRig, Pose, frames, solve } from './gfx/Rig.js';
+import { makeRig, Pose, frames, solve, B } from './gfx/Rig.js';
+import * as Gait from './gfx/Gait.js';
+import * as ZA from './gfx/ZombieAnim.js';
 
 // Página de desarrollo: ruleta de personajes. window.show(ids, { yaw, dist, y, pose, cols }).
 await loadCharacters(url);
@@ -32,5 +34,15 @@ window.show = (ids, { yaw = 0.5, dist = 5, y = 1, x = 0, pitch = 0.12, pose = nu
   const w = innerWidth, h = innerHeight; R.resize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   cam.position.set(x, y + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(x, y, 0);
   R.followFocus(new THREE.Vector3()); R.render(cam); R.render(cam);
+};
+// Tiras de fotogramas: window.strip(id, estilo, velocidad, n, estado(k), opciones) dibuja n fases seguidas.
+window.anim = { B, ...Gait, ...ZA };
+window.strip = (id, style, v, n, extra, opts = {}) => {
+  const len = ZA.strideOf(style, v);
+  window.show(Array.from({ length: n }, () => id), { yaw: Math.PI / 2, gap: 1.05, dist: 11, y: 0.8, ...opts, pose: (P, k) => {
+    const s = { c: k / n, len, v, amp: 1, atk: 0, hit: 0, side: 1, seed: 0.3, t: 3 + k * 0.1, stun: 0, cast: 0, spit: 0, ...(extra?.(k / (n - 1), k) ?? {}) };
+    if (opts.custom) opts.custom(P, s, k); else ZA.zombiePose(P, style, s);
+    if (s.die != null) ZA.collapse(P, s.die, s.seed, style, P.yaw, P.yaw + (s.dir ?? Math.PI), 1);
+  } });
 };
 window.ready = true;

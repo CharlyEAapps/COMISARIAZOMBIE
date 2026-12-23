@@ -13,6 +13,7 @@ Juego de supervivencia zombi en 3D (Three.js + Vite, JavaScript con módulos ES)
 Desde diciembre de 2026 (petición de Carlos) el juego busca un aspecto "AAA", ya no de bloques. Detalle en `docs/GRAFICOS_AAA.md`:
 - Motor propio en `render/gfx/`: HDR + bloom (`PostFX.js`), luz horneada (`LightGrid.js`) y sombreado común de mundo (`WorldShading.js`, se ajusta con `material.userData.fx`).
 - Personajes esculpidos por código en `tools/characters` y horneados en `src/assets/chars.bin` (`node tools/characters/bake.mjs`), con esqueleto y skinning en GPU.
+- Animación en `Gait.js` (marcha por apoyos + IK), `ZombieAnim.js` y `PlayerRig.js`. La fase avanza con los **metros recorridos**, nunca con el tiempo: así los pies no patinan. Para revisarla, `/characters-preview.html` y `strip(id, estilo, velocidad, n)`.
 - Atrezo con `PropBuilder({ bevel: true })`; todo procedural, sin descargas.
 - HUD de paneles oscuros translúcidos, reloj grande en monoespaciada, barras de color, aviso de tecla "E" y bocadillos "!".
 

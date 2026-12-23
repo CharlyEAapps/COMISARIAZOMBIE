@@ -43,7 +43,6 @@
       3,
       5
     ],
-    "walkCycle": 1.25,
     "shirts": [
       "#c23b3b",
       "#2f6fb5",
@@ -291,7 +290,6 @@
     "points": 15,
     "colorVariance": 0.12,
     "structureDamageMul": 0.7,
-    "walkCycle": 1.1,
     "models": [
       "reptador"
     ],
@@ -320,7 +318,6 @@
       2,
       4
     ],
-    "walkCycle": 1.15,
     "models": [
       "perro"
     ],
@@ -536,7 +533,7 @@
     "attackSlowFactor": 0.25,
     "maxSpeedFactor": 1.3,
     "playerPushShare": 0.15,
-    "fallTime": 0.4,
+    "fallTime": 0.65,
     "sinkTime": 1,
     "structureReach": 0.35,
     "bigRadius": 0.55,

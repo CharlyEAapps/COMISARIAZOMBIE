@@ -369,6 +369,7 @@
       "hitSparks": 5
     },
     "player": {
+      "stride": { "base": 1.1, "perSpeed": 0.38, "backCut": 0.28, "blend": 10 },
       "breathSpeed": 2.3,
       "breathTorso": 0.018,
       "breathArm": 0.02,
@@ -428,12 +429,13 @@
       "casingColor": "0xd8a23a"
     },
     "zombieHit": {
-      "time": 0.18,
-      "torsoTilt": 0.5,
-      "headTilt": 0.8,
-      "armKick": 0.6,
-      "shift": 0.14,
+      "time": 0.34,
       "resistDamp": 0.85
+    },
+    "zombieAnim": {
+      "_comment": "blend: rapidez con la que arrancan y paran las animaciones (1/s). strike: segundos que dura el golpe tras la carga.",
+      "blend": 9,
+      "strike": 0.45
     },
     "fires": {
       "max": 160

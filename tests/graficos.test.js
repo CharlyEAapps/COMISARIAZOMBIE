@@ -9,9 +9,10 @@ import { LightGrid } from '../src/render/gfx/LightGrid.js';
 import { surfaceLookup } from '../src/render/gfx/Ground.js';
 import { SURFACE_INDEX, SURFACES } from '../src/render/gfx/Surfaces.js';
 import { ROOMS_LIST, STATION } from '../src/systems/Station.js';
-import { JOINTS, BONE as B } from '../src/render/gfx/RigData.js';
-import { makeRig, Pose, frames, solve, ikArm, gait } from '../src/render/gfx/Rig.js';
-import { zombiePose, limp } from '../src/render/gfx/ZombieAnim.js';
+import { JOINTS, JOINTS_DOG, BONE as B } from '../src/render/gfx/RigData.js';
+import { makeRig, Pose, frames, solve, ikArm } from '../src/render/gfx/Rig.js';
+import { walk, quad, quadStride, WALK, RUN } from '../src/render/gfx/Gait.js';
+import { zombiePose, collapse, flinch, strideOf } from '../src/render/gfx/ZombieAnim.js';
 import { ZombieSystem, Z_STATE } from '../src/systems/ZombieSystem.js';
 import { EventBus } from '../src/core/EventBus.js';
 import { PropBuilder } from '../src/render/props/Builder.js';
@@ -69,11 +70,34 @@ describe('Esqueleto', () => {
     expect(hand[1]).toBeLessThan(0.95);
   });
 
-  it('andando, siempre hay un pie en el suelo', () => {
-    for (let ph = 0; ph < 7; ph += 0.3) {
-      P.clear(); gait(P, ph, 1, 0.5); frames(rig, P); solve(rig, P, out, 0);
-      const l = apply(B.ftL, JOINTS[B.ftL])[1], r = apply(B.ftR, JOINTS[B.ftR])[1];
-      expect(Math.min(l, r)).toBeCloseTo(rig.footY, 4);
+  /** Posición de la planta (en el mundo) de una pata tras avanzar `x` metros. */
+  const sole = (r, i, x) => { const L = r.limb[i], b = L.root + 2, j = r.J[b], k = r.bs[b]; const p = apply(b, [j[0], j[1] - L.ay / k, j[2] + L.az / k]); return [p[0], p[1], p[2] + x]; };
+  const slide = (r, len, pose) => {
+    // Avanza un ciclo entero y mide cuánto se mueve cada planta mientras toca el suelo.
+    const N = 120, prev = []; let worst = 0, contacts = 0, low = 9;
+    for (let n = 0; n <= N; n++) {
+      P.clear(); pose(n / N); frames(r, P); solve(r, P, out, 0);
+      for (let i = 0; i < r.limb.length; i++) {
+        const p = sole(r, i, (n / N) * len), on = P.ft[i * 8 + 2] === 0 && P.ft[i * 8 + 4] >= 0; low = Math.min(low, p[1]);
+        if (on && prev[i]) { contacts++; worst = Math.max(worst, Math.hypot(p[0] - prev[i][0], p[2] - prev[i][2]) * N / len); }
+        prev[i] = on ? p : null;
+      }
+    }
+    return { worst, contacts, low };
+  };
+
+  it('el pie apoyado no patina: andando, corriendo ni cojeando', () => {
+    for (const [O, len] of [[WALK, 1.1], [RUN, 2.4], [{ ...WALK, lame: 1 }, 1.0]]) {
+      const r = slide(rig, len, (c) => walk(P, c, len, 1, O));
+      expect(r.contacts).toBeGreaterThan(40); expect(r.worst).toBeLessThan(0.06); expect(r.low).toBeGreaterThan(-0.02);
+    }
+  });
+
+  it('el perro tampoco patina al paso, al trote ni al galope', () => {
+    const dog = makeRig(JOINTS_DOG, 'dog');
+    for (const v of [0.6, 1.7, 3.4]) {
+      const r = slide(dog, quadStride(v), (c) => quad(P, c, v, 1));
+      expect(r.contacts).toBeGreaterThan(60); expect(r.worst).toBeLessThan(0.12); expect(r.low).toBeGreaterThan(-0.03);
     }
   });
 
@@ -88,8 +112,9 @@ describe('Esqueleto', () => {
     for (const [t, d] of Object.entries(zombies)) {
       if (t.startsWith('_')) continue;
       for (const s of [{ atk: 0.7 }, { hit: 0.5 }, { cast: 1 }, { spit: 0.8 }, { stun: 1 }, {}]) {
-        zombiePose(P, d.anim, { v: 0.8, ph: 2, atk: 0, hit: 0, seed: 0.3, t: 1, stun: 0, cast: 0, spit: 0, run: 0.5, ...s });
-        limp(P, 0.5, 0.3, d.anim); frames(rig, P); solve(rig, P, out, 0);
+        const r = d.anim === 'dog' ? makeRig(JOINTS_DOG, 'dog') : rig;
+        zombiePose(P, d.anim, { v: 0.8, c: 0.3, len: strideOf(d.anim, 0.8), amp: 0.7, side: 1, atk: 0, hit: 0, seed: 0.3, t: 1, stun: 0, cast: 0, spit: 0, ...s });
+        flinch(P, 0.5, 1, 0.3, d.anim); if (s.hit) collapse(P, 0.5, 0.3, d.anim, 0, 1, 1); frames(r, P); solve(r, P, out, 0);
         for (const v of out) if (!Number.isFinite(v)) throw new Error(`${t}: NaN`);
       }
     }

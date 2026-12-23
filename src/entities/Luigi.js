@@ -57,7 +57,7 @@ export class Luigi {
     this.target = null;
     this.yaw = 0;
     this.speed = 0;      // m/s del último paso (para la animación)
-    this.phase = 0;      // ciclo del trote
+    this.walked = 0;     // metros recorridos (mueven la zancada)
     this.biteCd = 0;
     this.retarget = 0;
     this.barkT = 0;      // ladrando (animación)
@@ -187,7 +187,7 @@ export class Luigi {
   finishStep(dt) {
     const moved = Math.hypot(this.pos.x - this._prev.x, this.pos.z - this._prev.z);
     this.speed = moved / dt;
-    this.phase += moved * this.cfg.trotStride;
+    this.walked += moved;
     if (this.mode === LUIGI_MODE.RETURN && this.speed < this.cfg.walkSpeed * 0.25) this.stuckT += dt;
     else this.stuckT = 0;
   }

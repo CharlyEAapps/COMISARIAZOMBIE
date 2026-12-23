@@ -8,6 +8,7 @@ import { weaponGeometry, WEAPON_SPECS, WEAPON_MATERIAL_OPTIONS } from '../render
 import { PlayerRig } from '../render/gfx/PlayerRig.js';
 
 const MEDKIT = interactions._medkit;
+const STRIDE = config.fx.player.stride;
 const RELOAD = config.fx.player.reload;
 
 export class Player {
@@ -37,6 +38,7 @@ export class Player {
     this.facing = 0;               // ángulo en Y (0 = mirando a +Z)
     this.aimDir = new THREE.Vector3(0, 0, 1);
     this.walkPhase = 0;
+    this.stride = STRIDE.base;
     this.reset();
   }
 
@@ -170,7 +172,8 @@ export class Player {
       this.facing = Math.atan2(dx, dz);
       this.aimDir.set(dx, 0, dz).normalize();
     }
-    if (moving) this.walkPhase += dt * speed * 2.2;
+    // La fase avanza con los metros andados (2π = una zancada completa, dos pasos).
+    if (moving && moved > 1e-5) { const v = Math.max(0.1, this.velocity.length()), fwd = (this.velocity.x * Math.sin(this.facing) + this.velocity.z * Math.cos(this.facing)) / v; const want = (STRIDE.base + STRIDE.perSpeed * (moved / dt)) * (1 - STRIDE.backCut * (1 - fwd) * 0.5); this.stride += (want - this.stride) * Math.min(1, dt * STRIDE.blend); this.walkPhase += moved * 2 * Math.PI / this.stride; }
   }
 
   /** Cambia el arma que se ve en la mano y su punto de disparo. */

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Pose, B, trot } from './gfx/Rig.js';
+import { Pose, B } from './gfx/Rig.js';
+import { quad, quadStride, quadGait, TAU } from './gfx/Gait.js';
 import { frames } from './gfx/Crew.js';
 import { PropBuilder } from './props/Builder.js';
 
@@ -31,15 +32,19 @@ export class LuigiRenderer {
     const L = game.despacho.luigi, crew = game.crew;
     this.vest.visible = false;
     if (!L.active || !crew) return;
-    const t = game.time, v = Math.min(1, L.speed / cfg.walkSpeed), run = Math.min(1, Math.max(0, L.speed / cfg.walkSpeed - 1));
+    const t = game.time, dt = Math.min(0.1, Math.max(0, t - (this._t ?? t))), k = 1 - Math.exp(-dt * 10); this._t = t;
+    // El ciclo avanza con los metros recorridos: paso, trote o galope según la velocidad.
+    this.vis = (this.vis ?? 0) + (L.speed / SCALE - (this.vis ?? 0)) * k; this.amp = (this.amp ?? 0) + ((L.speed > 0.15 ? 1 : 0) - (this.amp ?? 0)) * k;
+    this.cycle = ((this.cycle ?? 0) + Math.max(0, L.walked - (this.walked ?? L.walked)) / SCALE / quadStride(this.vis)) % 1; this.walked = L.walked;
+    const v = this.amp, gal = Math.max(0, quadGait(this.vis) - 1) * v;
     P.clear();
-    trot(P, L.phase, v, run);
-    P.set(B.extra, 0.1, Math.sin(t * (10 + v * 8)) * 0.6);
+    quad(P, this.cycle, this.vis, v);
+    P.set(B.extra, 0.1 - 0.35 * gal, Math.sin(t * 13) * 0.55 * (1 - gal * 0.7) + 0.2 * Math.cos(TAU * this.cycle) * v);
     const bark = L.barkT > 0 ? Math.sin((L.barkT / cfg.barkSeconds) * Math.PI) : 0;
-    P.set(B.head, -0.45 * bark + 0.05, Math.sin(t * 0.9) * 0.3 * (1 - v)); P.set(B.jaw, 0.7 * bark);
+    P.add(B.head, -0.45 * bark + 0.05, Math.sin(t * 0.9) * 0.3 * (1 - v), Math.max(0, Math.sin(t * 0.37)) ** 8 * 0.35 * (1 - v)); P.add(B.chest, -0.06 * bark); P.dz -= 0.03 * bark; P.set(B.jaw, 0.7 * bark);
     const h = L.hopT > 0 ? L.hopT / cfg.hopSeconds : 0, y = L.yelpT > 0 ? L.yelpT / cfg.yelpSeconds : 0;
     const hop = Math.sin(h * Math.PI) * 0.22 + Math.sin(y * Math.PI) * 0.35;
-    if (h > 0) { P.add(B.hips, -0.35 * Math.sin(h * Math.PI)); P.set(B.jaw, 0.8); }
+    if (h > 0) { const q = Math.sin(h * Math.PI); P.add(B.hips, -0.35 * q); for (let i = 0; i < 4; i++) P.foot(i, 0, i > 1 ? 0.10 * q : 0, (i > 1 ? 0.14 : -0.14) * q, 0.8 * q); P.set(B.jaw, 0.8); }
     P.roll = y > 0 ? (1 - y) * Math.PI * 2 : 0;
     const shiver = v < 0.1 && !y ? Math.sin(t * 70) * 0.006 : 0;
     P.x = L.pos.x + shiver; P.y = hop + (y > 0 ? 0.2 * Math.sin(y * Math.PI) : 0); P.z = L.pos.z; P.yaw = L.yaw; P.scale = SCALE;

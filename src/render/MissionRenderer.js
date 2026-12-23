@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Pose, B, trot } from './gfx/Rig.js';
+import { Pose, B } from './gfx/Rig.js';
+import { quad, quadStride, walk, WALK } from './gfx/Gait.js';
 import { frames } from './gfx/Crew.js';
 import { PropBuilder } from './props/Builder.js';
 import { VEHICLES } from './props/vehicles.js';
@@ -51,8 +52,9 @@ function actor(game, id, scale, animate) {
 
 const buildCat = (game) => actor(game, 'gato', 0.62, (P, e, t, g) => {
   const speed = Math.hypot(e.vx ?? 0, e.vz ?? 0), carried = e.state === 'carried', sit = e.state === 'safe';
-  trot(P, t * (speed > 2 ? 16 : 9), speed > 0.1 ? 1 : 0, speed > 2 ? 1 : 0);
-  P.set(B.extra, speed > 2 ? -0.2 : 0.7, Math.sin(t * (speed > 2 ? 14 : 3)) * 0.45); P.set(B.head, sit ? -0.15 : 0, Math.sin(t * 0.8) * 0.4 * (speed < 0.1 ? 1 : 0));
+  const last = e._t ?? t, vis = speed / 0.62; e._t = t; e._cyc = ((e._cyc ?? 0) + Math.min(0.1, Math.max(0, t - last)) * vis / quadStride(vis)) % 1;
+  if (!sit) quad(P, e._cyc, vis, speed > 0.1 ? 1 : 0);
+  P.set(B.extra, speed > 2 ? -0.2 : 0.7, Math.sin(t * (speed > 2 ? 14 : 3)) * 0.45); P.add(B.head, sit ? -0.15 : 0, Math.sin(t * 0.8) * 0.4 * (speed < 0.1 ? 1 : 0));
   if (sit) { P.set(B.hips, -0.6); P.set(B.thL, -1.0); P.set(B.thR, -1.0); P.set(B.shL, 1.2); P.set(B.shR, 1.2); P.lift = -0.14; }
   P.y = carried ? 0.95 : 0; P.yaw = carried ? g.player.facing + Math.PI / 2 : (e.facing ?? 0);
 });
@@ -61,8 +63,8 @@ const buildConcejal = (game) => actor(game, 'concejal', 1.12, (P, e, t, g) => {
   // Brazos en alto agitándose y un temblor de miedo.
   const p = g.player.position, q = Math.sin(t * 16);
   P.y = (e.y ?? 0) + Math.abs(Math.sin(t * 6)) * 0.04; P.yaw = Math.atan2(p.x - e.x, p.z - e.z);
-  P.set(B.thL, -0.18 + q * 0.06, 0.1, 0.06); P.set(B.thR, -0.12 - q * 0.06, -0.1, -0.06); P.set(B.shL, 0.3); P.set(B.shR, 0.25);
-  P.set(B.spine, 0.06, Math.sin(t * 3) * 0.15); P.set(B.head, -0.25, Math.sin(t * 5) * 0.35); P.set(B.jaw, 0.35 + Math.sin(t * 11) * 0.2);
+  walk(P, 0, 1, 0, WALK); P.lift -= 0.05 + q * 0.008; P.dx += q * 0.006;
+  P.add(B.spine, 0.06, Math.sin(t * 3) * 0.15); P.set(B.head, -0.25, Math.sin(t * 5) * 0.35); P.set(B.jaw, 0.35 + Math.sin(t * 11) * 0.2);
   P.set(B.uaL, -2.75 + Math.sin(t * 8) * 0.3, 0, 0.35); P.set(B.uaR, -2.6 + Math.sin(t * 8 + 1.3) * 0.35, 0, -0.35); P.set(B.faL, -0.4 + Math.sin(t * 9) * 0.3); P.set(B.faR, -0.4 - Math.sin(t * 9) * 0.3);
 });
 

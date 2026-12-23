@@ -25,7 +25,24 @@ export function makeRig(joints, kind = 'human', { head = 1, hand = 1, foot = 1 }
   }
   // Escala por hueso (cabeza, manos y pies algo mayores: se leen mejor desde la cámara).
   const bs = new Float32Array(NB).fill(1); bs[B.head] = bs[B.jaw] = head; bs[B.haL] = bs[B.haR] = hand; bs[B.ftL] = bs[B.ftR] = foot;
-  return { J, off, al, bs, kind, footY: min(J[B.ftL][1], J[B.ftR][1]), upper: hypot(...[0, 1, 2].map((i) => J[B.faL][i] - J[B.uaL][i])), fore: hypot(...[0, 1, 2].map((i) => J[B.haL][i] - J[B.faL][i])) };
+  return { J, off, al, bs, kind, limb: makeLimbs(J, bs, kind), footY: min(J[B.ftL][1], J[B.ftR][1]), upper: hypot(...[0, 1, 2].map((i) => J[B.faL][i] - J[B.uaL][i])), fore: hypot(...[0, 1, 2].map((i) => J[B.haL][i] - J[B.faL][i])) };
+}
+
+/**
+ * Extremidades que apoyan: 0 y 1 = piernas (izq., der.); 2 y 3 = patas delanteras de los cuadrúpedos.
+ * Cada una con sus largos, la inclinación de sus huesos en reposo y dónde queda la planta.
+ */
+function makeLimbs(J, bs, kind) {
+  const dog = kind === 'dog', list = [];
+  for (const [root, front] of dog ? [[B.thL, 0], [B.thR, 0], [B.uaL, 1], [B.uaR, 1]] : [[B.thL, 0], [B.thR, 0]]) {
+    const a = J[root], b = J[root + 1], c = J[root + 2], k = bs[root + 2], az = (dog ? (front ? 0.035 : 0.072) : 0.10) * k;
+    list.push({
+      root, back: front, l1: hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), l2: hypot(b[0] - c[0], b[1] - c[1], b[2] - c[2]),
+      t1: Math.atan2(a[2] - b[2], a[1] - b[1]), t2: Math.atan2(b[2] - c[2], b[1] - c[1]),
+      ay: c[1] * k, az, nx: c[0], nz: c[2] + az, heel: dog ? 0.05 : 0.17 * k,
+    });
+  }
+  return list;
 }
 
 export class Pose {
@@ -37,8 +54,14 @@ export class Pose {
     this.fallYaw = 0; this.fall = 0;        // caída: gira el cuerpo entero hacia fallYaw
     this.lift = 0;                          // altura extra de la cadera (saltos)
     this.ground = 1;                        // 1 = apoyar el pie más bajo en el suelo
+    this.dx = this.dz = 0;                  // desplazamiento de la cadera sobre los pies (peso)
+    this.air = 0;                           // altura de salto: cadera y pies a la vez
+    this.hand = new Float32Array(8);        // manos plantadas (reptador): [activa, x, y, z] × 2
+    this.ft = new Float32Array(32);         // plantas: [activa, dx, dy, dz, cabeceo, apertura, giro, –] × 4
   }
-  clear() { this.r.fill(0); this.fix.fill(0); this.lift = 0; this.ground = 1; this.pitch = this.roll = 0; this.fall = 0; return this; }
+  /** Coloca la planta `i` respecto a su sitio de reposo; la pierna la resuelve la IK en `frames`. */
+  foot(i, dx, dy, dz, pitch = 0, yaw = 0, turn = 0) { const f = this.ft, o = i * 8; f[o] = 1; f[o + 1] = dx; f[o + 2] = dy; f[o + 3] = dz; f[o + 4] = pitch; f[o + 5] = yaw; f[o + 6] = turn; }
+  clear() { this.r.fill(0); this.fix.fill(0); this.ft.fill(0); this.hand.fill(0); this.dx = this.dz = this.air = 0; this.lift = 0; this.ground = 1; this.pitch = this.roll = 0; this.fall = 0; return this; }
   set(b, x, y = 0, z = 0) { const o = b * 3; this.r[o] = x; this.r[o + 1] = y; this.r[o + 2] = z; }
   add(b, x, y = 0, z = 0) { const o = b * 3; this.r[o] += x; this.r[o + 1] += y; this.r[o + 2] += z; }
 }
@@ -55,13 +78,61 @@ function mul(o, a, ao, b) {
   for (let i = 0; i < 3; i++) { const x = a[ao + i * 3], y = a[ao + i * 3 + 1], z = a[ao + i * 3 + 2]; o[i * 3] = x * b[0] + y * b[3] + z * b[6]; o[i * 3 + 1] = x * b[1] + y * b[4] + z * b[7]; o[i * 3 + 2] = x * b[2] + y * b[5] + z * b[8]; }
 }
 
-/** Marcos de los huesos en espacio del personaje (sin la raíz). `from` permite rehacer solo una cadena. */
-export function frames(rig, P, from = 0, to = NB) {
-  const { F, r, fix } = P, { off } = rig;
-  for (let b = from; b < to; b++) {
+const ANK = new Float32Array(12);
+/** Tobillos a partir de las plantas, y cuánto debe bajar la cadera para que las piernas lleguen. */
+function plant(rig, P) {
+  const { ft, F, r } = P, { limb, off } = rig;
+  let sum = 0;
+  euler(_E, r[0], r[1], r[2]);
+  for (let i = 0; i < limb.length; i++) {
+    const o = i * 8; if (!ft[o]) continue;
+    const L = limb[i], ny = ft[o + 6], c = cos(ny), s = sin(ny), p = ft[o + 4], q = (L.root + 2) * 12;
+    const yw = ny + ft[o + 5], cy = cos(yw), sy = sin(yw), cp = cos(p), sp = sin(p);
+    F[q] = cy; F[q + 1] = sy * sp; F[q + 2] = sy * cp; F[q + 3] = 0; F[q + 4] = cp; F[q + 5] = -sp; F[q + 6] = -sy; F[q + 7] = cy * sp; F[q + 8] = cy * cp;
+    // Planta en el suelo; con la punta levantada se apoya el talón.
+    const bx = L.nx * c + L.nz * s + ft[o + 1], by = ft[o + 2] + P.air + (p < 0 ? -sp * L.heel : 0), bz = -L.nx * s + L.nz * c + ft[o + 3];
+    const ax = ANK[i * 3] = bx + F[q + 1] * L.ay - F[q + 2] * L.az, ay = ANK[i * 3 + 1] = by + F[q + 4] * L.ay - F[q + 5] * L.az, az = ANK[i * 3 + 2] = bz + F[q + 7] * L.ay - F[q + 8] * L.az;
+    if (i > 1) continue;
+    const h = L.root * 3, x = off[h], y = off[h + 1], z = off[h + 2];
+    const hx = off[0] + P.dx + _E[0] * x + _E[1] * y + _E[2] * z - ax, hy = off[1] + P.lift + P.air + _E[3] * x + _E[4] * y + _E[5] * z - ay, hz = off[2] + P.dz + _E[6] * x + _E[7] * y + _E[8] * z - az;
+    const m = (L.l1 + L.l2) * 0.988, need = hy - sqrt(max(0.01, m * m - hx * hx - hz * hz));
+    if (need > 0) sum += need * need * need * need;
+  }
+  if (sum > 0) P.lift -= sqrt(sqrt(sum));
+}
+/** IK de una pierna: rodilla hacia delante (patas delanteras: codo hacia atrás). */
+function leg(P, L, i) {
+  const F = P.F, u = L.root * 12, k = u + 12, e = u + 24, a = P.ft[i * 8 + 6] + P.ft[i * 8 + 5] * 0.7, back = L.back ? -1 : 1;
+  const sx = F[u + 9], sy = F[u + 10], sz = F[u + 11];
+  let dx = ANK[i * 3] - sx, dy = ANK[i * 3 + 1] - sy, dz = ANK[i * 3 + 2] - sz; const d = hypot(dx, dy, dz) || 1e-5, L1 = L.l1, L2 = L.l2;
+  const D = clamp(d, abs(L1 - L2) + 0.02, (L1 + L2) * 0.998); dx /= d; dy /= d; dz /= d;
+  const m = (L1 * L1 + D * D - L2 * L2) / (2 * D), hh = sqrt(max(0, L1 * L1 - m * m));
+  let nx = sin(a) * back, ny = 0, nz = cos(a) * back; const q = nx * dx + nz * dz; nx -= dx * q; ny -= dy * q; nz -= dz * q; const n = hypot(nx, ny, nz) || 1; nx /= n; ny /= n; nz /= n;
+  const kx = sx + dx * m + nx * hh, ky = sy + dy * m + ny * hh, kz = sz + dz * m + nz * hh, wx = sx + dx * D, wy = sy + dy * D, wz = sz + dz * D;
+  const ax = (ny * dz - nz * dy) * back, ay = (nz * dx - nx * dz) * back, az = (nx * dy - ny * dx) * back;
+  seg(F, u, sx, sy, sz, kx, ky, kz, ax, ay, az, L.t1); seg(F, k, kx, ky, kz, wx, wy, wz, ax, ay, az, L.t2);
+  F[e + 9] = wx; F[e + 10] = wy; F[e + 11] = wz;
+}
+/** Marco de un hueso que va de (x0…) a (x1…) con bisagra (ax…), descontando su inclinación en reposo. */
+function seg(F, q, x0, y0, z0, x1, y1, z1, ax, ay, az, tilt) {
+  let ux = x0 - x1, uy = y0 - y1, uz = z0 - z1; const l = hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l;
+  const cx = ay * uz - az * uy, cy = az * ux - ax * uz, cz = ax * uy - ay * ux, c = cos(tilt), s = sin(tilt);
+  F[q] = ax; F[q + 3] = ay; F[q + 6] = az;
+  F[q + 1] = c * ux - s * cx; F[q + 4] = c * uy - s * cy; F[q + 7] = c * uz - s * cz;
+  F[q + 2] = s * ux + c * cx; F[q + 5] = s * uy + c * cy; F[q + 8] = s * uz + c * cz;
+  F[q + 9] = x0; F[q + 10] = y0; F[q + 11] = z0;
+}
+
+/** Marcos de los huesos en espacio del personaje (sin la raíz). Las piernas con planta van por IK. */
+export function frames(rig, P) {
+  const { F, r, fix, ft } = P, { off, limb } = rig;
+  if (ft[0]) plant(rig, P);
+  for (let b = 0; b < NB; b++) {
+    if (ft[0] && b >= B.thL && b <= B.ftR && b !== B.thL && b !== B.thR) continue; // lo pone la IK
+    if (ft[16] && (b === B.faL || b === B.haL || b === B.faR || b === B.haR)) continue;
     const p = PARENT[b], o = b * 12, q = b * 3;
     if (p < 0) {
-      F[o + 9] = off[q]; F[o + 10] = off[q + 1] + P.lift; F[o + 11] = off[q + 2];
+      F[o + 9] = off[q] + P.dx; F[o + 10] = off[q + 1] + P.lift + P.air; F[o + 11] = off[q + 2] + P.dz;
       euler(_E, r[q], r[q + 1], r[q + 2]); for (let i = 0; i < 9; i++) F[o + i] = _E[i];
       continue;
     }
@@ -72,6 +143,9 @@ export function frames(rig, P, from = 0, to = NB) {
     if (fix[b]) continue;
     euler(_E, r[q], r[q + 1], r[q + 2]); mul(_T, F, a, _E); for (let i = 0; i < 9; i++) F[o + i] = _T[i];
   }
+  if (ft[0]) for (let i = 0; i < limb.length; i++) if (ft[i * 8]) leg(P, limb[i], i);
+  const H = P.hand;
+  if (H[0]) { ikArm(rig, P, true, H[1], H[2], H[3], 1, 0.7, -0.4); ikArm(rig, P, false, H[5], H[6], H[7], -1, 0.7, -0.4); }
 }
 
 /**
@@ -130,28 +204,4 @@ export function solve(rig, P, out, at) {
   P.dy = dy;
 }
 
-// ---------------------------------------------------------------- ciclos de marcha
-/** Una pierna: fase a, zancada s, flexión k, dirección local (f delante, r lado). */
-function leg(P, th, a, s, k, f, r, crouch = 0) {
-  const sw = sin(a), up = max(0, cos(a)), kn = crouch * 2 + 0.06 + k * up * up + 0.12 * k * max(0, -sw);
-  const tx = -s * sw * f - crouch - k * 0.35 * up;
-  P.set(th, tx, 0, s * sw * r * 0.8);
-  P.set(th + 1, kn);
-  P.set(th + 2, -(tx + kn) * 0.75 + 0.35 * up * k * 0.4 + (sw < -0.6 ? 0.25 * s : 0));
-}
-/** Marcha bípeda normal. amt 0..1 intensidad; run 0..1 carrera. */
-export function gait(P, ph, amt, run, f = 1, r = 0, crouch = 0) {
-  const s = (0.46 + run * 0.42) * amt, k = (0.75 + run * 0.95) * amt;
-  leg(P, B.thL, ph, s, k, f, r, crouch); leg(P, B.thR, ph + PI, s, k, f, r, crouch);
-  const tw = sin(ph) * (0.10 + run * 0.12) * amt * f;
-  P.add(B.hips, 0, -tw, cos(ph) * 0.035 * amt); P.add(B.spine, 0, tw * 0.8, -cos(ph) * 0.03 * amt); P.add(B.chest, 0, tw * 0.9, 0);
-}
-
-const dogLeg = (P, b, a, s, k) => { const sw = sin(a), up = max(0, cos(a)); P.set(b, -s * sw - k * 0.3 * up); P.set(b + 1, k * up * 0.9); P.set(b + 2, -k * up * 0.5 + s * sw * 0.4); };
-/** Trote/galope de cuadrúpedo. */
-export function trot(P, ph, amt, run) {
-  const s = (0.5 + run * 0.45) * amt, k = (0.8 + run * 0.7) * amt, g = run * 1.1;
-  dogLeg(P, B.uaL, ph, s, k); dogLeg(P, B.uaR, ph + PI - g, s, k); dogLeg(P, B.thL, ph + PI + g * 0.4, s, k); dogLeg(P, B.thR, ph + g * 1.4, s, k);
-  P.add(B.hips, sin(ph) * 0.1 * run * amt); P.add(B.chest, -sin(ph) * 0.16 * run * amt);
-}
 export { B, exp };

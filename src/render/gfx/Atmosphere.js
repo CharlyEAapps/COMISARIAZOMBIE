@@ -102,7 +102,8 @@ export class Atmosphere {
     const lk = L.lampGlow ?? 0; this.cones.visible = lk > 0.02;
     this.coneCol.value.set(0.60, 0.40, 0.20).multiplyScalar(lk * (C.cone + this.fog * 0.25 + this.rain * 0.08));
     // Linterna.
-    const fl = L.flashlight, on = fl.intensity > 1; this.beam.visible = on;
+    // El haz en el aire solo se ve desde fuera: en primera persona se está dentro y tapa la vista.
+    const fl = L.flashlight, on = fl.intensity > 1 && !g.fp?.applied; this.beam.visible = on;
     if (on) {
       const d = p.aimDir, hit = raycastGrid(g.grid, p.position.x, p.position.z, d.x, d.z, C.beamLength, this.shot);
       this.beamLen += (Math.max(1.2, hit) - this.beamLen) * k(14);

@@ -514,7 +514,8 @@
     "elbow": { "R": [-0.26, -0.42, 0.06], "L": [0.26, -0.42, 0.06] },
     "casingScale": 0.35,
     "ceilingHeight": 2.62, "ceilingColor": "#e8e6dc",
-    "flashlight": 0.28, "flashlightAhead": 1, "markerRange": 7
+    "flashlight": { "intensity": 26, "decay": 0.4, "distance": 36, "angleDeg": 34, "penumbra": 1, "dipped": 0.17, "openAt": 10, "indoor": 0.36, "adapt": 5, "ahead": 0.8, "wallGap": 0.6, "side": 0.15, "height": 1.85, "aimHeight": 0.7 },
+    "markerRange": 7
   },
   "touch": {
     "leftZone": 0.5,

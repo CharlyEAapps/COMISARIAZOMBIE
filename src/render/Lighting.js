@@ -4,19 +4,22 @@ import dn from '../data/daynight.json';
 import { LightGrid } from './gfx/LightGrid.js';
 import { worldUniforms } from './gfx/WorldShading.js';
 import { charUniforms } from './gfx/Characters.js';
-import { ROOM_RECTS, STATION } from '../systems/Station.js';
+import { raycastGrid } from '../systems/Physics.js';
+import { ROOM_RECTS, STATION, roomAt } from '../systems/Station.js';
 
 // Iluminación día/noche. Número de luces FIJO (cambiarlo recompila todos los shaders):
 // hemisférica + sol/luna (Renderer) + linterna + luz de alarma + fogonazo (Effects). Las lámparas,
 // farolas y focos van horneados en la rejilla de luz (gfx/LightGrid), sin límite de número.
 
 /** Plantilla óptica de la linterna: anillos suaves y reflector irregular. */
-function cookieTexture() {
+/** Con `dipped` (0-1) es una luz de cruce: entera hacia el suelo y solo esa parte de la altura de la mira hacia arriba. */
+export function cookieTexture(dipped = 1) {
   const n = 128, d = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (x + 0.5) / n * 2 - 1, dy = (y + 0.5) / n * 2 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
     let v = 0.62 + 0.38 * Math.exp(-r * r * 9) + 0.05 * Math.sin(r * 34) * (1 - r) + 0.035 * Math.sin(a * 9 + r * 5);
     v *= 1 - Math.max(0, Math.min(1, (r - 0.72) / 0.28)) ** 1.5;
+    if (dipped < 1) v = (1 - Math.max(0, Math.min(1, (r - 0.55) / 0.45)) ** 1.5) * (dipped + (1 - dipped) * THREE.MathUtils.smoothstep(-dy, 0, 0.5));
     const k = (y * n + x) * 4, c = Math.max(0, Math.min(1, v)) * 255;
     d[k] = c; d[k + 1] = c; d[k + 2] = c * 0.97; d[k + 3] = 255;
   }
@@ -58,6 +61,7 @@ export class Lighting {
     this.flashlight.shadow.bias = -0.002;
     this.flashlight.shadow.radius = 2;
     this.cookie = cookieTexture();
+    this.cookieFp = cookieTexture(config.firstPerson.flashlight.dipped);
     this.flashlight.map = this.cookie;
     scene.add(this.flashlight, this.flashlight.target);
 
@@ -76,6 +80,8 @@ export class Lighting {
     this.anchors = [];
     this.setAnchors(grid.lights.map(({ i, j }) => ({ type: 'farola', x: grid.centerX(i), y: 4.3, z: grid.centerZ(j) })));
 
+    this._open = 1;
+    this._shot = (i, j) => grid.isShotBlocked(i, j);
     this._c = new THREE.Color();
     this._v = new THREE.Vector3();
     this._lampCol = new THREE.Color(L.grid.lampColor);
@@ -165,6 +171,7 @@ export class Lighting {
     const { scene } = this.game;
     this.lightGrid.dispose();
     this.cookie.dispose();
+    this.cookieFp.dispose();
     this.flashlight.dispose();
     scene.remove(this.flashlight, this.flashlight.target, this.alarmLight);
     this.alarmLight.dispose();
@@ -226,17 +233,34 @@ export class Lighting {
     const fl = this.flashlight;
     const dir = p.aimDir;
     const [curveA, curveB] = cfg.flashlightNightCurve;
-    fl.intensity = p.alive ? cfg.flashlightIntensity * this.flashlightMul * Math.max(0, night * curveA - curveB) : 0;
-    fl.distance = cfg.flashlightDistance * this.flashlightMul;
-    const fp = game.fp?.applied ? config.firstPerson : null; // desde los ojos: más suave (los zombis llegan a tocarte) y de frente
-    if (fp) fl.intensity *= fp.flashlight;
+    // Desde los ojos, una linterna propia: cae poco con la distancia, para llegar lejos sin quemar
+    // lo que se tiene delante, y sale algo alta y apunta hacia abajo, para dar en el suelo y no en el techo.
+    const fp = game.fp?.applied ? config.firstPerson.flashlight : null;
+    fl.intensity = p.alive ? (fp ? fp.intensity : cfg.flashlightIntensity) * this.flashlightMul * Math.max(0, night * curveA - curveB) : 0;
+    fl.distance = (fp ? fp.distance : cfg.flashlightDistance) * this.flashlightMul;
+    fl.map = fp ? this.cookieFp : this.cookie;
+    fl.decay = fp ? fp.decay : 1;
+    fl.angle = THREE.MathUtils.degToRad(fp ? fp.angleDeg : cfg.flashlightAngleDeg);
+    fl.penumbra = fp ? fp.penumbra : cfg.flashlightPenumbra;
     // Sin luz no hace falta el pase de sombra (WebGLShadowMap no mira la intensidad). Pero el
     // mapa de sombras debe existir: si nunca se ha renderizado, los shaders muestrean una
     // textura de tipo incorrecto y WebGL descarta todos los draws que reciben sombra.
     fl.shadow.autoUpdate = fl.intensity > 0 || !fl.shadow.map;
-    const ahead = fp ? fp.flashlightAhead : 0.9;
-    fl.position.set(p.position.x + dir.x * ahead, 1.55, p.position.z + dir.z * ahead);
-    fl.target.position.set(p.position.x + dir.x * 9, fp ? 1 : 0, p.position.z + dir.z * 9);
+    // Por delante del cuerpo (que da sombra), pero sin pasar al otro lado de una pared; y bajo
+    // techo o con una pared cerca baja, como se acostumbra la vista, para no quemar nada.
+    let ahead = 0.9;
+    if (fp) {
+      const clear = raycastGrid(game.grid, p.position.x, p.position.z, dir.x, dir.z, fp.openAt, this._shot);
+      ahead = Math.min(fp.ahead, Math.max(0, clear - fp.wallGap));
+      const g = game.grid, i = g.cellX(p.position.x), j = g.cellZ(p.position.z);
+      const inside = roomAt(i, j) || (g.inBounds(i, j) && g.tiles[g.chars[g.index(i, j)]]?.floor === 'interior');
+      const open = inside ? fp.indoor : fp.indoor + (1 - fp.indoor) * (clear / fp.openAt) ** 2;
+      this._open += (open - this._open) * Math.min(1, dt * fp.adapt);
+      fl.intensity *= this._open;
+    }
+    const side = fp ? fp.side : 0;
+    fl.position.set(p.position.x + dir.x * ahead - dir.z * side, fp ? fp.height : 1.55, p.position.z + dir.z * ahead + dir.x * side);
+    fl.target.position.set(p.position.x + dir.x * 9, fp ? fp.aimHeight : 0, p.position.z + dir.z * 9);
     this.alarmLight.position.set(p.position.x, 6, p.position.z);
 
     // Rejilla de luz: interior (con corriente), farolas y focos construidos.

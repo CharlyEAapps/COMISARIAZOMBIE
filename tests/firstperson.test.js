@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import weapons from '../src/data/weapons.json';
 import { FirstPerson, viewToWorld, pickTarget, wrapAngle } from '../src/render/FirstPerson.js';
+import { cookieTexture } from '../src/render/Lighting.js';
 import { TouchControls } from '../src/input/TouchControls.js';
 import { HANDS, FOREARMS } from '../src/render/gfx/HandsData.js';
 import { HandsRig } from '../src/render/gfx/HandsRig.js';
@@ -142,5 +143,14 @@ describe('Primera persona: mirar y disparar en el móvil', () => {
     expect(run(zombie(0, 5))).toBe(false);
     expect(run(zombie(0, -5), { auto: false })).toBe(false);
     expect(run(zombie(0, -5), { device: 'mouse' })).toBe(false);
+  });
+});
+
+describe('Primera persona: linterna', () => {
+  it('alumbra el suelo mucho más que la altura de la cara, para no quemar a quien se acerca', () => {
+    const F = config.firstPerson.flashlight, t = cookieTexture(F.dipped).image, at = (y) => t.data[(Math.round(y) * t.width + t.width / 2) * 4];
+    expect(at(t.height * 0.25)).toBeGreaterThan(at(t.height * 0.55) * 3); // la fila 0 de la textura es la de abajo
+    expect(at(t.height * 0.55)).toBeGreaterThan(0);
+    expect(at(0)).toBeLessThan(16); // borde suave
   });
 });

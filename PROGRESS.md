@@ -12,7 +12,7 @@
 | 7. Meta-progresión y menús | ✅ Hecha (pendiente del visto bueno de Carlos) |
 | 8. Controles y pulido | ⏳ Pendiente |
 
-## Construcción sobre plano (diciembre de 2026, sin publicar, a falta del visto bueno de Carlos)
+## Construcción sobre plano (diciembre de 2026, publicada)
 
 - Sustituye a la obra casilla a casilla en los dos mapas. Pedido por Carlos: sencillo, con tiempo para prepararse, sin limitar qué ni dónde, y que el día se siga acabando.
 - **De día, atardecer y amanecer:** vista cenital del mapa real con el reloj parado (`Game.update` se corta si `build.planning`). Lógica en `systems/BuildPlan.js` (casillas bloqueadas, trazos, deshacer, reponer) y pantalla y gestos en `ui/PlanView.js`. La imagen es la propia escena con cámara ortográfica y solo se repinta si cambia algo.
@@ -21,18 +21,18 @@
 - Probado con toques simulados, ratón, teclado y mando (cursor y botón A). Falta un iPhone real.
 - Captura: `docs/construccion/plano-de-obra.jpg`.
 
-## Segundo escenario: el colegio (diciembre de 2026, sin publicar)
+## Segundo escenario: el colegio (diciembre de 2026, publicado)
 
 - **Fase 1, aprobada:** mapa jugable «Colegio El Último Recreo» (96×104), 9 apariciones, selección de escenario en el menú con partida guardada propia para cada uno. Medallas y mejoras permanentes, compartidas; los récords indican el escenario.
 - **Fase 2, aprobada:** aspecto. Acabado propio por edificio (`station.json → acabados`: muro, zócalo, franja, chapa, alero de teja, ventanas), residencias con muros en diagonal (`shapeSegments`; la colisión sigue por celdas), césped a franjas, agua animada y caucho (`pavimentos.modo`), pistas con porterías, canastas y redes (casilla `n`: frena el paso, no las balas), piscina, juegos, porche, autobús, arco de entrada, pinos y muebles de colegio (`render/props/school.js`, `buildings.js`). El exterior se dibuja por cuadros de 24 celdas (`props.json → zonas`).
 - Carga medida en PC (sin horda): de 74-128 a 102-199 llamadas de dibujo y de ~950.000 a ~1.010.000 triángulos según el punto. Falta medir en iPhone (fase 4).
 - El escenario se elige al cargar la página (`src/core/Scenario.js`, lista en `src/data/escenarios.json`); cambiarlo en el menú recarga. En pruebas: `?escenario=colegio`.
 - **Fase 3, aprobada:** contenido propio. Siete personajes nuevos, todos adultos (`tools/characters/colegio.mjs` → `src/assets/chars-colegio.bin`, 1,2 MB, que solo carga el colegio): profesor, AMPA, cocinera, conserje, profe de gimnasia, jefe de estudios y directora. Jefe de estudios con pizarra por escudo (noches 5 y 10) y directora que convoca claustro (noche 15). Diez misiones con textos propios, historia de 15 días por megafonía con su final y modo infinito, humor, tiendas y llamadas. Silbato y timbre sintetizados. Lámina en `docs/colegio/fase3-capturas.jpg`.
-- **Fase 4, hecha, a falta del visto bueno de Carlos:** dificultad y rendimiento. La valla, el barrio y las copas de los árboles se dibujan por parcelas (`gfx/Chunks.js`, en los dos mapas, misma imagen) y en el colegio los rótulos, pantallas y bombillas no proyectan sombra (`props.json → thinShadows`): de 1,44 a 0,9 millones de triángulos por fotograma y de 237 a unas 170 llamadas de dibujo en el patio de noche. Los zombis que atacan de lejos ya no se paran en la boca de las puertas (`standClear`), donde taponaban a la horda y al jefe. Con un defensor automático de referencia, las noches 1 a 15 se limpian en tiempos parecidos a los de la comisaría, así que no se han tocado vida, daño ni precios. El rótulo del jefe en móvil va en una línea. Falta medir en un iPhone real.
+- **Fase 4, hecha:** dificultad y rendimiento. La valla, el barrio y las copas de los árboles se dibujan por parcelas (`gfx/Chunks.js`, en los dos mapas, misma imagen) y en el colegio los rótulos, pantallas y bombillas no proyectan sombra (`props.json → thinShadows`): de 1,44 a 0,9 millones de triángulos por fotograma y de 237 a unas 170 llamadas de dibujo en el patio de noche. Los zombis que atacan de lejos ya no se paran en la boca de las puertas (`standClear`), donde taponaban a la horda y al jefe. Con un defensor automático de referencia, las noches 1 a 15 se limpian en tiempos parecidos a los de la comisaría, así que no se han tocado vida, daño ni precios. El rótulo del jefe en móvil va en una línea. Falta medir en un iPhone real.
 - Los tipos nuevos heredan el equilibrado del común (`like` en `zombis.json`). Única regla nueva: el conserje hace el doble de daño a puertas, portones y persianas (`structureTypeMul`).
 - Horda de 130 en PC: 15,4 ms por fotograma (15,9 en la fase 2). Sin medir en iPhone.
 - Datos en `src/data/colegio/`: `station.json` (salas), `ajustes.json` (despacho), `misiones.json`, `zombis.json` (tipos, oleadas y voces), `historia.json`, `textos.json` (humor, tiendas, interfaz y `palabras`, que adaptan los textos comunes que dicen «comisaría»), `props.json` y `map.json` (generado con `node tools/genmap-colegio.cjs`; no editar a mano).
-- Publicación: Carlos la aprobó para después de ver la nueva construcción.
+- Publicado el 23 de diciembre de 2026 junto con la construcción sobre plano.
 
 ## Fase 0: qué hay
 - Proyecto Vite 8 + Three.js 0.186 + Vitest 5 + lil-gui, con versiones exactas en `package.json`.

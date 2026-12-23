@@ -602,6 +602,9 @@ table.controls td:first-child { text-align: right; white-space: nowrap; }
 .touch .banner { top: 42%; }
 .touch .banner-title { font-size: 28px; }
 .touch .banner-sub { font-size: 12px; }
+/* Con jefe en pantalla, el rótulo va en una línea y por debajo de los avisos. */
+.touch .hud.boss-on .banner { top: 52%; }
+.touch .hud.boss-on .banner-title { font-size: 22px; white-space: nowrap; }
 .touch .combo { top: calc(env(safe-area-inset-top, 0px) + 56px); right: auto; left: 64%; transform: scale(0.6); transform-origin: top left; }
 
 .rotate-hint {

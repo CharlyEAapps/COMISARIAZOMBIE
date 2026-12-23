@@ -260,3 +260,28 @@ describe('Contenido propio del colegio (fase 3)', () => {
     }
   });
 });
+
+describe('Dificultad y rendimiento del colegio (fase 4)', () => {
+  it('los que atacan de lejos no se paran en las puertas; en la comisaría no cambia nada', () => {
+    const lejos = (z) => Object.entries(z).filter(([k, v]) => k[0] !== '_' && (v?.spit || v?.cast?.keepRange));
+    const enUso = new Set(S.SCENARIO_DATA.waves.night.types.map((t) => t.type));
+    const propios = lejos(S.SCENARIO_DATA.zombies).filter(([k]) => enUso.has(k));
+    expect(propios.length).toBeGreaterThanOrEqual(3);
+    for (const [k, v] of propios) expect(v.standClear, k).toEqual({ side: expect.any(Number), ahead: expect.any(Number) });
+    for (const [k, v] of lejos(SCENARIO_DATA.zombies)) expect(v.standClear, k).toBeUndefined();
+  });
+  it('trocear una malla por parcelas conserva todos los triángulos y sus atributos', async () => {
+    const { splitGeometry, CHUNK } = await import('../src/render/gfx/Chunks.js');
+    const b = new Builder.PropBuilder({ bevel: true });
+    for (const x of [-40, 10, 40]) { b.root(x, 0, 5, 0); b.box(0, 0, 0, 1, 2, 1, 0x336699); }
+    const sum = (g, name) => g.getAttribute(name).array.reduce((t, v) => t + v, 0);
+    const count = (g) => g.index?.count ?? g.attributes.position.count;
+    const geo = b.toGeometry('solid'), n = count(geo), names = Object.keys(geo.attributes);
+    const flat = geo.index ? geo.toNonIndexed() : geo.clone();
+    const parts = splitGeometry(geo);
+    expect(parts.length).toBe(3);
+    expect(parts.reduce((t, g) => t + count(g), 0)).toBe(n);
+    for (const name of names) expect(parts.reduce((t, g) => t + sum(g, name), 0), name).toBeCloseTo(sum(flat, name), 1);
+    for (const g of parts) expect(g.boundingSphere.radius).toBeLessThan(CHUNK);
+  });
+});

@@ -20,7 +20,8 @@ export function bakeBuilder(builder, mats, target, culled = false) {
     geometries.push(geo);
     const mesh = new THREE.Mesh(geo, mats[name]);
     mesh.name = `props-${name}`;
-    mesh.castShadow = name !== 'glass';
+    // Rótulos, pantallas y bombillas: su sombra apenas se ve; un escenario puede ahorrársela.
+    mesh.castShadow = name === 'solid' || (name !== 'glass' && SCENARIO_DATA.props.thinShadows !== false);
     mesh.receiveShadow = name === 'solid' || name === 'sign';
     // Las mallas comunes abarcan todo el mapa; las de una sala se recortan por su esfera.
     mesh.frustumCulled = culled;

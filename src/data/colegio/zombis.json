@@ -1,5 +1,5 @@
 {
-  "_comment": "El claustro del colegio: todos adultos (los alumnos están de vacaciones y a salvo). `like` hereda el equilibrado de un tipo de zombies.json y aquí solo va lo que cambia.",
+  "_comment": "El claustro del colegio: todos adultos (los alumnos están de vacaciones y a salvo). `like` hereda el equilibrado de un tipo de zombies.json y aquí solo va lo que cambia. standClear: los que atacan de lejos no se paran si a `side` m a los lados y `ahead` m por delante no hay sitio (bocas de puerta), para no taponar a los demás.",
   "zombies": {
     "_look": {
       "acid": { "blob": "0xe0852c", "dark": [0.24, 0.1, 0.02], "light": [0.95, 0.5, 0.1], "bubble": [1, 0.75, 0.3] }
@@ -18,6 +18,7 @@
       "like": "escupidor",
       "name": "Cocinera",
       "models": ["cocinera"],
+      "standClear": { "side": 0.8, "ahead": 3 },
       "scale": 1.04,
       "intro": "🍲 Cocineras: hoy hay lentejas, y mañana, y siempre. Las lanzan con el cucharón por encima de los sacos y el charco quema: muévete y ve a por ellas."
     },
@@ -36,6 +37,7 @@
       "like": "gritona",
       "name": "Profe de gimnasia",
       "models": ["profe_gimnasia"],
+      "standClear": { "side": 0.8, "ahead": 3 },
       "scale": 1.04,
       "shirts": ["#2458a8", "#1f7a4a", "#a82f34", "#4a3a86"],
       "pants": ["#1c2f5a", "#22282f"],
@@ -70,7 +72,7 @@
     "explosivo": { "intro": "💥 Explosivos: repitieron tres veces en el comedor. Revientan al morir o al alcanzarte y rompen barricadas: abátelos de lejos… o junto a sus compañeros de mesa." },
     "reptador": { "intro": "🪱 Reptadores: llevan arrastrando el curso desde octubre. Van por el suelo y te agarran del tobillo: si te frenan, no te quedes a discutir." },
     "perro": { "intro": "🐕 Perros: los de la finca de al lado, que ya eran así antes. Muy rápidos y en jauría, pero caen de dos ladridos. Luigi no los reconoce como familia." },
-    "sanitaria": { "name": "Enfermera", "intro": "💉 Enfermeras: curan a los zombis que tienen cerca, y sin justificante. Procuran no acercarse: ve a por ellas." },
+    "sanitaria": { "standClear": { "side": 0.8, "ahead": 3 }, "name": "Enfermera", "intro": "💉 Enfermeras: curan a los zombis que tienen cerca, y sin justificante. Procuran no acercarse: ve a por ellas." },
     "bombero": { "intro": "🚒 Bomberos: vinieron al simulacro de evacuación y nadie les dijo que había acabado. Ni el fuego ni las explosiones les impresionan. Al caer, revientan sus botellas de aire: que les pille acompañados." }
   },
   "waves": {

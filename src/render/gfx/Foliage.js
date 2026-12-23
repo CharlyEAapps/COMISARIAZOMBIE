@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rng } from '../props/Builder.js';
 import { worldUniforms } from './WorldShading.js';
 import { withCutaway } from '../Cutaway.js';
+import { chunkKey } from './Chunks.js';
 
 // Vegetación con viento: briznas de hierba (instanciadas por parcelas para recortar las que no
 // se ven) y copas de árbol y arbustos hechas de racimos de hojas. El balanceo va en el vertex shader.
@@ -128,17 +129,21 @@ export class Foliage {
       const mat = foliageMaterial(k, 'position.y', { cut });
       this.trash.push(geo, mat);
       if (!list.length) continue;
-      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-      list.forEach(([x, z], n) => {
-        const sc = 0.92 + r() * 0.3;
+      const parts = new Map(); // por parcelas, para no dibujar las copas que no se ven
+      for (const [x, z] of list) {
+        const sc = 0.92 + r() * 0.3, key = chunkKey(x, z);
         m.compose(v.set(x, 0, z), q.setFromAxisAngle(up, r() * 6.28), s.set(sc, sc * (0.95 + r() * 0.15), sc));
-        mesh.setMatrixAt(n, m);
         const t = r();
-        mesh.setColorAt(n, c.setRGB(0.85 + t * 0.7, 0.9 + t * 0.15, 0.85));
-      });
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      this.group.add(mesh);
+        if (!parts.has(key)) parts.set(key, []);
+        parts.get(key).push([m.clone(), t]);
+      }
+      for (const part of parts.values()) {
+        const mesh = new THREE.InstancedMesh(geo, mat, part.length);
+        part.forEach(([mt, t], n) => { mesh.setMatrixAt(n, mt); mesh.setColorAt(n, c.setRGB(0.85 + t * 0.7, 0.9 + t * 0.15, 0.85)); });
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.computeBoundingSphere();
+        this.group.add(mesh);
+      }
     }
   }
 

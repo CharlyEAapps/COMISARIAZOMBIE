@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { withCutaway } from './Cutaway.js';
 import { buildGround, wallFx } from './gfx/Ground.js';
+import { splitGeometry } from './gfx/Chunks.js';
 import { SURFACE_INDEX } from './gfx/Surfaces.js';
 import { worldUniforms } from './gfx/WorldShading.js';
 import { PropBuilder } from './props/Builder.js';
@@ -197,9 +198,12 @@ export class MapRenderer {
     });
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true });
     mat.userData.fx = { pbr: true };
-    const mesh = new THREE.Mesh(b.toGeometry('solid'), withCutaway(mat));
-    mesh.castShadow = mesh.receiveShadow = true;
-    this.group.add(mesh);
+    withCutaway(mat);
+    for (const geo of splitGeometry(b.toGeometry('solid'))) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.group.add(mesh);
+    }
   }
 
   /** Marcas de las tiendas: aros luminosos que laten en el suelo, delante de cada mostrador. */

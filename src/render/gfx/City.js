@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PropBuilder, rng } from '../props/Builder.js';
 import { bakeBuilder } from '../PropRenderer.js';
+import { splitGeometry } from './Chunks.js';
 import { VEHICLES } from '../props/vehicles.js';
 
 // El barrio alrededor del recinto: edificios con balcones, ventanas encendidas y comercios al
@@ -59,8 +60,13 @@ export class City {
       b.root(x, 0, z, ry); b.matClass = 'pintura'; VEHICLES[t].build(b, { variant: v, seed: 1, rot: 0, ld: 2 }); b.matClass = null;
     }
     b.lights.length = 0;
-    this.baked = bakeBuilder(b, props.materials, this.group, false);
-    for (const m of Object.values(this.baked.meshes)) m.castShadow = false;
+    const baked = bakeBuilder(b, props.materials, new THREE.Group(), false);
+    this.geometries = [];
+    for (const m of Object.values(baked.meshes)) for (const g of splitGeometry(m.geometry)) {
+      const part = new THREE.Mesh(g, m.material);
+      part.name = m.name; part.receiveShadow = m.receiveShadow;
+      this.group.add(part); this.geometries.push(g);
+    }
     // Rótulos luminosos de los comercios.
     const pos = [], uv = [], idx = [], v = new THREE.Vector3(), N = SIGNS.length;
     for (const s of signs) { const h = s.w / 8, o = pos.length / 3; for (const [a, c, U, V] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { v.set(a * s.w / 2, 2.98 + c * h / 2, 0.16).applyMatrix4(s.m); pos.push(v.x, v.y, v.z); uv.push(U, 1 - (s.k + 1 - V) / N); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
@@ -71,5 +77,5 @@ export class City {
 
   update(night, time) { const f = Math.sin(time * 23) * Math.sin(time * 7.3) > 0.72 ? 0.55 : 1; this.signMat.color.setScalar(0.75 + night * 1.5 * f); }
 
-  dispose() { this.group.removeFromParent(); for (const g of this.baked.geometries) g.dispose(); this.signs.geometry.dispose(); this.signMat.dispose(); this.signTex.dispose(); }
+  dispose() { this.group.removeFromParent(); for (const g of this.geometries) g.dispose(); this.signs.geometry.dispose(); this.signMat.dispose(); this.signTex.dispose(); }
 }

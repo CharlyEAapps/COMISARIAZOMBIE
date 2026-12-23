@@ -36,7 +36,7 @@ function makeZombie(id) {
     hitAt: -9, hitDirX: 0, hitDirZ: 0, hitPower: 1, fallYaw: 0, // reacciones visuales a impactos
     stunTimer: 0, slowMul: 1, vandal: false, attackTarget: 0, // 0 jugador, 1 estructura, 2 transformador
     targetCell: -1, look: null, model: '', seed: 0, turn: 0, big: false, nick: '', shieldMsgAt: -9,
-    spitCd: 0, spitWindup: 0, spitLos: false, selfDestruct: false, exploded: false,
+    spitCd: 0, spitWindup: 0, spitLos: false, narrow: false, selfDestruct: false, exploded: false,
     castCd: 0, castT: 0, castTotal: 1, rage: 0, strikeAt: -9,
     colors: [new THREE.Color(), new THREE.Color(), new THREE.Color()], // piel, camisa, pantalón
   };
@@ -189,7 +189,7 @@ export class ZombieSystem {
     zb.stunTimer = 0; zb.slowMul = 1; zb.attackTarget = 0; zb.targetCell = -1;
     zb.turn = d.turnSharpness ?? this.ai.turnSharpness;
     zb.spitCd = d.spit ? d.spit.cooldown * Math.random() : 0;
-    zb.spitWindup = 0; zb.spitLos = false; zb.selfDestruct = false; zb.exploded = false;
+    zb.spitWindup = 0; zb.spitLos = false; zb.narrow = false; zb.selfDestruct = false; zb.exploded = false;
     zb.shieldMsgAt = -9; zb.strikeAt = -9;
     zb.castCd = d.cast ? d.cast.cooldown * (0.35 + Math.random() * 0.5) : 0; zb.castT = 0; zb.rage = 0;
     const build = this.game.build;
@@ -371,6 +371,12 @@ export class ZombieSystem {
           zb.spitLos = player.alive && dist < d.spit.range &&
             raycastGrid(grid, zb.pos.x, zb.pos.z, ux, uz, dist, this.blockedShot) >= dist;
         }
+        // Los que atacan de lejos no se plantan en la boca de una puerta: taponarían a los de detrás.
+        if (d.standClear && (zb.hasLos || zb.spitLos)) {
+          const w = d.standClear.side, ahead = Math.min(dist, d.standClear.ahead);
+          zb.narrow = raycastGrid(grid, zb.pos.x - uz * w, zb.pos.z + ux * w, ux, uz, ahead, this.blockedWalk) < ahead ||
+            raycastGrid(grid, zb.pos.x + uz * w, zb.pos.z - ux * w, ux, uz, ahead, this.blockedWalk) < ahead;
+        }
       }
 
       // Dirección deseada: directa si ve al jugador; hacia el señuelo si lo oye;
@@ -426,7 +432,8 @@ export class ZombieSystem {
           mx = 0; mz = 0;
           if (zb.spitWindup <= 0) this.spit(zb, sp);
         } else if (zb.spitLos) {
-          if (dist < sp.minRange) { mx = -ux; mz = -uz; }
+          if (zb.narrow) { /* sigue andando hasta salir del paso */ }
+          else if (dist < sp.minRange) { mx = -ux; mz = -uz; }
           else if (dist <= sp.preferredRange) { mx = 0; mz = 0; }
           if (zb.spitCd <= 0 && dist >= sp.minRange * sp.minFireRangeMul) {
             zb.spitWindup = sp.windup;
@@ -448,7 +455,7 @@ export class ZombieSystem {
           zb.castT = zb.castTotal = d.cast.time;
           zb.castCd = d.cast.cooldown * rnd(0.2);
           game.bus.emit('zombie:cast', { zombie: zb, kind: d.cast.kind });
-        } else if (d.cast.keepRange && zb.hasLos && dist < d.cast.keepRange) { mx = -ux * 0.6; mz = -uz * 0.6; }
+        } else if (d.cast.keepRange && zb.hasLos && !zb.narrow && dist < d.cast.keepRange) { mx = -ux * 0.6; mz = -uz * 0.6; }
       }
 
       // Separación blanda entre zombis (dirección de evitación).

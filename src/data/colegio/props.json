@@ -1,4 +1,5 @@
 {
+  "thinShadows": false,
   "_comment": "Exterior del colegio. groups: tipo forzado de un grupo de celdas (clave = celda superior izquierda). exterior: decoración no bloqueante completa (sustituye a la de la comisaría de props/layout.js). arbol: tipo de los árboles sueltos. zonas: tamaño (celdas) de los cuadros en que se reparte el exterior para dibujar solo los cercanos.",
   "arbol": "pino",
   "zonas": 24,

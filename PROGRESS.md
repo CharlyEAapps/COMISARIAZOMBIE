@@ -237,7 +237,7 @@ Tono ácido sin gore. Todo el texto en `src/data/humor.json` (más frases en tie
 - **Rediseño gráfico** (`docs/GRAFICOS_AAA.md`, diciembre de 2026):
   - Motor HDR con bloom, etalonado por hora, luz horneada con oclusión de muros y resolución adaptativa (`render/gfx/`).
   - Personajes esculpidos con esqueleto (`tools/characters` → `src/assets/chars.bin`): Carlos, Luigi y todos los zombis.
-  - Sonido rehecho (pendiente de publicar hasta que Carlos elija las armas): disparos grabados con varias tomas, recargas por pasos, eco interior/exterior, limitador, ambiente (lluvia, viento, grillos, horda), voz por tipo de zombi, música que crece con el peligro y control «Ambiente» en Opciones.
+  - Sonido rehecho (armas elegidas por Carlos: opción A en todas; sin eco en los disparos, a petición suya): disparos grabados con varias tomas, recargas por pasos, eco interior/exterior, limitador, ambiente (lluvia, viento, grillos, horda), voz por tipo de zombi, música que crece con el peligro y control «Ambiente» en Opciones.
   - Animaciones por apoyos (`gfx/Gait.js`): el pie apoyado no patina (hay test), IK de piernas y patas, cadera que carga el peso, paso/trote/galope de los perros, zarpazos con todo el cuerpo y caídas en dos tiempos (ceden las rodillas y luego se desploman).
   - Zombis nuevos: reptador, perro, gritona, sanitaria, bombero y el jefe Comisario (noche 15).
   - Suelos, muros, coches, vegetación, verja y barrio nuevos; fuego, humo, explosiones, lluvia, tormenta y niebla.

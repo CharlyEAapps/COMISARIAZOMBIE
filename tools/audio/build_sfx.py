@@ -2,7 +2,7 @@
 
 Uso: python tools/audio/build_sfx.py <carpeta_fuentes> <carpeta_salida> [--guns pistola=A,...] [--all-guns] [--only prefijo]
 La carpeta de fuentes tiene un subdirectorio por descarga: ffsl, combat, bang, rain, relsg, rel1, rel2, wind.
-Requiere ffmpeg, numpy. Cada disparo = toma cercana (golpe) + toma a media distancia (cola) + golpe grave.
+Requiere ffmpeg, numpy. Cada disparo = toma cercana sin rebotes + cuerpo de ruido corto + golpe grave.
 Los bucles son periódicos y llevan un margen extra a cada lado: el juego repite una ventana de duración
 exacta, así no se oye el silencio que el MP3 añade al principio y al final.
 """
@@ -18,7 +18,7 @@ PAD = 0.2  # s de margen de los bucles (audio.json → loops)
 rng = np.random.default_rng(7)
 _cache = {}
 
-# arma → opción → (toma cercana, golpes [s], toma media, golpe [s], tono, grave [Hz], fuerza del grave, duración [s])
+# arma → opción → (toma cercana, golpes [s], toma media y su golpe [s] (ya no se usan: traen rebotes), tono, grave [Hz], fuerza del grave, duración [s])
 L = "Prepared SFX Library/"
 GUNS = {
     "pistola": {
@@ -156,15 +156,33 @@ def noise(dur):
 
 
 # ---------------------------------------------------------------------- sonidos
+def rebound(x):
+    """Cuánto vuelve a subir el disparo (dB) después de caer: un rebote audible da 5 dB o más."""
+    h = int(0.02 * SR)
+    e = 10 * np.log10((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1) / 1 + 1e-9)
+    e = e[e > e.max() - 45]
+    return max(0.0, float((e - np.minimum.accumulate(e)).max()))
+
+
 def gun(src, spec):
-    near, hits, mid, mt, k, low, lv, dur = spec
-    xn, xm = load(src / "ffsl" / near), load(src / "ffsl" / mid)
+    """Disparo limpio: solo la toma cercana, cortada antes del primer rebote del campo de tiro (que llega a
+    los 80-140 ms), con un cuerpo de ruido que se apaga sin repeticiones. Nada de colas grabadas lejos."""
+    near, hits, _mid, _mt, k, low, lv, dur = spec
+    xn = load(src / "ffsl" / near)
     out = []
     for h in hits[:4]:
-        n = eq(norm(pitch(at_hit(xn, h, dur * k + 0.05), k)), [(20, -12), (60, 2), (150, 3), (400, -2), (1200, 0), (3500, 4), (9000, 3), (16000, -3)])
-        tail = eq(norm(pitch(at_hit(xm, mt, dur * k + 0.05), k)), [(20, -18), (120, 0), (900, 0), (5000, -5), (12000, -14)])
-        x = mix(dur, (norm(n), 1, 0), (norm(tail), 0.42, 0.006), (thump(min(dur, 0.16), low * 1.5, low, 0.012 + 1.4 / low), lv * 0.6, 0.001))
-        out.append(norm(fade(sat(norm(body(x, 0.22, 0.24, har_k=0.08, low_max=1.6)), 2.2), 0.05 + dur * 0.12)))
+        dry = norm(pitch(at_hit(xn, h, 0.085 * k), k))
+        # Cierre rápido y continuo a partir de los 25 ms.
+        t = np.arange(len(dry)) / SR
+        dry = dry * np.exp(-np.maximum(0, t - 0.025) / 0.016)
+        dry[-200:] *= np.linspace(1, 0, 200)
+        n = eq(np.pad(dry, (0, int(dur * SR) - len(dry))), [(20, -12), (60, 2), (150, 3), (400, -1), (1200, 0), (3500, 4), (9000, 3), (16000, -3)])
+        tb = np.arange(int(dur * SR)) / SR
+        air = norm(eq(noise(dur), [(20, -30), (150, -4), (350, 0), (1200, -3), (4000, -12), (10000, -26)])) * np.exp(-tb / (dur * 0.13)) * np.minimum(1, tb * 250)
+        x = mix(dur, (norm(n), 1, 0), (air, 0.2, 0), (thump(min(dur, 0.16), low * 1.5, low, 0.012 + 1.4 / low), lv * 0.6, 0.001))
+        y = norm(fade(sat(norm(body(x, 0.22, 0.24, har_k=0.08, low_max=1.6)), 1.5), 0.03))
+        assert rebound(y) < 3, f"{near} @{h}: rebote de {rebound(y):.1f} dB"
+        out.append(y)
     return out
 
 

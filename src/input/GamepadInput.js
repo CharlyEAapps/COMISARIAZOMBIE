@@ -44,7 +44,7 @@ export class GamepadInput {
     input.stick.y = ly * lk;
     const rmag = Math.min(1, Math.hypot(rx, ry));
     const fps = this.game.fp?.active;
-    if (this.game.fp) this.game.fp.padTurn = fps ? rx * Math.abs(rx) : 0;
+    if (this.game.fp) { this.game.fp.padTurn = fps ? rx * Math.abs(rx) : 0; this.game.fp.padPitch = fps ? ry * Math.abs(ry) : 0; }
     input.aim.active = !fps && rmag > 0;
     if (rmag > 0) { input.aim.x = rx / Math.hypot(rx, ry); input.aim.y = ry / Math.hypot(rx, ry); }
 
@@ -77,7 +77,7 @@ export class GamepadInput {
     this.active = false;
     input.stick.x = input.stick.y = 0;
     input.aim.active = false;
-    if (this.game.fp) this.game.fp.padTurn = 0;
+    if (this.game.fp) this.game.fp.padTurn = this.game.fp.padPitch = 0;
     for (const a of ['fire', 'sprint', 'interact']) input.release(a);
   }
 

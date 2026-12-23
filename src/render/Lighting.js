@@ -260,7 +260,7 @@ export class Lighting {
     }
     const side = fp ? fp.side : 0;
     fl.position.set(p.position.x + dir.x * ahead - dir.z * side, fp ? fp.height : 1.55, p.position.z + dir.z * ahead + dir.x * side);
-    fl.target.position.set(p.position.x + dir.x * 9, fp ? fp.aimHeight : 0, p.position.z + dir.z * 9);
+    fl.target.position.set(p.position.x + dir.x * 9, fp ? fp.aimHeight + Math.tan(game.fp.pitch - game.fp.restPitch) * 9 : 0, p.position.z + dir.z * 9);
     this.alarmLight.position.set(p.position.x, 6, p.position.z);
 
     // Rejilla de luz: interior (con corriente), farolas y focos construidos.

@@ -40,8 +40,9 @@ export class PlayerRig {
     this.yaw = 0; this.hip = 0; this.move = 0; this.run = 0; this.mf = 1; this.mr = 0; this.lowerK = 0; this.last = 0;
     this.g = mixGait({}, G_WALK, G_WALK, 0); this.fast = 0;
     this.footL = this.footR = 0; this.turnT = 1; this.turnFrom = 0; // giro de los pies en el sitio
-    this.vf = this.vr = 0; this.leanF = this.leanR = 0; this.swayY = 0; // inercia del tronco y del arma
+    this.vf = this.vr = 0; this.leanF = this.leanR = 0; this.swayY = this.cyS = 0; // inercia del tronco y del arma
     this.M = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.tilt = new THREE.Matrix4(); this.tq = new THREE.Quaternion();
     this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
     // Cargador en la mano izquierda durante la recarga.
     const R = FXP.reload;
@@ -116,7 +117,8 @@ export class PlayerRig {
     this.lowerK += (max(using, this.swap > 0.05 ? this.swap : 0) - this.lowerK) * k(16); this.swap *= exp(-9 * dt);
     let [gx, gy, gz] = H.p, pitch = H.pitch, yaw = H.yaw, roll = 0;
     if (fp) { const o = fp.hold[this.id] ?? fp.hold[CLASS[this.id] ?? 'rifle']; gx += o[0]; gy += o[1]; gz += o[2]; pitch += o[3]; yaw += o[4]; roll += o[5]; }
-    yaw += this.swayY; roll += this.swayY * 0.6;
+    const swK = fp ? fp.sway.turn : 1, stK = fp ? fp.sway.step : 1; // de cerca, el vaivén se ve mucho más
+    yaw += this.swayY * swK; roll += this.swayY * 0.6 * swK;
     const lw = reload ? reload.lower : 0, low = max(this.run * (def?.melee ? 0.2 : 0.75), this.lowerK);
     if (fp) { // a un palmo de los ojos: al correr baja menos y al recargar sube y se ladea, para ver entrar el cargador
       const o = fp.sprint, l = using ? 1 : low, u = fp.reload[this.id] ?? fp.reload[CLASS[this.id] ?? 'rifle'] ?? fp.reload.rifle, b = (reload?.bump ?? 0) * 0.03;
@@ -137,7 +139,7 @@ export class PlayerRig {
     }
     gz -= rc * 0.055; gy += rc * 0.012; pitch -= rc * 0.10;
     // Los pasos se notan en el arma: bote doble y vaivén, con retraso respecto a la cadera.
-    const bob = (0.006 + 0.012 * this.fast + 0.012 * this.run) * amp;
+    const bob = (0.006 + 0.012 * this.fast + 0.012 * this.run) * amp * stK;
     gy += breath * 0.004 + cos(2 * TAU * (cyc - 0.28)) * bob; gx += cos(TAU * (cyc - 0.2)) * bob * 0.9; yaw += cos(TAU * (cyc - 0.24)) * bob * 1.8; pitch += cos(2 * TAU * (cyc - 0.34)) * bob * 1.2;
 
     // ---- caída
@@ -150,7 +152,8 @@ export class PlayerRig {
     const root = p.mesh; root.rotation.y = this.yaw;
     if (p.alive) {
       // El arma sigue al pecho en altura; las manos van a ella.
-      const cy = F[B.chest * 12 + 10] - 1.22;
+      let cy = F[B.chest * 12 + 10] - 1.22;
+      this.cyS += (cy - this.cyS) * k(3); if (fp) cy = this.cyS + (cy - this.cyS) * stK; // sin el bote de cada paso
       this.R.makeRotationFromEuler(this.e.set(pitch, yaw, roll));
       this.M.copy(this.R).setPosition(gx, gy + cy, gz);
       const m = this.M, v = this.v, h = rig.bs[B.haR];
@@ -173,6 +176,9 @@ export class PlayerRig {
         const Q = this.hands ??= new HandsRig(crew), ey = fp.eyeY, r = fp.elbow.R, l = fp.elbow.L;
         const ex = at.x - p.position.x, ez = at.z - p.position.z;
         Q.space.makeRotationY(this.yaw).scale(this.w.setScalar(VIS)).setPosition(root.position.x + ex, root.position.y, root.position.z + ez);
+        // Brazos y arma giran con la mirada alrededor de los ojos.
+        this.tilt.makeRotationX(fp.restPitch - fp.pitch); v.set(0, ey, 0).applyMatrix4(this.tilt); this.tilt.setPosition(0, ey - v.y, -v.z);
+        Q.space.multiply(this.tilt);
         Q.begin();
         if (!using) {
           Q.hand(def?.melee ? 'mango' : 'pistola', m, true, r[0], ey + r[1], r[2]);
@@ -183,6 +189,8 @@ export class PlayerRig {
           }
         }
         Q.end();
+        p.weaponMesh.matrix.premultiply(this.tilt);
+        if (this.mag.visible) { this.mag.position.applyMatrix4(this.tilt); this.mag.quaternion.premultiply(this.tq.setFromRotationMatrix(this.tilt)); }
       }
     } else {
       this.mag.visible = false; p.weaponMesh.visible = true;

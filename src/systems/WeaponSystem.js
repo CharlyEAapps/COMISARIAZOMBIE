@@ -6,6 +6,7 @@ import { explode } from './Explosions.js';
 import { Burning } from './Burning.js';
 import { weaponGlowGeometry } from '../render/WeaponModels.js';
 
+const FP = config.firstPerson;
 const { shotHeight: SHOT_HEIGHT, fireBuffer: FIRE_BUFFER } = config.combat; // el búfer guarda un clic hecho durante la cadencia
 const GRENADE = weapons._granada;
 const UPG = weapons._upgrades;
@@ -402,25 +403,30 @@ export class WeaponSystem {
     const { player, grid, zombies, effects } = game;
     const d = w.data;
     const muzzle = this.muzzlePoint();
-    const ox = player.position.x, oz = player.position.z;
-    const aim = Math.atan2(player.aimDir.x, player.aimDir.z);
+    // En primera persona la bala sale de los ojos y va por el centro de la mira, con su altura.
+    const fp = game.fp?.applied ? game.fp : null, from = fp ? fp.eye : player.position;
+    const ox = from.x, oz = from.z;
+    const aim = fp ? fp.yaw : Math.atan2(player.aimDir.x, player.aimDir.z);
+    const spread = THREE.MathUtils.degToRad(d.spreadDeg) * (!fp ? 1 : d.pellets > 1 ? FP.pelletSpread : FP.spread);
 
     for (let p = 0; p < d.pellets; p++) {
       // La escopeta reparte los perdigones por todo el abanico (con algo de azar).
       const t = d.pellets > 1 ? (p + Math.random()) / d.pellets - 0.5 : Math.random() - 0.5;
-      const base = aim + THREE.MathUtils.degToRad(d.spreadDeg) * t;
+      const base = aim + spread * t;
       const dx = Math.sin(base), dz = Math.cos(base);
+      const slope = fp ? Math.tan(fp.pitch + spread * (Math.random() - 0.5) * (d.pellets > 1 ? FP.pelletSpreadY : 1)) : 0;
 
       // Las balas salen del centro del jugador (no atraviesan el muro que tenga pegado).
       // Un barril explosivo en el camino para la bala y estalla.
-      const wallDist0 = raycastGrid(grid, ox, oz, dx, dz, d.range, this.shotBlocked);
-      const barrel = game.build.barrelRaycast(ox, oz, dx, dz, wallDist0);
+      const wallDist0 = fp ? fp.reach(dx, dz, slope, d.range) : raycastGrid(grid, ox, oz, dx, dz, d.range, this.shotBlocked);
+      let barrel = game.build.barrelRaycast(ox, oz, dx, dz, wallDist0);
+      if (fp && barrel && fp.viewY + slope * (barrel.t + 0.5) > FP.barrelTop) barrel = null; // por encima
       const wallDist = barrel ? barrel.t : wallDist0;
       let endDist = wallDist;
       let shielded = false;
       this._exclude.clear();
       for (let pierce = 0; pierce <= d.pierce; pierce++) {
-        const hit = zombies.raycast(ox, oz, dx, dz, wallDist, this._exclude);
+        const hit = fp ? zombies.raycast3(ox, fp.viewY, oz, dx, dz, slope, wallDist, this._exclude) : zombies.raycast(ox, oz, dx, dz, wallDist, this._exclude);
         if (!hit) break;
         // El escudo del jefe para la bala (y la perforación) si le llega de frente.
         if (zombies.shieldBlocks(hit.zombie, dx, dz)) {
@@ -430,17 +436,20 @@ export class WeaponSystem {
           break;
         }
         this._exclude.add(hit.zombie);
-        const killed = zombies.damage(hit.zombie, w.stats.damage, dx, dz, d.knockback);
-        if (game.fp?.applied) game.fp.onHit(hit.zombie, hit.t + zombies.ai.hitPadding, dx, dz, d.hitColor ?? 0x4c5a1e, killed);
+        const zb = hit.zombie, head = !!hit.head, hy = fp ? fp.viewY + slope * hit.t : 1.2;
+        zb.hitHead = head;
+        const killed = zombies.damage(zb, w.stats.damage * (head ? zombies.headMul(zb, d.pellets) : 1), dx, dz, d.knockback);
+        if (fp) fp.onHit(zb, hit.t, dx, dz, d.hitColor ?? 0x4c5a1e, killed, hy, head);
         else effects.burst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, 7, d.hitColor ?? 0x4c5a1e, { speed: 2.5, dirX: dx, dirZ: dz, size: 0.08 });
-        if (d.beam) effects.sparkBurst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, -dx, -dz, FX.laser.impactSparks, 4, 1.5, d.hitColor, 0.25, 0.04);
+        if (d.beam) effects.sparkBurst(fp ? ox + dx * hit.t : zb.pos.x, hy, fp ? oz + dz * hit.t : zb.pos.z, -dx, -dz, FX.laser.impactSparks, 4, 1.5, d.hitColor, 0.25, 0.04);
         if (d.stun) this.taserChain(hit.zombie, w);
         // Sin perforación restante, la trazadora acaba en este zombi; si no, sigue hasta el muro.
         endDist = pierce === d.pierce ? hit.t : wallDist;
       }
       // El impacto en el muro (chispas y polvo) lo pinta Effects.tracer al detectar el muro.
       if (barrel && !shielded && endDist === wallDist) game.build.detonateBarrel(barrel.s, 0);
-      this._to.set(ox + dx * endDist, SHOT_HEIGHT, oz + dz * endDist);
+      this._to.set(ox + dx * endDist, fp ? fp.viewY + slope * endDist : SHOT_HEIGHT, oz + dz * endDist);
+      if (fp && !barrel && endDist === wallDist && (fp.stop === 'suelo' || fp.stop === 'techo')) effects.wallImpact(this._to.x, this._to.y, this._to.z, dx * 0.4, dz * 0.4);
       effects.tracer(muzzle, this._to, d.tracerColor, d.beam?.width, d.beam?.life);
       if (d.beam?.core) effects.tracer(muzzle, this._to, d.beam.core.color, d.beam.core.width, d.beam.life);
     }
@@ -497,6 +506,7 @@ export class WeaponSystem {
       if (!inArc(ax, az, dx, dz, dist, z.radius, range, cosArc)) continue;
       if (raycastGrid(grid, ox, oz, dx / dist, dz / dist, dist, this.shotBlocked) < dist) continue;
       if (zombies.shieldBlocks(z, dx / dist, dz / dist)) { zombies.shieldHit(z, dx / dist, dz / dist); continue; }
+      z.hitHead = false;
       const killed = zombies.damage(z, w.stats.damage, dx / dist, dz / dist, d.knockback);
       if (this.game.fp?.applied) this.game.fp.onHit(z, Math.max(0.3, dist - z.radius), dx / dist, dz / dist, hitColor, killed);
       else effects.burst(z.pos.x, 1.2, z.pos.z, 6, hitColor, { speed: 2, dirX: dx / dist, dirZ: dz / dist, size: 0.08 });
@@ -570,21 +580,21 @@ export class WeaponSystem {
     const m = this.muzzlePoint();
     const aim = Math.atan2(player.aimDir.x, player.aimDir.z);
     const half = THREE.MathUtils.degToRad(d.coneDeg / 2);
-    const [v0, v1] = F.speed;
+    const [v0, v1] = F.speed, rise = this.game.fp?.applied ? Math.tan(this.game.fp.pitch) : 0; // el chorro sigue la mirada
     for (let n = 0; n < F.sparks; n++) {
       const a = aim + (Math.random() * 2 - 1) * half * 0.9;
       // Las chispas mueren a la distancia del alcance (más cerca si hay un muro delante).
       const v = Math.min(v0 + Math.random() * (v1 - v0), (reach / F.life) * (0.8 + Math.random() * 0.3));
-      effects.spark(m.x, m.y, m.z, Math.sin(a) * v, (Math.random() - 0.3) * 0.8, Math.cos(a) * v,
+      effects.spark(m.x, m.y, m.z, Math.sin(a) * v, (Math.random() - 0.3) * 0.8 + rise * v, Math.cos(a) * v,
         F.colors[(Math.random() * F.colors.length) | 0], F.life, F.width, 0);
     }
     for (let n = 0; n < F.puffs; n++) {
       const a = aim + (Math.random() * 2 - 1) * half * 0.6, v = v0 * 0.55;
-      effects.puff(m.x, m.y, m.z, Math.sin(a) * v, 0.7, Math.cos(a) * v, F.puffSize[0], F.puffSize[1], F.puffLife, F.puffAlpha, F.puffColor, 1.5, 0, F.puffColor2);
+      effects.puff(m.x, m.y, m.z, Math.sin(a) * v, 0.7 + rise * v, Math.cos(a) * v, F.puffSize[0], F.puffSize[1], F.puffLife, F.puffAlpha, F.puffColor, 1.5, 0, F.puffColor2);
     }
     for (let n = 0; n < F.fires; n++) {
       const a = aim + (Math.random() * 2 - 1) * half * 0.75, v = Math.min(v0 + Math.random() * (v1 - v0), (reach / F.life) * 0.95) * 1.5;
-      effects.fire?.(m.x, m.y, m.z, { vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: Math.random() * 0.9, s0: 0.16, s1: 0.8 + Math.random() * 0.7, life: F.life * (0.8 + Math.random() * 0.4), k: 2.0 });
+      effects.fire?.(m.x, m.y, m.z, { vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: Math.random() * 0.9 + rise * v, s0: 0.16, s1: 0.8 + Math.random() * 0.7, life: F.life * (0.8 + Math.random() * 0.4), k: 2.0 });
     }
     effects.muzzleFlash(m, F.flashColor);
     effects.shake(d.shake);

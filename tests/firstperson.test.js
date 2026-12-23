@@ -3,8 +3,9 @@ import config from '../src/data/config.json';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import weapons from '../src/data/weapons.json';
+import zombies from '../src/data/zombies.json';
 import { ZombieSystem } from '../src/systems/ZombieSystem.js';
-import { FirstPerson, viewToWorld, pickTarget, wrapAngle } from '../src/render/FirstPerson.js';
+import { FirstPerson, viewToWorld, wrapAngle } from '../src/render/FirstPerson.js';
 import { cookieTexture } from '../src/render/Lighting.js';
 import { TouchControls } from '../src/input/TouchControls.js';
 import { HANDS, FOREARMS } from '../src/render/gfx/HandsData.js';
@@ -13,8 +14,6 @@ import { NB, parseCharacters } from '../src/render/gfx/Characters.js';
 import { WEAPON_SPECS, weaponGeometry } from '../src/render/WeaponModels.js';
 
 const near = (o, x, y) => { expect(o.x).toBeCloseTo(x); expect(o.y).toBeCloseTo(y); };
-const zombie = (x, z, o = {}) => ({ state: 0, pos: { x, z }, radius: 0.4, ...o });
-const all = () => true;
 
 describe('Primera persona: movimiento relativo a la mirada', () => {
   it('mirando al norte (−Z) coincide con la vista clásica', () => {
@@ -32,22 +31,64 @@ describe('Primera persona: movimiento relativo a la mirada', () => {
   });
 });
 
-describe('Primera persona: a quién se apunta', () => {
-  const angle = config.firstPerson.assistAngleDeg * Math.PI / 180;
-  it('elige al más centrado, no al más cercano', () => {
-    const a = zombie(1.2, -2), b = zombie(0, -8);
-    expect(pickTarget([a, b], 0, 0, Math.PI, 12, angle, all).z).toBe(b);
+describe('Primera persona: puntería libre y cabeza', () => {
+  const H = config.headshot, S = config.world.characterScale, EYE = config.firstPerson.eyeHeight;
+  const Z = ZombieSystem.prototype, headY = H.height.default * S;
+  const zb = (z, o = {}) => ({ state: 0, type: 'caminante', pos: { x: 0, z }, radius: 0.38, scale: 1, headX: 0, headY: 0, headZ: 0, data: {}, ...o });
+  /** Dispara desde los ojos hacia +Z apuntando a la altura `y` a la distancia `d`, desviado `side` radianes. */
+  const shoot = (list, y, d, { side = 0, max = 50, exclude } = {}) => {
+    const h = Z.raycast3.call({ active: list }, 0, EYE, 0, Math.sin(side), Math.cos(side), (y - EYE) / d, max, exclude);
+    return h && { ...h };
+  };
+  it('a la cabeza es crítico; al pecho y a las piernas, no', () => {
+    const q = zb(5);
+    expect(shoot([q], headY, 5)).toMatchObject({ zombie: q, head: true });
+    expect(shoot([q], 1.1, 5)).toMatchObject({ zombie: q, head: false });
+    expect(shoot([q], 0.3, 4.6)).toMatchObject({ zombie: q, head: false });
   });
-  it('en la misma línea, el de delante', () => {
-    const far = zombie(0, -8), close = zombie(0, -3);
-    expect(pickTarget([far, close], 0, 0, Math.PI, 12, angle, all).z).toBe(close);
-    expect(pickTarget([close, far], 0, 0, Math.PI, 12, angle, all).z).toBe(close);
+  it('por encima de la cabeza, al lado o al suelo de delante, falla', () => {
+    const q = zb(5);
+    expect(shoot([q], headY + 0.4, 5)).toBe(null);
+    expect(shoot([q], headY, 5, { side: 0.06 })).toBe(null); // junto a la oreja
+    expect(shoot([q], 1, 5, { side: 0.12 })).toBe(null);
+    expect(shoot([q], 0, 2)).toBe(null);
   });
-  it('ignora a los de la espalda, los lejanos, los caídos y los tapados por un muro', () => {
-    expect(pickTarget([zombie(0, 3)], 0, 0, Math.PI, 12, angle, all)).toBeNull();
-    expect(pickTarget([zombie(0, -13)], 0, 0, Math.PI, 12, angle, all)).toBeNull();
-    expect(pickTarget([zombie(0, -3, { state: 1 })], 0, 0, Math.PI, 12, angle, all)).toBeNull();
-    expect(pickTarget([zombie(0, -3)], 0, 0, Math.PI, 12, angle, () => false)).toBeNull();
+  it('acierta donde la animación pone la cabeza, no donde suele estar', () => {
+    const q = zb(5, { headX: 0.25, headY: 1.3, headZ: -0.3 });
+    expect(shoot([q], 1.3, 4.7, { side: Math.atan2(0.25, 4.7) }).head).toBe(true);
+    expect(shoot([q], headY, 5)).toBe(null);
+  });
+  it('el de delante tapa al de detrás, un muro corta y la perforación sigue', () => {
+    const a = zb(4), b = zb(7);
+    expect(shoot([b, a], 1.1, 4).zombie).toBe(a);
+    expect(shoot([b, a], 1.1, 4, { exclude: new Set([a]) }).zombie).toBe(b);
+    expect(shoot([b, a], 1.1, 4, { max: 3 })).toBe(null);
+  });
+  it('al perro y al reptador hay que apuntarles abajo', () => {
+    for (const type of ['perro', 'reptador']) {
+      const q = zb(4, { type });
+      expect(shoot([q], headY, 4)).toBe(null);
+      expect(shoot([q], H.height[type] * S, 4).head).toBe(true);
+    }
+  });
+  it('el casco y los perdigones rebajan el crítico, pero siempre compensa', () => {
+    const m = (type, pellets) => Z.headMul.call(null, { data: zombies[type] }, pellets);
+    expect(m('caminante')).toBe(H.mul); expect(m('comisario')).toBeLessThan(m('caminante'));
+    expect(m('caminante', 8)).toBe(H.pelletMul);
+    for (const [k, z] of Object.entries(zombies)) if (z.hp) expect(m(k)).toBeGreaterThan(1);
+    expect(weapons.pistola.damage * H.mul).toBeGreaterThanOrEqual(zombies.caminante.hp); // el primer día, un tiro en la cabeza basta
+  });
+  it('la vista sube y baja con topes, y nada la mueve hacia el zombi', () => {
+    const P = config.firstPerson, F = FirstPerson.prototype, me = { pitch: 0, yaw: 0 };
+    F.tilt.call(me, 0.3); expect(me.pitch).toBeCloseTo(0.3);
+    F.tilt.call(me, 9); expect(me.pitch).toBeCloseTo(P.maxUpDeg * Math.PI / 180);
+    F.tilt.call(me, -9); expect(me.pitch).toBeCloseTo(-P.maxDownDeg * Math.PI / 180);
+    const q = zb(5, { pos: { x: 0.35, z: 5 } }), aim = { y: 1, set(x, y, z) { this.x = x; this.z = z; } };
+    const f = Object.assign(Object.create(F), { yaw: 0.05, pitch: -0.1, viewY: EYE, eye: { x: 0, y: 0, z: 0 }, reach: () => 30 });
+    f.game = { player: { position: { x: 0, z: 0 } }, build: {}, weapons: { weapon: { data: { range: 30 } } }, zombies: { raycast3: Z.raycast3, active: [q] }, aimPoint: aim, groundPoint: { set() {} } };
+    f.aim();
+    expect(f.target).toBe(q); expect([f.yaw, f.pitch]).toEqual([0.05, -0.1]);
+    expect(Math.atan2(aim.x, aim.z)).toBeCloseTo(0.05); // el arma apunta a la mira, no al centro del zombi
   });
 });
 
@@ -103,12 +144,12 @@ describe('Primera persona: mirar y disparar en el móvil', () => {
   const gun = () => { const held = new Set(); return { held, lastDevice: 'touch', hold: (a) => held.add(a), release: (a) => held.delete(a) }; };
   /** Controles táctiles mínimos, con el giro acumulado en `turned`. */
   const touch = () => {
-    const input = gun(), t = { turned: 0, input, looks: new Map(), sticks: new Map(), buildTouch: -1, firing: false, knobR: { classList: { toggle() {} } } };
-    t.game = { fp: { live: true, autoFire: false, drag: (px) => { t.turned += px; } } };
+    const input = gun(), t = { turned: 0, input, looks: new Map(), sticks: new Map(), buildTouch: -1, firing: false, tilted: 0, knobR: { classList: { toggle() {} } } };
+    t.game = { fp: { live: true, drag: (px, py) => { t.turned += px; t.tilted += py; } } };
     for (const k of ['startLook', 'endLook', 'syncFire', 'onMove', 'onUp']) t[k] = C[k];
     return t;
   };
-  const ev = (x, ms = 0, id = 1) => ({ pointerId: id, clientX: x, timeStamp: ms, preventDefault() {} });
+  const ev = (x, ms = 0, id = 1, y = 200) => ({ pointerId: id, clientX: x, clientY: y, timeStamp: ms, preventDefault() {} });
 
   it('mirar no dispara; el botón de disparo, sí, y también deja mirar', () => {
     const t = touch();
@@ -118,6 +159,7 @@ describe('Primera persona: mirar y disparar en el móvil', () => {
     t.onMove(ev(770, 16, 2)); expect(t.turned).toBe(50);
     t.onUp(ev(770, 32, 2)); expect(t.input.held.has('fire')).toBe(false);
     expect(t.looks.size).toBe(1); // el otro dedo sigue mirando
+    t.onMove(ev(560, 48, 1, 170)); expect(t.tilted).toBe(-30); // y también arriba y abajo
   });
   it('un botón actúa con un toque, pero no si el gesto era para mirar', () => {
     const t = touch(); let n = 0;
@@ -127,23 +169,9 @@ describe('Primera persona: mirar y disparar en el móvil', () => {
     expect([n, t.turned]).toEqual([1, -20]);
   });
   it('un gesto rápido gira más que uno lento de la misma longitud, y la velocidad se ajusta', () => {
-    const turn = (px, ms, look) => { let a = 0; F.drag.call({ target: null, sensitivity: look, turn: (r) => { a += r; } }, px, ms); return Math.abs(a); };
+    const turn = (px, ms, look) => { let a = 0; F.drag.call({ target: null, sensitivity: look, turn: (r) => { a += r; }, tilt() {} }, px, 0, ms); return Math.abs(a); };
     expect(turn(40, 10, 1)).toBeGreaterThan(turn(40, 200, 1) * 1.5);
     expect(turn(40, 200, 2)).toBeCloseTo(turn(40, 200, 1) * 2);
-  });
-  it('el disparo automático espera a tener al zombi centrado y a tiro, y se puede quitar', () => {
-    const A = config.firstPerson.autoFire;
-    const run = (z, { auto = true, time = 1, range = 35, device = 'touch' } = {}) => {
-      const me = { yaw: Math.PI, live: true, auto, dt: time, onTarget: 0, _seen: () => true, game: { player: { alive: true, position: { x: 0, z: 0 } }, build: {}, zombies: { active: [z] }, input: { lastDevice: device }, aimPoint: { y: 1, set() {} }, groundPoint: { set() {} } } };
-      F.aim.call(me, range); return me.autoFire;
-    };
-    expect(run(zombie(0, -5))).toBe(true);
-    expect(run(zombie(0, -5), { time: A.delay / 2 })).toBe(false); // al barrer la vista no dispara
-    expect(run(zombie(0, -A.range - 1))).toBe(false);
-    expect(run(zombie(0, -5), { range: 2 })).toBe(false); // fuera del alcance del arma
-    expect(run(zombie(0, 5))).toBe(false);
-    expect(run(zombie(0, -5), { auto: false })).toBe(false);
-    expect(run(zombie(0, -5), { device: 'mouse' })).toBe(false);
   });
 });
 
@@ -189,7 +217,7 @@ describe('Primera persona: impacto de las balas', () => {
   const fire = (hits) => {
     const out = [], shakes = [], anim = [];
     const f = Object.assign(Object.create(FirstPerson.prototype), {
-      pitch: 0, marked: 0, mark: { classList: { toggle: (c, on) => anim.push(on) }, animate() {} },
+      pitch: 0, marked: 0, viewY: config.firstPerson.eyeHeight, eye: { x: 0, z: 0 }, mark: { classList: { toggle: (c, on) => { if (c === 'kill') anim.push(on); } }, animate() {} },
       game: { player: { position: { x: 0, z: 0 } }, effects: { fleshHit: (...a) => out.push(a), shake: (v) => shakes.push(v) } },
     });
     for (const [d, killed] of hits) f.onHit({ scale: 1 }, d, 0, 1, 0, killed);
@@ -200,6 +228,20 @@ describe('Primera persona: impacto de las balas', () => {
     const [x, y, z] = fire([[2.6, false]]).out[0];
     expect(x).toBe(0); expect(z).toBeCloseTo(2.6);
     expect(y).toBeGreaterThan(1.5); expect(y).toBeLessThan(1.8);
+  });
+  it('el aviso de crítico sale solo si alguna bala dio en la cabeza, y una vez por disparo', () => {
+    const run = (heads) => {
+      let crit = 0; const sounds = [];
+      const f = Object.assign(Object.create(FirstPerson.prototype), {
+        pitch: 0, viewY: 1.7, eye: { x: 0, z: 0 }, mark: { classList: { toggle() {} } }, crit: { animate() { crit++; } },
+        game: { effects: { fleshHit() {}, shake() {} }, bus: { emit: (e) => sounds.push(e) } },
+      });
+      for (const h of heads) f.onHit({ scale: 1 }, 3, 0, 1, 0, false, 1.5, h);
+      f.flushMark(); f.flushMark();
+      return [crit, sounds.length];
+    };
+    expect(run([false, false])).toEqual([0, 0]);
+    expect(run([true, false, true])).toEqual([1, 1]);
   });
   it('varios perdigones marcan un solo acierto; si uno abate, es el rojo y hay sacudida', () => {
     expect(fire([[3, false], [3, false], [3, false]]).anim).toEqual([false]);

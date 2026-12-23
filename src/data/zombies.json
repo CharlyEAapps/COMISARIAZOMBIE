@@ -67,6 +67,7 @@
     ]
   },
   "tanque": {
+    "headMul": 1.75,
     "name": "Tanque",
     "hp": 520,
     "speed": 1.15,
@@ -199,6 +200,7 @@
     ]
   },
   "antidisturbios": {
+    "headMul": 1.5,
     "name": "Antidisturbios",
     "hp": 2400,
     "speed": 1.35,
@@ -239,6 +241,7 @@
     ]
   },
   "agente_antidisturbios": {
+    "headMul": 1.5,
     "name": "Agente antidisturbios",
     "hp": 260,
     "speed": 1.55,
@@ -403,6 +406,7 @@
     "intro": "💉 Sanitarias: siguen de guardia, y sin lista de espera. Curan a los zombis que tienen cerca y procuran no acercarse: ve a por ellas."
   },
   "bombero": {
+    "headMul": 1.75,
     "name": "Bombero",
     "hp": 190,
     "speed": 1.45,
@@ -437,6 +441,7 @@
     "intro": "🚒 Bomberos: el fuego les hace gracia y las explosiones casi. Derriban puertas por costumbre. Al caer, revientan sus botellas de aire: que les pille acompañados."
   },
   "comisario": {
+    "headMul": 1.5,
     "name": "Comisario Ferrándiz",
     "hp": 3000,
     "speed": 1.5,

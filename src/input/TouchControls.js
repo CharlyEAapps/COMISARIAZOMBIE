@@ -23,7 +23,7 @@ const PHASE_SHORT = { [PHASE.DAY]: 'Día', [PHASE.DUSK]: 'Atardecer', [PHASE.NIG
 //    pausa arriba a la derecha, construir y empezar la noche arriba a la izquierda.
 //  - En primera persona, como en los shooters de móvil: toda la mitad derecha gira la vista SIN
 //    disparar (también si el gesto empieza sobre un botón: los botones actúan al soltar sin haber
-//    arrastrado) y se dispara solo con el zombi en la mira o con los botones de disparo.
+//    arrastrado) y solo se dispara con los dos botones de disparo.
 //  - HUD propio y compacto (franja superior); el HUD de escritorio se oculta en modo táctil.
 // Todo se traduce a las mismas acciones abstractas de Input que el teclado y el ratón.
 export class TouchControls {
@@ -32,7 +32,7 @@ export class TouchControls {
     const input = this.input = game.input;
     this.enabled = false;
     this.sticks = new Map(); // pointerId → { side, ox, oy, x, y, fixed }
-    this.looks = new Map();  // primera persona: pointerId → { x, t, sx, fire, tap, free } (girar, disparar, botones)
+    this.looks = new Map();  // primera persona: pointerId → { x, y, t, sx, sy, fire, tap, free } (girar, disparar, botones)
     this.firing = false;     // algún control de primera persona está disparando
     this.buildTouch = -1;    // pointerId que construye en modo construcción
     this._last = {};
@@ -200,9 +200,9 @@ export class TouchControls {
     if (l) {
       e.preventDefault();
       // Sobre un botón, un temblor del dedo no gira ni anula el toque.
-      if (!l.free) { if (Math.abs(e.clientX - l.sx) < T.tapSlop) return; l.free = true; l.tap = null; l.x = e.clientX; }
-      if (this.game.fp.live) this.game.fp.drag(e.clientX - l.x, e.timeStamp - l.t);
-      l.x = e.clientX; l.t = e.timeStamp;
+      if (!l.free) { if (Math.hypot(e.clientX - l.sx, e.clientY - l.sy) < T.tapSlop) return; l.free = true; l.tap = null; l.x = e.clientX; l.y = e.clientY; }
+      if (this.game.fp.live) this.game.fp.drag(e.clientX - l.x, e.clientY - l.y, e.timeStamp - l.t);
+      l.x = e.clientX; l.y = e.clientY; l.t = e.timeStamp;
       return;
     }
     const s = this.sticks.get(e.pointerId);
@@ -232,7 +232,7 @@ export class TouchControls {
 
   // ------------------------------------------------------------------ primera persona
   startLook(e, l) {
-    this.looks.set(e.pointerId, { x: e.clientX, sx: e.clientX, t: e.timeStamp, ...l });
+    this.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, ...l });
     this.syncFire();
   }
 
@@ -246,13 +246,13 @@ export class TouchControls {
     return true;
   }
 
-  /** Dispara si hay un dedo en un botón de disparo o si el disparo automático tiene a alguien en la mira. */
+  /** Dispara solo mientras haya un dedo en un botón de disparo. */
   syncFire() {
-    let on = !!this.game.fp?.autoFire, held = false;
-    for (const l of this.looks.values()) if (l.fire) held = on = true;
-    if (held !== this._held) { this._held = held; this.knobR.classList.toggle('on', held); }
+    let on = false;
+    for (const l of this.looks.values()) if (l.fire) on = true;
     if (on === this.firing) return;
     this.firing = on;
+    this.knobR.classList.toggle('on', on);
     if (on) this.input.hold('fire'); else this.input.release('fire');
   }
 
@@ -325,7 +325,6 @@ export class TouchControls {
   update() {
     if (!this.enabled) return;
     const g = this.game;
-    this.toggle('manual-fire', !g.fp.auto);
     const { player, weapons, run, dayNight, waves, interactions } = g;
     this.toggle('building', g.build.active);
     if (g.build.active) this.updateBuildActions();

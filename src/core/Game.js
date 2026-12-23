@@ -409,7 +409,7 @@ export class Game {
   }
 
   updateAimPoint() {
-    if (this.fp.active) { this.fp.aim(assistParams(this.weapons.weapon?.data, config.touch).range); return; }
+    if (this.fp.active) { this.fp.aim(); return; }
     const p = this.input.pointer;
     const analog = this.input.analog;
     // Construyendo en el móvil, el cursor lo lleva updateTouchBuildCursor (delante de Carlos o donde

@@ -496,19 +496,24 @@
       "strength": 0.9
     }
   },
+  "headshot": {
+    "_comment": "Disparo a la cabeza (primera persona). mul: daño (headMul en zombies.json lo cambia por tipo); pelletMul: tope con perdigones; radius y pad: tamaño de la cabeza en metros; center: [arriba, delante] desde el cuello; body: parte del radio que cuenta como cuerpo; neck: cuánto baja el cuerpo desde el centro de la cabeza; height: si aún no se ha dibujado.",
+    "mul": 2.5, "pelletMul": 1.6, "radius": 0.13, "pad": 0.03, "center": { "human": [0.16, 0.02], "dog": [0.03, 0.09] },
+    "body": 0.85, "neck": 0.7, "minTop": 0.3, "height": { "default": 1.66, "perro": 0.75, "reptador": 0.45 }
+  },
   "firstPerson": {
-    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acerca el arma a la vista por clase [derecha negativa, arriba, delante, cabeceo, guiñada, balanceo en radianes]; touchAccel: el giro táctil se multiplica hasta touchAccelMax entre esas velocidades del dedo; autoFire: disparo automático con alguien en la mira; sprintPose y reloadPose: lo que se añade al correr o recargar; swing: golpe cuerpo a cuerpo (alturas desde el suelo); elbow: codos respecto a los ojos; targetHeight: altura a la que se mira a cada zombi en la mira; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
+    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acerca el arma a la vista por clase [derecha negativa, arriba, delante, cabeceo, guiñada, balanceo en radianes]; touchAccel: el giro táctil se multiplica hasta touchAccelMax entre esas velocidades del dedo; sprintPose y reloadPose: lo que se añade al correr o recargar; swing: golpe cuerpo a cuerpo (alturas desde el suelo); elbow: codos respecto a los ojos; sway: parte del vaivén del arma al andar (step) y al girar (turn); spread: dispersión respecto a la de siempre; throwUp: cuánto más lejos se lanza la granada al mirar arriba; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
     "fov": 58, "near": 0.06, "eyeHeight": 1.78, "startYawDeg": 180, "followSharpness": 28,
-    "touchDegPerPx": 0.3, "touchAccelPxPerMs": [0.5, 2.2], "touchAccelMax": 1.9, "hintSeconds": 8, "autoFire": { "angleDeg": 0.8, "range": 14, "delay": 0.1 }, "mouseDegPerPx": 0.12, "padDegPerSecond": 190, "halfTurnSeconds": 0.22, "targetFriction": 0.6,
-    "assistAngleDeg": 4.5, "aimDistance": 8, "buildDistance": 1.6,
-    "pitchDeg": -3, "maxDownDeg": 32, "pitchSharpness": 7, "targetHeight": { "default": 1.5, "perro": 0.5, "reptador": 0.35 },
-    "bob": 0.028, "shake": 0.35, "fallSeconds": 0.7, "fallHeight": 0.35, "fallRollDeg": 65,
+    "touchDegPerPx": 0.3, "touchAccelPxPerMs": [0.5, 2.2], "touchAccelMax": 1.9, "hintSeconds": 8, "mouseDegPerPx": 0.12, "padDegPerSecond": 190, "halfTurnSeconds": 0.22, "targetFriction": 0.75, "verticalMul": 0.8,
+    "aimDistance": 8, "throwUp": 1.2, "spread": 0.5, "pelletSpread": 0.7, "pelletSpreadY": 0.7, "barrelTop": 1.1, "pointsHeight": 2.35, "buildDistance": 1.6,
+    "pitchDeg": -3, "maxDownDeg": 70, "maxUpDeg": 60,
+    "bob": 0.008, "sway": { "step": 0.22, "turn": 0.3 }, "shake": 0.35, "fallSeconds": 0.7, "fallHeight": 0.35, "fallRollDeg": 65,
     "hold": {
       "pistol": [-0.06, 0.095, 0.06, -0.03, 0.09, -0.08], "rifle": [0.05, 0.075, 0.25, -0.04, 0.13, -0.12],
       "hip": [0.09, 0.24, 0.28, -0.04, 0.13, -0.11], "melee": [0.12, 0.24, 0.26, 0.05, -0.15, 0],
       "francotirador": [0.05, -0.02, 0.34, -0.02, 0.13, -0.14]
     },
-    "sprintPose": [0.02, -0.035, -0.04, 0.12, 0.3, -0.1],
+    "sprintPose": [0.015, -0.018, -0.02, 0.06, 0.14, -0.05],
     "reloadPose": { "pistol": [0.05, 0.075, 0, -0.35, 0.35, 0.35], "rifle": [0, 0.06, 0, -0.2, 0.25, 0.4] },
     "swing": { "back": [-0.27, 1.5, 0.52, -1.35, -0.5, -0.3], "hit": [0.22, 1.22, 0.62, -0.15, 0.95, 0.9] },
     "elbow": { "R": [-0.26, -0.42, 0.06], "L": [0.26, -0.42, 0.06] },
@@ -518,7 +523,7 @@
     "markerRange": 7,
     "closeUp": { "_comment": "Modelo detallado para los zombis más cercanos: metros, cuántos según la calidad y margen para no ir y venir.", "distance": 8, "keep": 1.2, "count": { "baja": 2, "media": 4, "alta": 6 }, "moan": 0.3 },
     "muzzle": { "_comment": "Fogonazo visto desde los ojos: tamaño, brillo y luz respecto al normal, para que no tape el impacto.", "scale": 0.3, "bright": 0.55, "light": 0.45 },
-    "hit": { "_comment": "Lo que se nota al acertar. flinch multiplica la sacudida; twist gira el tronco; whiten cuánto se aclara el cuerpo; kick temblor al abatir; volume del golpe.", "flinch": 1.75, "whiten": 0.22, "twist": 0.75, "kick": 0.12, "volume": 1.5, "killVolume": 0.7, "marker": 0.16, "killMarker": 0.3,
+    "hit": { "_comment": "Lo que se nota al acertar. flinch multiplica la sacudida; twist gira el tronco; whiten cuánto se aclara el cuerpo; kick temblor al abatir; volume del golpe.", "flinch": 1.75, "whiten": 0.22, "twist": 0.75, "kick": 0.12, "headSnap": 0.6, "headVolume": 0.8, "headRate": 1.5, "critSeconds": 0.7, "volume": 1.5, "killVolume": 0.7, "marker": 0.16, "killMarker": 0.3,
       "bits": 12, "killBits": 24, "bitSize": 0.021, "bitSpeed": 2.6, "bitUp": 1.7, "flash": 0.34, "dust": 0.13, "dustGrow": 3.6, "dustHits": 2, "dustLife": 0.42, "dustAlpha": 0.42, "dustColor": "0x8f8a72" }
   },
   "touch": {

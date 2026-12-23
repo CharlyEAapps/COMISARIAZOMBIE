@@ -1,3 +1,4 @@
+import config from '../data/config.json';
 import scoreData from '../data/score.json';
 
 /** Multiplicador de combo (función pura): +comboMultStep cada comboStep bajas seguidas. */
@@ -38,7 +39,7 @@ export class Score {
       run.score += amount; // lo ganado (para los récords), sin gastos
       this.game.missions?.noteGain(amount); // para distinguir cobros de gastos (Hacienda)
     }
-    if (floating && x !== undefined) floating.spawn(label ?? `+${amount}`, x, 1.9, z, amount >= 0 ? 'pts' : 'neg');
+    if (floating && x !== undefined) floating.spawn(label ?? `+${amount}`, x, this.game?.fp?.applied ? config.firstPerson.pointsHeight : 1.9, z, amount >= 0 ? 'pts' : 'neg');
   }
 
   onKill({ type, points, x, z, selfDestruct }) {

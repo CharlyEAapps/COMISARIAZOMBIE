@@ -32,7 +32,7 @@ function makeZombie(id) {
     pos: { x: 0, z: 0 }, vx: 0, vz: 0, facing: 0, scale: 1,
     hp: 0, maxHp: 0, speed: 0, radius: 0.38,
     state: Z_STATE.CHASE, windup: 0, cooldown: 0, attackAnim: 0,
-    losTimer: 0, hasLos: false, walked: 0, walkedR: 0, cycle: 0, amp: 0, vis: 0, side: 1, struck: false, flash: 0, near: false, nearD: 0, hitTwist: 0,
+    losTimer: 0, hasLos: false, walked: 0, walkedR: 0, cycle: 0, amp: 0, vis: 0, side: 1, struck: false, flash: 0, near: false, nearD: 0, headX: 0, headY: 0, headZ: 0, hitHead: false, hitTwist: 0,
     deathTimer: 0, fall: 0, sink: 0,
     hitAt: -9, hitDirX: 0, hitDirZ: 0, hitPower: 1, fallYaw: 0, // reacciones visuales a impactos
     stunTimer: 0, slowMul: 1, vandal: false, attackTarget: 0, // 0 jugador, 1 estructura, 2 transformador
@@ -185,6 +185,7 @@ export class ZombieSystem {
     zb.losTimer = Math.random() * this.ai.losCheckInterval;
     zb.hasLos = false;
     zb.walked = zb.walkedR = 0; zb.cycle = Math.random(); zb.amp = zb.vis = 0; zb.side = Math.random() < 0.5 ? -1 : 1; zb.struck = false;
+    zb.headX = zb.headY = zb.headZ = 0; zb.hitHead = false;
     zb.flash = 0; zb.deathTimer = 0; zb.fall = 0; zb.sink = 0;
     zb.hitAt = -9; zb.hitDirX = zb.hitDirZ = 0; zb.hitPower = 1; zb.fallYaw = 0;
     zb.stunTimer = 0; zb.slowMul = 1; zb.attackTarget = 0; zb.targetCell = -1;
@@ -282,6 +283,45 @@ export class ZombieSystem {
       if (t >= 0 && t < bestT) { bestT = t; best = zb; }
     }
     return best ? { zombie: best, t: bestT } : null;
+  }
+
+  /**
+   * Disparo con altura (primera persona): sale de (ox, oy, oz), avanza por (dx, dz) y sube `slope`
+   * metros por metro. La cabeza es una bola donde la pone la animación; el cuerpo, un cilindro
+   * hasta los hombros. El resultado se reutiliza: hay que leerlo antes de la siguiente llamada.
+   */
+  raycast3(ox, oy, oz, dx, dz, slope, maxDist, exclude) {
+    const H = config.headshot, out = this._hit3 ??= { zombie: null, t: 0, head: false }, dd = 1 + slope * slope;
+    out.zombie = null; out.t = maxDist; out.head = false;
+    for (const zb of this.active) {
+      if (zb.state === Z_STATE.DYING || exclude?.has(zb)) continue;
+      const fx = zb.pos.x - ox, fz = zb.pos.z - oz, S = zb.scale * config.world.characterScale;
+      const along = fx * dx + fz * dz;
+      if (along < -1 || along - 1.5 > out.t) continue;
+      const hy = zb.headY || (H.height[zb.type] ?? H.height.default) * S, R = H.radius * S + H.pad;
+      const hx = fx + zb.headX, hz = fz + zb.headZ, vy = hy - oy;
+      const tc = (hx * dx + hz * dz + vy * slope) / dd, m2 = hx * hx + hz * hz + vy * vy - tc * tc * dd;
+      if (tc > 0 && m2 < R * R) {
+        const t = Math.max(0, tc - Math.sqrt((R * R - m2) / dd));
+        if (t < out.t) { out.t = t; out.zombie = zb; out.head = true; }
+        continue;
+      }
+      const r = zb.radius * H.body, disc = along * along - (fx * fx + fz * fz - r * r);
+      if (disc < 0) continue;
+      const q = Math.sqrt(disc), t1 = along + q, top = Math.max(hy - R * H.neck, H.minTop * S);
+      let t = Math.max(0, along - q);
+      if (t1 < 0) continue;
+      const y0 = oy + slope * t, y1 = oy + slope * t1;
+      if (y0 > top) { if (y1 > top) continue; t = (top - oy) / slope; } else if (y0 < 0 && y1 < 0) continue;
+      if (t < out.t) { out.t = t; out.zombie = zb; out.head = false; }
+    }
+    return out.zombie ? out : null;
+  }
+
+  /** Por cuánto multiplica un disparo a la cabeza: menos con casco y con perdigones. */
+  headMul(zb, pellets = 1) {
+    const H = config.headshot, m = zb.data.headMul ?? H.mul;
+    return pellets > 1 ? Math.min(m, H.pelletMul) : m;
   }
 
   update(dt) {
@@ -690,6 +730,14 @@ export class ZombieSystem {
     for (let k = 0; k < n; k++) list[k].near = true;
   }
 
+  /** Apunta dónde ha quedado la cabeza (respecto a los pies), para acertarle donde se la ve. */
+  placeHead(zb, rig, P) {
+    const F = P.F, o = B.head * 12, C = config.headshot.center[rig.kind] ?? config.headshot.center.human, k = rig.bs[B.head], y = C[0] * k, z = C[1] * k;
+    const x = F[o + 9] + F[o + 1] * y + F[o + 2] * z, w = F[o + 11] + F[o + 7] * y + F[o + 8] * z, s = Math.sin(P.yaw), c = Math.cos(P.yaw), S = P.scale;
+    zb.headX = (x * c + w * s) * S; zb.headZ = (w * c - x * s) * S;
+    zb.headY = (F[o + 10] + F[o + 4] * y + F[o + 5] * z) * S;
+  }
+
   render() {
     const { pose: P, crew, _s: s } = this;
     const now = this.game.time ?? 0;
@@ -720,6 +768,7 @@ export class ZombieSystem {
         const side = zb.hitDirX * cf - zb.hitDirZ * sf;
         if (fps) flinch(P, hk * FP.hit.flinch, zb.hitDirX * sf + zb.hitDirZ * cf, side + zb.hitTwist * FP.hit.twist, L.anim);
         else flinch(P, hk, zb.hitDirX * sf + zb.hitDirZ * cf, side, L.anim);
+        if (fps && zb.hitHead) P.add(B.head, -FP.hit.headSnap * hk, FP.hit.headSnap * hk * zb.hitTwist);
         if (zb.near) P.add(B.jaw, FP.closeUp.moan * Math.max(hk, Math.sin(now * 1.7 + zb.seed * 40) * 0.5, s.atk)); // se queja al recibir y gruñe a ratos
       }
       P.yaw = zb.facing; P.y = 0; P.x = zb.pos.x; P.z = zb.pos.z;
@@ -728,7 +777,9 @@ export class ZombieSystem {
       const fusing = d.explosion && !d.explosion.onDeathOnly && zb.windup > 0 && !dying;
       P.scale = S * (fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1);
       const flash = zb.flash > 0 ? zb.flash * 10 * (fps ? FP.hit.whiten : 1) : fusing && Math.sin(zb.attackAnim * 40) > 0 ? 0.8 : zb.rage > 0 ? 0.10 + 0.06 * Math.sin(now * 14) : 0;
-      frames(crew.rig(zb.model), P);
+      const rig = crew.rig(zb.model);
+      frames(rig, P);
+      if (fps && !dying) this.placeHead(zb, rig, P);
       crew.draw(zb.model, zb.id, P, zb.colors[0], zb.colors[1], zb.colors[2], Math.min(1, flash), zb._burn && !dying ? 1 : 0, zb.sink, zb.seed, zb.near);
     }
   }

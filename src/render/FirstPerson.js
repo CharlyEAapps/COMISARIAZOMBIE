@@ -4,8 +4,8 @@ import { raycastGrid } from '../systems/Physics.js';
 
 // Vista en primera persona (opcional, se elige en el menú). Comparte toda la lógica con la vista
 // clásica: aquí solo se decide hacia dónde se mira, dónde va la cámara y a qué se apunta.
-//  - Se gira solo a los lados; la altura del disparo la pone el juego (y baja la mirada hacia lo
-//    que está cerca y a ras de suelo).
+//  - Se mira libremente, también arriba y abajo, y la bala va justo por el centro de la mira: nadie
+//    la dobla hacia el zombi. En la cabeza hace más daño (ZombieSystem.raycast3, config → headshot).
 //  - El arma se mueve con las animaciones de Carlos (PlayerRig), pero las manos son otras, esculpidas
 //    sobre cada empuñadura (HandsRig). La sombra sigue siendo la del cuerpo entero.
 //  - El interior estrena techo, que en la vista clásica no existe.
@@ -20,46 +20,31 @@ export function viewToWorld(x, y, yaw, out) {
   return out;
 }
 
-/**
- * Zombi al que va el disparo: el más centrado dentro del ángulo de ayuda (contando su anchura) y a
- * la vista. `seen(z, d)` comprueba que no haya un muro en medio.
- */
-export function pickTarget(list, px, pz, yaw, range, angle, seen) {
-  let best = null, bestOff = angle;
-  for (const z of list) {
-    if (z.state !== 0) continue;
-    const dx = z.pos.x - px, dz = z.pos.z - pz, d = Math.hypot(dx, dz);
-    if (d > range || d < 1e-3) continue;
-    const off = Math.max(0, Math.abs(wrapAngle(Math.atan2(dx, dz) - yaw)) - Math.atan2(z.radius, d));
-    // A igual puntería (dos en el centro), el de delante tapa al de detrás.
-    if ((off < bestOff || (off === bestOff && best && d < best.d)) && seen(z, d)) { bestOff = off; best = { z, d, off }; }
-  }
-  return best;
-}
-
 export class FirstPerson {
   constructor(game) {
     this.game = game;
     this.enabled = game.meta.settings.view === 'fps';
     this.applied = false;
     this.yaw = P.startYawDeg * RAD;
-    this.pitch = 0;
+    this.pitch = P.pitchDeg * RAD;
+    this.viewY = P.eyeHeight; // altura de la cámara en el último fotograma: de ahí salen las balas
     this.eye = new THREE.Vector3();
     this.target = null;      // zombi en la mira
-    this.onTarget = 0;       // segundos con alguien en la mira
-    this.autoFire = false;
     this.turning = 0;        // media vuelta pendiente (radianes)
-    this.padTurn = 0;        // joystick derecho del mando
+    this.padTurn = this.padPitch = 0; // joystick derecho del mando
+    this.restPitch = P.pitchDeg * RAD; // mirada con la que está colocada el arma
     this.eyeY = P.eyeHeight / config.world.characterScale; // en el espacio del personaje
-    this.hold = P.hold; this.elbow = P.elbow; this.sprint = P.sprintPose; this.reload = P.reloadPose; this.swing = P.swing;
+    this.hold = P.hold; this.elbow = P.elbow; this.sprint = P.sprintPose; this.reload = P.reloadPose; this.swing = P.swing; this.sway = P.sway;
     this._t = new THREE.Vector3();
-    this._seen = (z, d) => raycastGrid(game.grid, this.px, this.pz, (z.pos.x - this.px) / d, (z.pos.z - this.pz) / d, d, game.weapons.shotBlocked) >= d - z.radius;
     this._tall = (i, j) => (game.grid.tiles[game.grid.chars[game.grid.index(i, j)]]?.height ?? 0) > P.eyeHeight;
     this.cross = document.createElement('div');
     this.cross.className = 'fp-cross';
     this.mark = document.createElement('div');
     this.mark.className = 'fp-hit';
-    game.uiRoot.prepend(this.cross, this.mark);
+    this.crit = document.createElement('div');
+    this.crit.className = 'fp-crit';
+    this.crit.textContent = '¡Crítico!';
+    game.uiRoot.prepend(this.cross, this.mark, this.crit);
     // Con el ratón capturado, Esc lo suelta sin avisar al juego: eso es pausar.
     this._lock = () => {
       const on = !!document.pointerLockElement;
@@ -69,7 +54,7 @@ export class FirstPerson {
     this._click = () => { if (this.live && !this.locked && !game.input.analog) this.capture(); };
     document.addEventListener('pointerlockchange', this._lock);
     game.canvas.addEventListener('mousedown', this._click);
-    this._off = game.bus.on('run:start', () => { this.yaw = P.startYawDeg * RAD; this.pitch = this.turning = 0; this.eye.copy(game.player.position); this.hint(); });
+    this._off = game.bus.on('run:start', () => { this.yaw = P.startYawDeg * RAD; this.pitch = P.pitchDeg * RAD; this.turning = 0; this.eye.copy(game.player.position); this.hint(); });
   }
 
   /** ¿Se ve la partida en primera persona? (en el menú principal se queda la vista clásica) */
@@ -87,7 +72,7 @@ export class FirstPerson {
     const { game } = this, s = game.meta.settings;
     if (!this.enabled || s.fpHint || game.input.lastDevice !== 'touch') return;
     game.meta.setSetting('fpHint', true);
-    game.hud?.toast(`👆 Desliza el pulgar derecho para mirar. ${this.auto ? 'Con un zombi en la mira, dispara solo' : 'Dispara con los botones amarillos'} (se cambia en Opciones)`, P.hintSeconds);
+    game.hud?.toast(`👆 Desliza el pulgar derecho para mirar y apuntar. Dispara con los botones amarillos; en la cabeza hace más daño`, P.hintSeconds);
   }
 
   capture() {
@@ -102,19 +87,21 @@ export class FirstPerson {
 
   // ------------------------------------------------------------------ mirar
   turn(rad) { this.yaw = wrapAngle(this.yaw + rad); }
+  tilt(rad) { this.pitch = Math.max(-P.maxDownDeg * RAD, Math.min(P.maxUpDeg * RAD, this.pitch + rad)); }
 
   /**
    * Arrastre del dedo (px en `ms`). Despacio es preciso y rápido gira más, para darse la vuelta con
    * un gesto. Con alguien en la mira va más lento: cuesta menos seguirlo.
    */
-  drag(px, ms) {
-    const [v0, v1] = P.touchAccelPxPerMs, k = Math.min(1, Math.max(0, (Math.abs(px) / Math.max(ms || 16, 4) - v0) / (v1 - v0)));
-    this.turn(-px * P.touchDegPerPx * RAD * this.sensitivity * (1 + (P.touchAccelMax - 1) * k) * (this.target ? P.targetFriction + (1 - P.targetFriction) * k : 1));
+  drag(px, py, ms) {
+    const [v0, v1] = P.touchAccelPxPerMs, k = Math.min(1, Math.max(0, (Math.hypot(px, py) / Math.max(ms || 16, 4) - v0) / (v1 - v0)));
+    const g = P.touchDegPerPx * RAD * this.sensitivity * (1 + (P.touchAccelMax - 1) * k) * (this.target ? P.targetFriction + (1 - P.targetFriction) * k : 1);
+    this.turn(-px * g);
+    this.tilt(-py * g * P.verticalMul);
   }
 
-  /** Ajustes del jugador: velocidad de giro y disparo automático (solo táctil). */
+  /** Ajuste del jugador: velocidad de giro. */
   get sensitivity() { return this.game.meta.settings.look ?? 1; }
-  get auto() { return this.game.meta.settings.fpFire !== 'manual'; }
 
   halfTurn() { if (!this.turning) this.turning = Math.PI; }
 
@@ -122,53 +109,70 @@ export class FirstPerson {
   sample(dt) {
     const { game } = this, { input } = game;
     this.sync();
-    this.dt = dt;
-    const look = input.look; input.look = 0;
+    const look = input.look, lookY = input.lookY; input.look = input.lookY = 0;
     if (!this.live) { if (this.active && (game.state !== 'playing' || game.shop.open || game.build.planning)) this.release(); return; }
-    if (look) this.turn(-look * P.mouseDegPerPx * RAD);
-    if (this.padTurn) this.turn(-this.padTurn * P.padDegPerSecond * RAD * dt * (this.target ? P.targetFriction : 1));
+    if (look || lookY) { this.turn(-look * P.mouseDegPerPx * RAD); this.tilt(-lookY * P.mouseDegPerPx * RAD); }
+    if (this.padTurn || this.padPitch) {
+      const g = P.padDegPerSecond * RAD * dt * (this.target ? P.targetFriction : 1);
+      this.turn(-this.padTurn * g); this.tilt(-this.padPitch * g * P.verticalMul);
+    }
     if (this.turning > 0) { const a = Math.min(this.turning, (Math.PI / P.halfTurnSeconds) * dt); this.turn(a); this.turning -= a; if (this.turning < 1e-4) this.turning = 0; }
     viewToWorld(input.move.x, input.move.y, this.yaw, input.move);
   }
 
-  /** Punto de apuntado: el zombi en la mira o, si no hay, lo que quede al frente. */
-  aim(range) {
-    const { game } = this, p = game.player.position;
-    this.px = p.x; this.pz = p.z;
-    const hit = game.build.active ? null : pickTarget(game.zombies.active, p.x, p.z, this.yaw, range, P.assistAngleDeg * RAD, this._seen);
-    this.target = hit?.z ?? null;
-    this.targetDist = hit?.d ?? 0;
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    // Disparo automático: el zombi centrado, a tiro y un instante en la mira (no al barrer la vista).
-    const on = !!hit && this.live && this.auto && game.input.lastDevice === 'touch' && game.player.alive && hit.off <= P.autoFire.angleDeg * RAD && hit.d <= Math.min(range, P.autoFire.range);
-    this.onTarget = on ? this.onTarget + (this.dt || 0) : 0;
-    this.autoFire = on && this.onTarget >= P.autoFire.delay;
-    game.touch?.syncFire();
-    if (hit) game.aimPoint.set(hit.z.pos.x, game.aimPoint.y, hit.z.pos.z);
-    else game.aimPoint.set(p.x + s * P.aimDistance, game.aimPoint.y, p.z + c * P.aimDistance);
+  /**
+   * Hasta dónde llega una línea que sale de los ojos con esa pendiente: muro, suelo o techo (en
+   * metros sobre el plano). `stop` dice con qué ha topado.
+   */
+  reach(dx, dz, slope, max) {
+    const { game } = this, { x, z } = this.eye, g = game.grid;
+    let d = raycastGrid(g, x, z, dx, dz, max, game.weapons.shotBlocked);
+    this.stop = d < max ? 'muro' : null;
+    if (slope < 0 && this.viewY / -slope < d) { d = this.viewY / -slope; this.stop = 'suelo'; }
+    if (slope > 0) {
+      const t = (P.ceilingHeight - this.viewY) / slope, i = g.cellX(x + dx * t), j = g.cellZ(z + dz * t);
+      if (t < d && g.inBounds(i, j) && game.audio.inside?.[g.index(i, j)]) { d = t; this.stop = 'techo'; }
+    }
+    return d;
+  }
+
+  /** Quién está justo en la mira, y el punto al que se apunta (para el arma, las granadas y la obra). */
+  aim() {
+    const { game } = this, range = game.weapons.weapon?.data.range ?? P.aimDistance, p = game.player.position, s = Math.sin(this.yaw), c = Math.cos(this.yaw), slope = Math.tan(this.pitch);
+    const hit = game.build.active ? null : game.zombies.raycast3(this.eye.x, this.viewY, this.eye.z, s, c, slope, this.reach(s, c, slope, range));
+    this.target = hit?.zombie ?? null;
+    this.targetDist = hit?.t ?? 0;
+    this.onHead = !!hit?.head;
+    // Mirar más arriba lanza más lejos; mirando al suelo, cae donde se mira.
+    const d = hit ? Math.max(hit.t, 0.5) : slope < 0 ? Math.min(P.aimDistance, Math.max(1, this.viewY / -slope)) : P.aimDistance * (1 + slope * P.throwUp);
+    game.aimPoint.set(p.x + s * d, game.aimPoint.y, p.z + c * d);
     // La obra de noche se hace en la casilla de delante.
     game.groundPoint.set(p.x + s * P.buildDistance, 0, p.z + c * P.buildDistance);
   }
 
   /** Altura a la que la mira toca algo que está a `d` metros. */
-  hitHeight(d, scale = 1) { return Math.min(1.7 * scale, Math.max(0.2, P.eyeHeight + Math.tan(this.pitch) * d)); }
+  hitHeight(d, scale = 1) { return Math.min(1.7 * scale, Math.max(0.2, this.viewY + Math.tan(this.pitch) * d)); }
 
   /**
    * Un golpe o una bala acaba de dar a un zombi a `d` metros: se ve en su piel (no en el centro del
    * cuerpo, que desde los ojos queda tapado) y lo confirman la mira y una sacudida al abatirlo.
    */
-  onHit(zb, d, dx, dz, color, killed) {
-    const { effects } = this.game, p = this.game.player.position;
-    effects.fleshHit(p.x + dx * d, this.hitHeight(d, zb.scale) + (Math.random() - 0.5) * 0.12, p.z + dz * d, dx, dz, color, killed, this.hits = (this.hits ?? 0) + 1);
+  onHit(zb, d, dx, dz, color, killed, y = this.hitHeight(d, zb.scale), head = false) {
+    const { effects } = this.game;
+    effects.fleshHit(this.eye.x + dx * d, y, this.eye.z + dz * d, dx, dz, color, killed, this.hits = (this.hits ?? 0) + 1);
     if (killed) effects.shake(P.hit.kick);
     this.marked = killed ? 2 : Math.max(this.marked ?? 0, 1);
+    if (head && !this.headed) { this.headed = true; this.game.bus?.emit('zombie:head', { zombie: zb }); }
   }
 
   /** La aspa de acierto, una por disparo aunque den varios perdigones. */
   flushMark() {
     const k = this.marked; if (!k) return;
-    this.marked = this.hits = 0;
+    const head = !!this.headed;
+    this.marked = this.hits = 0; this.headed = false;
     this.mark.classList.toggle('kill', k > 1);
+    this.mark.classList.toggle('head', head);
+    if (head) this.crit.animate?.([{ opacity: 1, transform: 'translate(-50%, 0) scale(1.25)' }, { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.25 }, { opacity: 0, transform: 'translate(-50%, 6px) scale(1)' }], { duration: P.hit.critSeconds * 1000, easing: 'ease-out' });
     this.mark.animate?.([{ opacity: 1, transform: `scale(${k > 1 ? 1.7 : 1.35})` }, { opacity: 1, transform: 'scale(1)', offset: 0.35 }, { opacity: 0, transform: 'scale(1)' }], { duration: (k > 1 ? P.hit.killMarker : P.hit.marker) * 1000, easing: 'ease-out' });
   }
 
@@ -188,7 +192,7 @@ export class FirstPerson {
       const rig = game.cameraRig;
       rig.lens = on ? P : null;
       rig.applyFov();
-      if (on) this.eye.copy(game.player.position); else { this.release(); this.target = null; this.autoFire = false; game.touch?.syncFire(); rig.snap(game.player.position); }
+      if (on) this.eye.copy(game.player.position); else { this.release(); this.target = null; rig.snap(game.player.position); }
     }
     const inside = on && !game.build.planning; // el plano se mira desde arriba: sin techo
     if (on && !this.nearAsked) { this.nearAsked = true; game.crew?.loadNear?.(); }
@@ -215,12 +219,7 @@ export class FirstPerson {
   update(dt) {
     const { game } = this, p = game.player, cam = game.cameraRig.camera;
     game.cameraRig.focus.copy(this.eye);
-    let want = P.pitchDeg * RAD, y = P.eyeHeight, roll = 0;
-    if (this.target) {
-      const h = P.targetHeight[this.target.type] ?? P.targetHeight.default;
-      want = Math.max(-P.maxDownDeg * RAD, Math.min(want, Math.atan2(h - P.eyeHeight, Math.max(0.6, this.targetDist))));
-    }
-    this.pitch += (want - this.pitch) * (1 - Math.exp(-P.pitchSharpness * dt));
+    let y = P.eyeHeight, roll = 0;
     if (p.alive) {
       const k = Math.min(1, p.velocity.length() / p.data.speed);
       y += Math.cos(p.walkPhase * 2) * P.bob * k * game.effects.shakeMul;
@@ -228,6 +227,7 @@ export class FirstPerson {
       const k = Math.min(1, p.deathTime / P.fallSeconds), e = k * k;
       y += (P.fallHeight - y) * e; roll = P.fallRollDeg * RAD * e;
     }
+    this.viewY = y;
     cam.position.set(this.eye.x, y, this.eye.z);
     const c = Math.cos(this.pitch);
     cam.lookAt(this._t.set(this.eye.x + Math.sin(this.yaw) * c, y + Math.sin(this.pitch), this.eye.z + Math.cos(this.yaw) * c));
@@ -236,6 +236,7 @@ export class FirstPerson {
     this.flushMark();
     const hot = !!this.target;
     if (hot !== this.hot) { this.hot = hot; this.cross.classList.toggle('on', hot); }
+    if (this.onHead !== this.goldCross) { this.goldCross = this.onHead; this.cross.classList.toggle('head', !!this.onHead); }
   }
 
   /** Techo de placas sobre las casillas de interior: una sola malla, visible solo desde dentro. */
@@ -265,7 +266,7 @@ export class FirstPerson {
     this._off?.();
     document.removeEventListener('pointerlockchange', this._lock);
     this.game.canvas.removeEventListener('mousedown', this._click);
-    this.cross.remove(); this.mark.remove();
+    this.cross.remove(); this.mark.remove(); this.crit.remove();
     if (this.ceiling) { this.ceiling.geometry.dispose(); this.ceiling.material.dispose(); this.ceiling.removeFromParent(); }
   }
 }

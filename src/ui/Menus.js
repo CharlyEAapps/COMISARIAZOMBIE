@@ -143,13 +143,11 @@ export class Menus {
     return `<div class="views" role="group" aria-label="Vista">${b('clasica', !fps, '🎥', 'Vista clásica')}${b('fps', fps, '👁️', 'Primera persona <small>prueba</small>')}</div>`;
   }
 
-  /** Ajustes propios de la primera persona (el disparo automático solo existe en táctil). */
+  /** Ajustes propios de la primera persona */
   fpsOptions() {
-    const { fp, input } = this.game;
+    const { fp } = this.game;
     if (!fp?.enabled) return '';
-    const b = (v, on, t, sub) => `<button class="${on ? 'on' : ''}" data-fire="${v}" aria-pressed="${on}">${t}<small>${sub}</small></button>`;
-    return `<label><span>👆 Velocidad de giro</span><input type="range" min="0.4" max="2" step="0.05" data-set="look" value="${fp.sensitivity}"></label>
-      ${input.lastDevice === 'touch' ? `<div class="views fire" role="group" aria-label="Disparo">${b('auto', fp.auto, 'Disparo automático', 'al apuntar a un zombi')}${b('manual', !fp.auto, 'Disparo manual', 'botón a cada lado')}</div>` : ''}`;
+    return `<label><span>👆 Velocidad de giro</span><input type="range" min="0.4" max="2" step="0.05" data-set="look" value="${fp.sensitivity}"></label>`;
   }
 
   screen_main() {
@@ -329,7 +327,6 @@ export class Menus {
       return;
     }
     if (el.dataset.view) { g.fp.setEnabled(el.dataset.view === 'fps'); g.audio?.play('ui_click'); this.render(); return; }
-    if (el.dataset.fire) { g.meta.setSetting('fpFire', el.dataset.fire); g.audio?.play('ui_click'); this.render(); return; }
     if (el.dataset.go) { this.show(el.dataset.go); return; }
     if (el.dataset.buy) {
       // En el móvil, doble toque: el primero pide confirmación (las medallas no se recuperan).

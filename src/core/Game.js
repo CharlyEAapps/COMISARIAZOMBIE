@@ -47,6 +47,7 @@ import { AudioSystem } from '../audio/AudioSystem.js';
 import { Meta } from '../systems/Meta.js';
 import { RunSaveStore, captureRun, restoreRun } from '../save/RunSave.js';
 import { Menus } from '../ui/Menus.js';
+import { PlanView } from '../ui/PlanView.js';
 import { TouchControls } from '../input/TouchControls.js';
 import { ThreatIndicators } from '../ui/ThreatIndicators.js';
 import { GamepadInput } from '../input/GamepadInput.js';
@@ -56,6 +57,8 @@ import { Player } from '../entities/Player.js';
 import { assistBarrel } from '../systems/Barrels.js';
 
 const zombieData = SCENARIO_DATA.zombies;
+
+const PLAN_CUT = [new THREE.Vector3(0, 1000, 0), new THREE.Vector3(0, 999, 0)]; // en el plano no se recorta ningún muro
 
 export const STATE = { MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', GAMEOVER: 'gameover' };
 
@@ -125,6 +128,7 @@ export class Game {
     this.runSave = new RunSaveStore(SCENARIO.runKey);
     this.menus = new Menus(this);
     this.touch = new TouchControls(this);
+    this.planView = new PlanView(this); // plano de obra, con el reloj parado
     this.threats = new ThreatIndicators(this);
     this.gamepad = new GamepadInput(this);
 
@@ -267,6 +271,7 @@ export class Game {
     this.meta.dispose();
     this.menus.dispose();
     this.touch.dispose();
+    this.planView.dispose();
     this.threats.dispose();
     this.lighting.dispose();
     this.atmosphere.dispose();
@@ -505,6 +510,7 @@ export class Game {
       // Con una tienda abierta, Esc la cierra; en un menú, vuelve atrás.
       if (this.state === STATE.PLAYING) {
         if (this.shop.open) this.shop.close();
+        else if (this.build.planning) this.build.setActive(false);
         else this.pause();
       } else this.menus.back();
     }
@@ -524,7 +530,9 @@ export class Game {
       input.endStep();
     }
 
-    const visualDt = this.state === STATE.PAUSED ? 0 : dt;
+    // Con el plano abierto el mundo está quieto; la escena solo se repinta si cambia algo.
+    const repaint = this.planView.update();
+    const visualDt = this.state === STATE.PAUSED || this.planView.visible ? 0 : dt;
     this.crew.begin();
     this.player.render();
     this.zombies.render();
@@ -547,9 +555,12 @@ export class Game {
     this.cameraRig.camera.position.add(this.effects.shakeOffset);
     this._cutTarget.set(pp.x, 1.0, pp.z);
     updateCutaway(this.cameraRig.camera.position, this._cutTarget);
-    this.renderer.followFocus(this.cameraRig.focus);
-    this.audio.update(visualDt);
-    this.renderer.render(this.cameraRig.camera);
+    this.audio.update(this.planView.visible ? dt : visualDt);
+    if (this.planView.visible) { if (repaint) this.renderPlan(); } else {
+      this.renderer.setShadowSpan();
+      this.renderer.followFocus(this.cameraRig.focus);
+      this.renderer.render(this.cameraRig.camera);
+    }
 
     this.hud.update(dt);
     this.missionHud.update(dt);
@@ -563,6 +574,19 @@ export class Game {
       `Draw calls ${this.renderer.post.stats?.calls ?? 0} · escala ${this.renderer.scale}`,
       `Jugador ${pp.x.toFixed(1)}, ${pp.z.toFixed(1)}`,
     ] : null);
+  }
+
+  /** Imagen del plano: la escena vista justo desde arriba, sin niebla, lluvia ni recorte de muros. */
+  renderPlan() {
+    const { renderer, planView, scene, atmosphere } = this, cam = planView.camera, P = this.build.cfg.plan;
+    updateCutaway(PLAN_CUT[0], PLAN_CUT[1]);
+    scene.fog.near = 1e4; scene.fog.far = 2e4;
+    renderer.setShadowSpan(Math.min(P.shadowMax, Math.max(cam.right, cam.top) + P.shadowMargin));
+    renderer.followFocus(planView.focus);
+    const air = atmosphere.group.visible;
+    atmosphere.group.visible = false;
+    renderer.render(cam);
+    atmosphere.group.visible = air;
   }
 
   /** Tienda abierta: E la cierra y 1-9 compran (antes de que lleguen a las armas). */
@@ -579,6 +603,8 @@ export class Game {
   }
 
   update(dt) {
+    // Plano de obra abierto: el tiempo no corre (el día sigue donde estaba al cerrarlo).
+    if (this.build.planning) { this.planView.step(dt); return; }
     this.time += dt;
     if (this.player.alive) this.run.time += dt;
     if (this.input.consume('ready') && this.player.alive) this.dayNight.skipDay();

@@ -28,6 +28,8 @@ export class InteractionSystem {
     // Recibir daño cancela la acción: hay que soltar E y volver a pulsarla.
     game.bus.on('player:hurt', () => { this.holdT = 0; this.waitRelease = true; });
     this._markers = [];
+    // Reparar con la mano la pieza dañada más cercana: un punto que se mueve de pieza en pieza.
+    this.repairItem = { id: 'reparar', type: 'reparar_pieza', x: 0, z: 0, s: null, dynamic: true, def: { ...DEFAULTS, ...data.reparar_pieza }, readyAt: 0, usedCycle: 0 };
   }
 
   /** @param {{id:string,type:string,x:number,z:number,label?:string}[]} anchors */
@@ -76,6 +78,12 @@ export class InteractionSystem {
     if (d.cost && game.run.points < d.cost) return { ok: false, reason: `Necesitas ${d.cost} puntos` };
     if (d.requiresPower && !game.power.generator) return { ok: false, reason: 'Sin corriente: repara el transformador' };
     const e = d.effect;
+    if (e.repairPiece) {
+      const cost = it.s ? game.build.repairCostOf(it.s) : 0;
+      if (!cost) return { ok: false, reason: 'Como nueva' };
+      if (game.time < it.s.repairReady) return { ok: false, reason: 'Reparando…' };
+      return game.run.points >= cost ? { ok: true } : { ok: false, reason: `Necesitas ${cost} puntos` };
+    }
     const p = game.player;
     // Interacciones de misiones (missions.json): cada misión dice cuándo se pueden usar.
     if (e.mission) {
@@ -106,6 +114,7 @@ export class InteractionSystem {
       const cost = this.game.build.transformerRepairCost();
       return cost ? `Reparar el transformador (${Math.round((t.hp / t.maxHp) * 100)} %, ${cost} pts)` : 'Transformador';
     }
+    if (d.effect.repairPiece) return it.s ? `Reparar ${it.s.def.name.toLowerCase()} (${this.game.build.repairCostOf(it.s)} pts)` : d.label;
     if (d.effect.reloadTurret) {
       const s = this.game.build.structures.get(it.cell);
       const cost = this.game.build.turretReloadCost(it.cell);
@@ -124,6 +133,12 @@ export class InteractionSystem {
     for (const it of this.items) {
       const d2 = (it.x - p.position.x) ** 2 + (it.z - p.position.z) ** 2;
       if (d2 < it.def.radius * it.def.radius && d2 < bestD) { bestD = d2; best = it; }
+    }
+    // Si lo que hay al lado no sirve ahora (p. ej. una torreta llena), la mano repara lo dañado.
+    if (!best || !this.availability(best).ok) {
+      const r = this.repairItem;
+      r.s = game.build?.nearestDamaged?.(p.position.x, p.position.z, r.def.radius) ?? null;
+      if (r.s) { r.x = r.s.cx; r.z = r.s.cz; best = r; }
     }
     if (best !== this.current) { this.current = best; this.holdT = 0; }
 
@@ -205,6 +220,7 @@ export class InteractionSystem {
     }
     if (e.toggleDoor) msg = game.build.toggleDoor(it.cell);
     if (e.openShop) game.shop.openShop(e.openShop, it.x, it.z);
+    if (e.repairPiece && it.s) game.build.repair(it.s);
     if (e.repairTransformer) msg = game.build.repairTransformer();
     if (e.reloadTurret) msg = game.build.reloadTurret(it.cell);
     if (e.alarm) {

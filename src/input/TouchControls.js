@@ -63,7 +63,7 @@ export class TouchControls {
         <button class="tbtn tb-reload" data-a="reload" aria-label="Recargar">⟳</button>
         <button class="tbtn tb-grenade" data-a="grenade" aria-label="Granada">💣<i data-m="grenades">1</i></button>
         <button class="tbtn tb-medkit" data-a="medkit" aria-label="Botiquín">🩹<i data-m="medkits">1</i></button>
-        <button class="tbtn tb-use" data-a="interact" data-hold="1" aria-label="Usar">✋</button>
+        <button class="tbtn tb-use" data-a="interact" data-hold="1" aria-label="Usar"><span data-m="useIcon">✋</span></button>
       </div>
       <div class="build-actions">
         <button class="bact bact-main" data-a="buildConfirm" data-hold="1"><b data-m="baMain">✔ Construir</b><small data-m="baMainSub"></small></button>
@@ -276,6 +276,7 @@ export class TouchControls {
     // El botón de usar se ilumina cuando hay algo al alcance.
     const it = interactions.current;
     this.toggle('can-use', !!it && interactions.availability(it).ok);
+    this.set('useIcon', it?.def.effect.repairPiece ? '🔨' : '✋');
 
     this.set('time', dayNight.formatClock());
     this.set('phase', `${PHASE_SHORT[dayNight.phase]} ${dayNight.night}`);
@@ -346,6 +347,7 @@ export class TouchControls {
 
   /** Suelta todo (al pausar o abrir un menú). */
   reset() {
+    for (const b of this.root.querySelectorAll('.down')) b.classList.remove('down');
     this.sticks.clear();
     this.buildTouch = -1;
     for (const side of ['left', 'right']) this.updateStick(side, true);

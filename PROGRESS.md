@@ -12,6 +12,15 @@
 | 7. Meta-progresión y menús | ✅ Hecha (pendiente del visto bueno de Carlos) |
 | 8. Controles y pulido | ⏳ Pendiente |
 
+## Construcción sobre plano (diciembre de 2026, sin publicar, a falta del visto bueno de Carlos)
+
+- Sustituye a la obra casilla a casilla en los dos mapas. Pedido por Carlos: sencillo, con tiempo para prepararse, sin limitar qué ni dónde, y que el día se siga acabando.
+- **De día, atardecer y amanecer:** vista cenital del mapa real con el reloj parado (`Game.update` se corta si `build.planning`). Lógica en `systems/BuildPlan.js` (casillas bloqueadas, trazos, deshacer, reponer) y pantalla y gestos en `ui/PlanView.js`. La imagen es la propia escena con cámara ortográfica y solo se repinta si cambia algo.
+- **De noche:** como antes, cerca de Carlos y con recargo, con una sola fila de piezas y reparación con la mano (`reparar_pieza`). En las puertas reforzadas la mano sigue abriendo y cerrando: se reparan con el martillo.
+- Devolución íntegra el mismo día (`markFresh`/`isFresh`; el amanecer ya es otro día). Lo destruido se guarda con la partida (`build.lost`). Precios sin tocar. Ajustes en `build.json → plan`.
+- Probado con toques simulados, ratón, teclado y mando (cursor y botón A). Falta un iPhone real.
+- Captura: `docs/construccion/plano-de-obra.jpg`.
+
 ## Segundo escenario: el colegio (diciembre de 2026, sin publicar)
 
 - **Fase 1, aprobada:** mapa jugable «Colegio El Último Recreo» (96×104), 9 apariciones, selección de escenario en el menú con partida guardada propia para cada uno. Medallas y mejoras permanentes, compartidas; los récords indican el escenario.
@@ -23,7 +32,7 @@
 - Los tipos nuevos heredan el equilibrado del común (`like` en `zombis.json`). Única regla nueva: el conserje hace el doble de daño a puertas, portones y persianas (`structureTypeMul`).
 - Horda de 130 en PC: 15,4 ms por fotograma (15,9 en la fase 2). Sin medir en iPhone.
 - Datos en `src/data/colegio/`: `station.json` (salas), `ajustes.json` (despacho), `misiones.json`, `zombis.json` (tipos, oleadas y voces), `historia.json`, `textos.json` (humor, tiendas, interfaz y `palabras`, que adaptan los textos comunes que dicen «comisaría»), `props.json` y `map.json` (generado con `node tools/genmap-colegio.cjs`; no editar a mano).
-- Pendiente: fase 4 (dificultad y rendimiento en móvil) y publicar cuando Carlos lo diga.
+- Publicación: Carlos la aprobó para después de ver la nueva construcción.
 
 ## Fase 0: qué hay
 - Proyecto Vite 8 + Three.js 0.186 + Vitest 5 + lil-gui, con versiones exactas en `package.json`.

@@ -101,8 +101,9 @@ describe('BuildSystem', () => {
     expect(s.maxHp).toBe(buildData.pieces.barricada.levels[1].hp);
   });
 
-  it('vender devuelve el 50 % de lo invertido (proporcional a la vida)', () => {
+  it('vender lo de otro día devuelve el 50 % de lo invertido (proporcional a la vida)', () => {
     build.place('barricada', k);
+    game.dayNight.night++;
     const before = game.run.points;
     build.sell(build.structures.get(k));
     expect(game.run.points - before).toBe(Math.floor(buildData.pieces.barricada.levels[0].cost * buildData.sellRefund));

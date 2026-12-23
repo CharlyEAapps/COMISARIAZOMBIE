@@ -25,7 +25,7 @@ De día preparas la comisaría; al anochecer suena la sirena y llega la horda. A
 | E (mantener) | Interactuar con lo que tengas delante |
 | Q | Usar botiquín |
 | N | Empezar la noche ya (de día) |
-| B | Modo construcción (Tab cambia entre Defensas y Trampas · 1-7 eligen pieza · clic construye/repara/mejora · arrastrar = fila · clic dcho ×2 vende · clic dcho en vacío sale) |
+| B | Construir. **De día**, plano visto desde arriba con el reloj parado: clic o arrastrar construye, clic en una pieza repara o mejora, botón derecho mueve, rueda amplía, Z deshace, 1-0 y Tab eligen pieza. **De noche**, a tu alrededor y sin pausa: clic construye/repara/mejora · clic dcho ×2 vende |
 | Rueda | Zoom |
 | Esc | Pausa / volver (en la pausa: continuar, opciones, controles o abandonar el turno) |
 | Enter | Reintentar tras morir |
@@ -50,6 +50,11 @@ Mejoras de la comisaría para el turno en curso, todas visibles en el mapa:
 - **Apoyo:** torreta del tejado (I-II), alarma mejorada y botiquines de pared extra.
 
 ## Construcción y trampas (tecla B)
+- **De día** se abre el plano y el reloj se para; al cerrarlo, el día sigue por donde iba. En móvil, un dedo dibuja y dos mueven y amplían. Las casillas tachadas en rojo están ocupadas.
+- Un toque en una puerta (en amarillo) con barricadas o sacos cierra el hueco entero.
+- Lo que quites el mismo día se devuelve entero; lo de días anteriores, a mitad de precio. «Reponer» repara lo dañado y levanta lo destruido donde estaba.
+- **De noche** no hay pausa, solo se construye cerca de ti y cuesta un 50 % más. Al lado de una pieza dañada, E (✋) la repara de un toque.
+
 | Pieza | Niveles | Notas |
 |---|---|---|
 | 🧱 Barricada | Madera → Metal → Hormigón | Bloquea el paso y las balas |

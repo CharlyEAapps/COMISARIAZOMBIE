@@ -285,7 +285,6 @@ html, body {
 .wslot b { font: 700 10px ui-monospace, Consolas, monospace; color: var(--hud-dim); }
 .wslot.on { opacity: 1; background: rgba(232, 178, 58, 0.25); box-shadow: inset 0 0 0 1px var(--accent); }
 .panel-weapon .stat-row { gap: 10px; }
-.build-card.locked { opacity: 0.55; }
 
 /* Tienda */
 .shop {
@@ -366,14 +365,9 @@ html, body {
 .boss-name { font: 800 14px/1.2 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: #ff8a7a; margin-bottom: 6px; }
 .boss-bar .bar { height: 10px; }
 .fill.boss { background: linear-gradient(90deg, #8a1c1c, #e0443a); transition: width 0.15s linear; }
-.build-tabs { display: flex; gap: 6px; align-items: center; justify-content: center; }
-.build-tab { padding: 4px 12px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hud-dim); cursor: pointer; }
-.build-tab.selected { color: var(--hud-fg); border-color: var(--accent); background: rgba(58, 48, 24, 0.92); }
-.build-tab-hint { font-size: 11px; color: var(--hud-dim); margin-left: 4px; }
 .build-card.hidden { display: none; }
 /* Con la barra del jefe arriba, los avisos bajan un poco. */
 .hud.boss-on .toasts { top: 84px; }
-.build-tab-hint { color: var(--hud-fg); opacity: 0.8; }
 .boss-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1100px) {
   .boss-bar { left: 340px; right: 14px; width: auto; transform: none; }
@@ -642,14 +636,13 @@ table.controls td:first-child { text-align: right; white-space: nowrap; }
 /* Barra de construcción en el móvil: una fila que se desliza */
 .touch .build-bar { left: calc(env(safe-area-inset-left, 0px) + 168px); right: calc(env(safe-area-inset-right, 0px) + 146px); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); transform: none; width: auto; max-width: none; gap: 4px; }
 .touch .build-cards { gap: 4px; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
-.touch .build-card { flex: none; width: 46px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.touch .build-card { flex: 0 1 46px; min-width: 38px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .touch .build-card .name { display: none; }
 .touch .build-card.hidden { display: none; }
 .touch .build-card .cost { font-size: 11px; justify-self: auto; }
 .touch .build-card .icon { font-size: 19px; }
-.touch .build-card .key, .touch .build-tab-hint { display: none; }
+.touch .build-card .key { display: none; }
 .touch .build-info { font-size: 11px; padding: 5px 10px; }
-.touch .build-tab { padding: 3px 9px; font-size: 11px; }
 
 /* Tienda: artículo marcado para comprar (doble toque en el móvil) */
 .shop-row.armed { border-color: var(--accent); background: rgba(232, 178, 58, 0.18); }
@@ -822,3 +815,36 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
 #boot b { color: #e8b13a; font-size: clamp(28px, 7vw, 64px); font-weight: 900; letter-spacing: .08em; }
 #boot span { font-style: italic; opacity: .8; animation: boot-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes boot-pulse { to { opacity: .35; } }
+
+/* Plano de obra: el mapa desde arriba a pantalla completa, con el reloj parado */
+.planning .hud, .planning .touch-layer, .planning .threats, .planning .mission-hud, .planning .world-labels { visibility: hidden !important; }
+.planning .touch-layer * { pointer-events: none !important; }
+.plan-view { --t: env(safe-area-inset-top, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px);
+  position: absolute; inset: 0; z-index: 8; display: none; color: var(--hud-fg); font-family: var(--font); user-select: none; -webkit-user-select: none; }
+.plan-view.show { display: block; }
+.plan-map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; pointer-events: auto; }
+.plan-top { position: absolute; top: calc(var(--t) + 6px); left: calc(var(--l) + 8px); right: calc(var(--r) + 8px); display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.plan-clock { padding: 6px 12px; display: flex; flex-direction: column; gap: 1px; }
+.plan-clock b { font-size: 14px; white-space: nowrap; }
+.plan-clock small { font-size: 11px; color: var(--hud-dim); white-space: nowrap; }
+.plan-pts { padding: 9px 14px; font: 700 16px ui-monospace, Consolas, monospace; color: var(--accent); }
+.plan-tools { margin-left: auto; display: flex; gap: 6px; }
+.pbtn, .pcard { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; color: var(--hud-fg); cursor: pointer;
+  background: rgba(16, 18, 24, 0.84); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pbtn { min-width: 62px; height: 46px; padding: 2px 8px; font-size: 17px; line-height: 1.1; }
+.pbtn small { font-size: 11px; white-space: nowrap; }
+.pbtn.off { color: rgba(255, 255, 255, 0.42); }
+.pbtn.call { border-color: #ffb03a; }
+.pbtn.ok { background: rgba(48, 124, 66, 0.95); border-color: rgba(160, 240, 170, 0.6); }
+.pbtn:active, .pcard:active { filter: brightness(1.35); }
+.plan-zoom { position: absolute; right: calc(var(--r) + 8px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.plan-zoom .pbtn { min-width: 44px; width: 44px; height: 44px; padding: 0; }
+.plan-bottom { position: absolute; left: calc(var(--l) + 8px); right: calc(var(--r) + 8px); bottom: calc(var(--b) + 6px); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
+.plan-msg { padding: 4px 12px; font-size: 13px; text-align: center; max-width: 100%; }
+.plan-msg:empty { display: none; }
+.plan-cards { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+.pcard { flex: 0 1 52px; min-width: 42px; height: 50px; padding: 2px; gap: 2px; touch-action: pan-x; }
+.pcard .icon { font-size: 21px; line-height: 1; }
+.pcard small { font: 700 11px ui-monospace, Consolas, monospace; color: var(--accent); }
+.pcard.poor small { color: var(--danger); }
+.pcard.selected { border: 2px solid var(--accent); background: rgba(70, 56, 22, 0.96); }

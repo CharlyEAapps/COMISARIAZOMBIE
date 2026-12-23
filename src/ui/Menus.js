@@ -19,8 +19,8 @@ function upgradeDesc(u) {
 const CONTROLS = [
   ['WASD / flechas', 'Moverse'], ['Mayús', 'Esprintar'], ['Ratón', 'Apuntar · clic: disparar'],
   ['R', 'Recargar'], ['1-0', 'Cambiar de arma'], ['G', 'Lanzar granada'], ['Q', 'Usar botiquín'],
-  ['E (mantener)', 'Interactuar · abrir tiendas y puertas'], ['B', 'Modo construcción'],
-  ['Tab', 'Cambiar de página de piezas'], ['Clic dcho ×2', 'Vender una pieza'], ['N', 'Empezar la noche ya'],
+  ['E (mantener)', 'Interactuar · abrir tiendas y puertas'], ['B', 'Construir: de día se abre el plano y se para el reloj'],
+  ['Tab', 'Construyendo: siguiente pieza'], ['Z', 'En el plano: deshacer'], ['Clic dcho ×2', 'De noche: vender una pieza'], ['N', 'Empezar la noche ya'],
   ['Rueda', 'Zoom'], ['Esc', 'Pausa / volver'], ['Enter', 'Jugar / reintentar'], ['F1', 'Panel de depuración'],
 ];
 

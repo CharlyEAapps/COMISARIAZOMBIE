@@ -8,6 +8,7 @@
   "pieces": {
     "barricada": {
       "name": "Barricada",
+      "hint": "Muro: cierra el paso y para las balas.",
       "icon": "🧱",
       "kind": "estructura",
       "blocks": true,
@@ -33,6 +34,7 @@
     },
     "sacos": {
       "name": "Sacos de arena",
+      "hint": "Cortan el paso, pero disparas por encima.",
       "icon": "🪨",
       "kind": "estructura",
       "blocks": true,
@@ -53,6 +55,7 @@
     },
     "puerta": {
       "name": "Puerta reforzada",
+      "hint": "Se abre y se cierra.",
       "icon": "🚪",
       "kind": "estructura",
       "onlyOn": "D",
@@ -75,6 +78,7 @@
     },
     "pinchos": {
       "name": "Pinchos",
+      "hint": "Hieren y frenan a quien pisa.",
       "icon": "📌",
       "kind": "trampa",
       "blocks": false,
@@ -99,6 +103,7 @@
     },
     "cepo": {
       "name": "Cepo",
+      "hint": "Atrapa a uno.",
       "icon": "🪤",
       "kind": "trampa",
       "blocks": false,
@@ -123,6 +128,7 @@
     },
     "mina": {
       "name": "Mina",
+      "hint": "Explota al pisarla. ¡También te daña!",
       "icon": "💣",
       "kind": "trampa",
       "blocks": false,
@@ -144,6 +150,7 @@
     },
     "alambre": {
       "name": "Alambre de espino",
+      "hint": "Frena mucho y araña.",
       "icon": "➰",
       "kind": "trampa",
       "blocks": false,
@@ -169,6 +176,7 @@
     },
     "barril": {
       "name": "Barril explosivo",
+      "hint": "Dispárale para que reviente. ¡También te daña!",
       "icon": "🛢️",
       "kind": "trampa",
       "blocks": true,
@@ -192,6 +200,7 @@
     },
     "valla": {
       "name": "Valla electrificada",
+      "hint": "Da calambre si hay generador.",
       "icon": "⚡",
       "kind": "estructura",
       "blocks": true,
@@ -217,6 +226,7 @@
     },
     "generador": {
       "name": "Generador",
+      "hint": "Da corriente a las vallas, pero atrae a los vándalos.",
       "icon": "🔋",
       "kind": "utilidad",
       "blocks": true,
@@ -233,6 +243,7 @@
     },
     "torreta": {
       "name": "Torreta automática",
+      "hint": "Dispara sola; hay que recargarla.",
       "icon": "🎯",
       "kind": "utilidad",
       "blocks": true,
@@ -268,6 +279,7 @@
     },
     "foco": {
       "name": "Foco",
+      "hint": "Ilumina la zona de noche.",
       "icon": "💡",
       "kind": "utilidad",
       "blocks": true,
@@ -296,6 +308,8 @@
   "repairCooldown": 1.5,
   "sellConfirmTime": 2.0,
   "touchStartDistance": 2,
+  "_plan": "Plano de obra (de día, reloj parado). cellPx: píxeles por casilla al abrir; min/maxCellPx: límites al ampliar; pinchGrace: s en los que un segundo dedo anula lo dibujado; edge/edgePan: margen (px) y velocidad (px/s) con que avanza solo al dibujar junto al borde; repaintSeconds: repintado de seguridad.",
+  "plan": { "cellPx": 26, "minCellPx": 8, "maxCellPx": 56, "zoomStep": 1.15, "gridFromPx": 14, "cameraHeight": 60, "maxDpr": 2, "pinchGrace": 0.35, "edge": 34, "edgePan": 260, "keyPan": 620, "padSpeed": 14, "repaintSeconds": 2, "shadowMargin": 6, "shadowMax": 70 },
   "rowTrailPending": 4,
   "rowTrailMax": 2.5,
   "maxPerType": 200,

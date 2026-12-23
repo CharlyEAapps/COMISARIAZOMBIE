@@ -4,17 +4,17 @@ import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
 import { explode } from './Explosions.js';
 import { raycastGrid, rayCircle } from './Physics.js';
+import { BuildPlan } from './BuildPlan.js';
 
 const zombieData = SCENARIO_DATA.zombies;
 
-/** Páginas de la barra de construcción (Tab cambia de página; 1-9 eligen dentro de ella). */
-export const PIECE_PAGES = buildData.pages;
-export const PIECE_ORDER = PIECE_PAGES.flatMap((p) => p.pieces);
+/** Todas las piezas, en el orden de la barra (una sola fila con las desbloqueadas). */
+export const PIECE_ORDER = buildData.pages.flatMap((p) => p.pieces);
 /** Piezas con lista propia (para recorrerlas sin filtrar todas las construcciones). */
 const LISTED = ['generador', 'torreta', 'valla', 'foco', 'barril'];
 /** Radio del zombi más grande (para buscar a los que tocan una valla). */
 const MAX_ZOMBIE_RADIUS = Math.max(...Object.entries(zombieData).filter(([k]) => !k.startsWith('_')).map(([, d]) => d.radius * d.scale * 1.1));
-const SELECT_ACTIONS = Array.from({ length: 9 }, (_, n) => `weapon${n + 1}`);
+const SELECT_ACTIONS = Array.from({ length: 10 }, (_, n) => `weapon${n + 1}`);
 const NO_BUILD_CHARS = new Set(['S', 'A', 'M', 'W', 'J']);
 const MAX_DOOR_WIDTH = 6;
 
@@ -51,6 +51,9 @@ export class BuildSystem {
     this.structures = new Map(); // celda → estructura (una pieza de varias celdas aparece en todas)
     this.all = new Set();        // estructuras únicas
     this.active = false;         // modo construcción
+    this.planning = false;       // …sobre el plano, con el reloj parado (todo menos la noche)
+    this.lost = [];              // piezas destruidas, para poder reponerlas donde estaban
+    this._avail = [];
     this.selected = PIECE_ORDER[0];
     this.hoverCell = -1;
     this.hoverCells = [];        // huella de la pieza seleccionada bajo el cursor
@@ -61,7 +64,6 @@ export class BuildSystem {
     this.nextId = 1;
     this.sellArmed = -1;         // id de la pieza con la venta "armada"
     this.sellArmedUntil = 0;
-    this.page = 0;
     this.hpMul = 1;              // refuerzo de muros (despacho del comisario)
     this.lists = {};
     for (const t of LISTED) this.lists[t] = [];
@@ -80,6 +82,7 @@ export class BuildSystem {
       return !g.inBounds(i, j) || g.blocksShot[g.index(i, j)] === 1;
     };
     this.initTransformer();
+    this.plan = new BuildPlan(this);
     this.reset();
   }
 
@@ -174,7 +177,9 @@ export class BuildSystem {
     this.structures.clear();
     this.all.clear();
     for (const t of LISTED) this.lists[t].length = 0;
-    this.active = false;
+    this.active = this.planning = false;
+    this.lost.length = 0;
+    this.selected = PIECE_ORDER[0];
     this.dragging = false;
     if (this.transformer) { this.transformer.hp = this.transformer.maxHp; this.transformer.flash = 0; this.transformer.alertAt = -Infinity; }
     this.sellArmed = -1;
@@ -279,7 +284,7 @@ export class BuildSystem {
   // ------------------------------------------------------------------ reglas de colocación
   /** @returns {string|null} motivo por el que no se puede construir, o null si se puede */
   canPlace(type, k) {
-    const { grid, player, zombies, interactions } = this.game;
+    const { grid, interactions } = this.game;
     const def = this.pieces[type];
     if (k < 0) return 'Fuera del mapa';
     if (this.game.shop && !this.game.shop.isUnlocked(type, 0)) return 'Desbloquéalo en el almacén';
@@ -287,19 +292,37 @@ export class BuildSystem {
     const cells = this.footprint(type, k);
     let sx = 0, sz = 0;
     for (const c of cells) {
-      const i = c % grid.w, j = (c / grid.w) | 0;
-      if (!grid.isStaticWalkable(i, j)) return 'No se puede construir ahí';
+      const site = this.siteReason(c);
+      if (site && !grid.isStaticWalkable(c % grid.w, (c / grid.w) | 0)) return site;
       if (this.structures.has(c)) return cells.length > 1 ? 'El hueco ya está ocupado' : 'Ya hay algo construido';
-      if (NO_BUILD_CHARS.has(grid.chars[c]) || this.game.despacho?.isReserved(c)) return 'Zona reservada';
-      sx += grid.centerX(i); sz += grid.centerZ(j);
+      if (site) return site;
+      sx += grid.centerX(c % grid.w); sz += grid.centerZ((c / grid.w) | 0);
     }
-    if (!this.inReachXY(sx / cells.length, sz / cells.length)) return 'Demasiado lejos';
+    if (!this.planning && !this.inReachXY(sx / cells.length, sz / cells.length)) return 'Demasiado lejos';
     const max = def.maxCount ?? this.cfg.maxPerType;
     if (this.countOf(type) >= max) return `Máximo ${max} de este tipo`;
     for (const it of interactions.items) {
       if (!it.dynamic && cells.includes(grid.walkableCellAt(it.x, it.z))) return 'Bloquearía un objeto útil';
     }
-    if (def.blocks) {
+    const body = this.bodyReason(type, cells);
+    if (body) return body;
+    const cost = this.costOf(type) * cells.length;
+    if (this.game.run.points < cost) return `Necesitas ${cost} puntos`;
+    return null;
+  }
+
+  /** ¿Impide el propio mapa construir en la celda k? (muros, coches, muebles, sitios reservados) */
+  siteReason(k) {
+    const { grid } = this.game;
+    if (!grid.isStaticWalkable(k % grid.w, (k / grid.w) | 0)) return 'No se puede construir ahí';
+    if (NO_BUILD_CHARS.has(grid.chars[k]) || this.game.despacho?.isReserved(k)) return 'Zona reservada';
+    return null;
+  }
+
+  /** ¿Hay alguien en medio? (solo importa en las piezas que cierran el paso) */
+  bodyReason(type, cells) {
+    const { grid, player, zombies } = this.game;
+    if (this.pieces[type].blocks) {
       const half = grid.cellSize / 2 + this.cfg.placeMargin;
       for (const c of cells) {
         const cx = grid.centerX(c % grid.w), cz = grid.centerZ((c / grid.w) | 0);
@@ -310,8 +333,6 @@ export class BuildSystem {
         }
       }
     }
-    const cost = this.costOf(type) * cells.length;
-    if (this.game.run.points < cost) return `Necesitas ${cost} puntos`;
     return null;
   }
 
@@ -349,7 +370,11 @@ export class BuildSystem {
     const cost = this.costOf(type) * n;
     run.points -= cost;
     const s = this.createStructure(type, cells, 0, cost);
-    if (type === 'barricada' && this.freeBarricades > 0) this.freeBarricades = Math.max(0, this.freeBarricades - n);
+    this.markFresh(s, cost);
+    if (type === 'barricada' && this.freeBarricades > 0) {
+      s.freeUnits = Math.min(n, this.freeBarricades);
+      this.freeBarricades -= s.freeUnits;
+    }
     if (type === 'generador' && this.generators.length === 1 && this.fences.length) this.game.hud?.toast('⚡ Vallas electrificadas en marcha', 3);
     this.game.floating?.spawn(`-${cost}`, s.cx, 1.6, s.cz, 'neg');
     this.game.bus.emit('build:placed', { type, k });
@@ -372,13 +397,50 @@ export class BuildSystem {
       rearm: 0, fuse: -1, repairReady: 0, zap: 0, ...extra,
     };
     s.hp = s.maxHp = this.maxHpOf(s);
-    for (const c of cells) this.structures.set(c, s);
-    this.all.add(s);
-    this.lists[type]?.push(s);
-    this.applyGrid(s);
-    if (type === 'puerta') this.registerDoor(s);
     if (type === 'torreta') this.initTurret(s);
+    this.register(s);
     return s;
+  }
+
+  /** Apunta una pieza ya montada en la rejilla, las listas y las interacciones. */
+  register(s) {
+    for (const c of s.cells) this.structures.set(c, s);
+    this.all.add(s);
+    this.lists[s.type]?.push(s);
+    this.applyGrid(s);
+    if (s.type === 'puerta') this.registerDoor(s);
+    if (s.type === 'torreta') this.game.interactions.addItem({ id: `torreta_${s.id}`, type: 'recargar_torreta', x: s.cx, z: s.cz, cell: s.k, dynamic: true });
+  }
+
+  /** Lo que se gasta de día en una pieza se recupera entero si se quita ese mismo día. */
+  markFresh(s, cost) {
+    if (this.isNight) return;
+    s.freshCost = (this.isFresh(s) ? s.freshCost : 0) + cost;
+    s.freshNight = this.buildDay;
+  }
+
+  /** Día de obra: el amanecer ya cuenta como el día siguiente (la noche pasada queda atrás). */
+  get buildDay() {
+    const { phase, night } = this.game.dayNight;
+    return phase === PHASE.DAWN ? night + 1 : night;
+  }
+
+  isFresh(s) {
+    return !this.isNight && s.freshNight !== undefined && s.freshNight === this.buildDay;
+  }
+
+  /** Apunta una pieza rota por los zombis (o gastada) para poder reponerla después. */
+  recordLost(s) {
+    if (s.auto) return;
+    this.lost = this.lost.filter((l) => !l.cells.some((c) => s.cells.includes(c)));
+    this.lost.push({ type: s.type, level: s.level, cells: [...s.cells] });
+  }
+
+  /** Volver a levantar una pieza rota cuesta lo mismo que hacerla de nuevo hasta su nivel. */
+  lostCost(l) {
+    let cost = 0;
+    for (let n = 0; n <= l.level; n++) cost += this.costOf(l.type, n);
+    return cost * l.cells.length;
   }
 
   /**
@@ -438,6 +500,7 @@ export class BuildSystem {
     s.maxHp = this.maxHpOf(s);
     s.hp = s.maxHp;
     s.invested += cost;
+    this.markFresh(s, cost);
     if (s.type === 'torreta') {
       // La mejora amplía el cargador, pero no rellena gratis lo gastado.
       const oldMax = s.ammoMax;
@@ -497,14 +560,15 @@ export class BuildSystem {
   }
 
   sellValue(s) {
-    return Math.floor(s.invested * this.cfg.sellRefund * (s.hp / s.maxHp));
+    const fresh = this.isFresh(s) ? Math.min(s.freshCost, s.invested) : 0;
+    return Math.floor((fresh + (s.invested - fresh) * this.cfg.sellRefund) * (s.hp / s.maxHp));
   }
 
   sell(s) {
     const v = this.sellValue(s);
     this.game.run.points += v;
     this.game.floating?.spawn(`+${v}`, s.cx, 1.6, s.cz, 'pts');
-    this.game.bus.emit('build:sold', { s });
+    this.game.bus.emit('build:sold', { s, fresh: this.isFresh(s) });
     this.remove(s);
   }
 
@@ -551,6 +615,7 @@ export class BuildSystem {
       if (s.type === 'torreta') this.game.hud?.toast('🎯 ¡Han destruido una torreta!', 4);
       this.game.effects.shake(0.12);
       this.game.bus.emit('build:destroyed', { type: s.type, k });
+      this.recordLost(s);
       this.remove(s);
       return;
     }
@@ -562,6 +627,7 @@ export class BuildSystem {
   /** Retira el barril y programa su explosión (las cadenas se ven en cascada). */
   detonateBarrel(s, delay) {
     if (!this.all.has(s)) return;
+    this.recordLost(s);
     this.remove(s);
     this.game.blasts.schedule(s.cx, s.cz, s.def, delay);
   }
@@ -611,7 +677,6 @@ export class BuildSystem {
   // ------------------------------------------------------------------ torretas
   initTurret(s) {
     s.yaw = 0; s.cooldown = 0; s.target = null; s.retarget = 0; s.emptyWarned = false;
-    this.game.interactions.addItem({ id: `torreta_${s.id}`, type: 'recargar_torreta', x: s.cx, z: s.cz, cell: s.k, dynamic: true });
     s.ammoMax = s.ammo = this.levelStat(s.def, s.level, 'ammo');
   }
 
@@ -793,6 +858,7 @@ export class BuildSystem {
         if (Math.random() < dt * 6) effects.burst(z.pos.x, 0.3, z.pos.z, 1, 0x4c5a1e, { speed: 1, up: 1.5, size: 0.06, life: 0.5 });
         if (s.hp <= 0) {
           this.game.hud.toast(s.type === 'pinchos' ? '📌 Unos pinchos se han roto' : '➰ Un alambre de espino se ha roto');
+          this.recordLost(s);
           this.remove(s);
         }
       } else if (s.type === 'cepo') {
@@ -805,7 +871,7 @@ export class BuildSystem {
         s.flash = 0.2;
         this.game.bus.emit('trap', { kind: 'trap_snap', x: s.cx, z: s.cz });
         s.hp -= 1;
-        if (s.hp <= 0) this.remove(s);
+        if (s.hp <= 0) { this.recordLost(s); this.remove(s); }
       } else if (s.type === 'mina' && s.fuse < 0) {
         s.fuse = s.def.fuse;
         this.game.bus.emit('trap', { kind: 'mine_beep', x: s.cx, z: s.cz });
@@ -816,27 +882,53 @@ export class BuildSystem {
 
   explodeMine(s) {
     explode(this.game, s.cx, s.cz, s.def);
+    this.recordLost(s);
     this.remove(s);
   }
 
   // ------------------------------------------------------------------ modo construcción
-  /** Selecciona una pieza (desde el HUD) y salta a su página. */
+  /** Selecciona una pieza (desde la barra). */
   select(type) {
-    const page = PIECE_PAGES.findIndex((p) => p.pieces.includes(type));
-    if (page < 0) return;
-    this.page = page;
-    this.selected = type;
+    if (this.pieces[type]) this.selected = type;
+  }
+
+  /** Piezas que ya se pueden construir, en orden (la lista se reutiliza). */
+  get available() {
+    const { shop } = this.game, out = this._avail;
+    out.length = 0;
+    for (const t of PIECE_ORDER) if (!shop || shop.isUnlocked(t, 0)) out.push(t);
+    return out;
+  }
+
+  /** Teclas 1-0 (elegir pieza) y Tab (la siguiente). */
+  updateSelection() {
+    const { input } = this.game, list = this.available;
+    if (input.consume('buildPage')) this.selected = list[(list.indexOf(this.selected) + 1) % list.length] ?? this.selected;
+    for (let n = 0; n < SELECT_ACTIONS.length; n++) if (input.consume(SELECT_ACTIONS[n]) && list[n]) this.selected = list[n];
+  }
+
+  /** Pieza dañada más cercana a (x, z) dentro de `range`, para repararla con la mano. */
+  nearestDamaged(x, z, range) {
+    let best = null, bd = range;
+    for (const s of this.all) {
+      if (s.hp >= s.maxHp || s.hp <= 0) continue;
+      const d = Math.hypot(s.cx - x, s.cz - z) - (s.n - 1) / 2;
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
   }
 
   setActive(on) {
     this.active = on;
+    this.planning = on && !this.isNight;
+    if (this.planning) { this.plan.open(); this.hoverCell = -1; this.hoverCells = []; }
     this.dragging = false;
     this.rowing = false;
     this.rowPending = [];
     this.manualCursor = false;
     // Móvil: el cursor empieza delante de Carlos (luego se mueve tocando el suelo).
     const { game } = this;
-    if (on && game.input?.lastDevice === 'touch' && game.player && game.groundPoint) {
+    if (on && !this.planning && game.input?.lastDevice === 'touch' && game.player && game.groundPoint) {
       const p = game.player.position, f = game.player.facing ?? 0, d = this.cfg.touchStartDistance;
       game.groundPoint.set(p.x + Math.sin(f) * d, 0, p.z + Math.cos(f) * d);
     }
@@ -854,11 +946,16 @@ export class BuildSystem {
     return this.place(this.selected, k) ? 'place' : null;
   }
 
+  /** Por qué no se puede quitar una pieza que puso el edificio (persianas, barriles). */
+  autoReason(s) {
+    return s.type === 'barril' ? SCENARIO_DATA.textos.barrilesAjenos : SCENARIO_DATA.textos.persianasAjenas;
+  }
+
   /** Clic derecho: el primero arma la venta, el segundo (en sellConfirmTime s) vende. */
   sellAction(s) {
     if (!this.inReachXY(s.cx, s.cz)) return;
     if (s.auto) {
-      this.game.hud?.toast(s.type === 'barril' ? SCENARIO_DATA.textos.barrilesAjenos : SCENARIO_DATA.textos.persianasAjenas, 2);
+      this.game.hud?.toast(this.autoReason(s), 2);
       return;
     }
     if (this.sellArmed === s.id && this.game.time < this.sellArmedUntil) {
@@ -924,16 +1021,10 @@ export class BuildSystem {
     if (input.consume('build') && player.alive && !game.shop?.open) this.setActive(!this.active);
     if (this.active && game.shop?.open) this.setActive(false);
     if (!player.alive && this.active) this.setActive(false);
-    if (!this.active) return;
-
-    if (input.consume('buildPage')) {
-      this.page = (this.page + 1) % PIECE_PAGES.length;
-      this.selected = PIECE_PAGES[this.page].pieces[0];
-    }
-    const pieces = PIECE_PAGES[this.page].pieces;
-    for (let n = 0; n < pieces.length; n++) {
-      if (input.consume(SELECT_ACTIONS[n])) this.selected = pieces[n];
-    }
+    // Al amanecer se acaba la obra nocturna: de día se construye en el plano.
+    if (this.active && !this.planning && !this.isNight) this.setActive(false);
+    if (!this.active || this.planning) return;
+    this.updateSelection();
 
     // Celda bajo el cursor y huella de la pieza seleccionada.
     const g = game.grid;

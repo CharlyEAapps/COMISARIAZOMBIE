@@ -279,6 +279,16 @@
       "openShop": "despacho"
     }
   },
+  "reparar_pieza": {
+    "label": "Reparar",
+    "hold": 0.05,
+    "cooldown": 0,
+    "radius": 1.7,
+    "marker": false,
+    "effect": {
+      "repairPiece": true
+    }
+  },
   "recargar_torreta": {
     "label": "Recargar torreta",
     "hold": 0.6,

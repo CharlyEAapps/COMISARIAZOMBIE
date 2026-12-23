@@ -1,6 +1,6 @@
 import { SCENARIO, SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from '../systems/DayNight.js';
-import { PIECE_PAGES } from '../systems/BuildSystem.js';
+import { PIECE_ORDER } from '../systems/BuildSystem.js';
 import { WEAPON_IDS } from '../systems/WeaponSystem.js';
 import { isBossNight } from '../systems/WaveDirector.js';
 
@@ -48,7 +48,6 @@ export class Hud {
       <div class="banner" data-k="banner"><div class="banner-title" data-k="bannerTitle"></div><div class="banner-sub" data-k="bannerSub"></div></div>
       <div class="build-bar" data-k="buildBar">
         <div class="build-info panel" data-k="buildInfo"></div>
-        <div class="build-tabs" data-k="buildTabs"></div>
         <div class="build-cards" data-k="buildCards"></div>
       </div>
       <div class="prompt-wrap">
@@ -66,28 +65,16 @@ export class Hud {
     this.root = root;
     this.el = {};
     root.querySelectorAll('[data-k]').forEach((e) => { this.el[e.dataset.k] = e; });
-    // Tarjetas de piezas del modo construcción, por páginas (Tab o clic en la pestaña).
-    this.tabs = PIECE_PAGES.map((page, p) => {
-      const el = document.createElement('div');
-      el.className = 'build-tab panel interactive';
-      el.textContent = page.name;
-      el.addEventListener('mousedown', (e) => { e.stopPropagation(); game.build.select(page.pieces[0]); });
-      this.el.buildTabs.appendChild(el);
-      return el;
-    });
-    const hint = document.createElement('span');
-    hint.className = 'build-tab-hint';
-    hint.innerHTML = '<span class="key">Tab</span> cambiar';
-    this.el.buildTabs.appendChild(hint);
-    this.cards = PIECE_PAGES.flatMap((page, p) => page.pieces.map((type, n) => {
+    // Tarjetas de piezas del modo construcción: una sola fila con las desbloqueadas.
+    this.cards = PIECE_ORDER.map((type) => {
       const def = game.build.pieces[type];
       const el = document.createElement('div');
       el.className = 'build-card panel interactive';
-      el.innerHTML = `<span class="key">${n + 1}</span><span class="icon">${def.icon}</span><span class="name">${def.name}</span><span class="cost"></span>`;
+      el.innerHTML = `<span class="key"></span><span class="icon">${def.icon}</span><span class="name">${def.name}</span><span class="cost"></span>`;
       el.addEventListener('mousedown', (e) => { e.stopPropagation(); game.build.select(type); });
       this.el.buildCards.appendChild(el);
-      return { type, page: p, el, cost: el.querySelector('.cost') };
-    }));
+      return { type, el, key: el.querySelector('.key'), cost: el.querySelector('.cost') };
+    });
     this._last = {};
     this.hintTimer = 14;
     this.bannerTimer = 0;
@@ -266,27 +253,25 @@ export class Hud {
   /** Barra del modo construcción: piezas con coste y la acción sobre la celda señalada. */
   updateBuild() {
     const b = this.game.build;
-    this.set('buildBar', b.active, 'show');
-    if (this._last.building !== b.active) {
-      this._last.building = b.active;
-      this.root.classList.toggle('building', b.active);
+    // De día se construye sobre el plano (PlanView); esta barra es la de la noche.
+    const on = b.active && !b.planning;
+    this.set('buildBar', on, 'show');
+    if (this._last.building !== on) {
+      this._last.building = on;
+      this.root.classList.toggle('building', on);
     }
-    if (!b.active) return;
+    if (!on) return;
     const pts = this.game.run.points;
-    const shop = this.game.shop;
-    if (this._last.page !== b.page) {
-      this._last.page = b.page;
-      this.tabs.forEach((el, p) => el.classList.toggle('selected', p === b.page));
-      for (const c of this.cards) c.el.classList.toggle('hidden', c.page !== b.page);
-    }
+    const list = b.available;
     for (const c of this.cards) {
-      if (c.page !== b.page) continue;
-      const cost = b.costOf(c.type);
-      const locked = !shop.isUnlocked(c.type, 0);
+      const n = list.indexOf(c.type);
+      c.el.classList.toggle('hidden', n < 0);
+      if (n < 0) continue;
+      const cost = b.costOf(c.type), key = n < 10 ? String((n + 1) % 10) : '·';
       c.el.classList.toggle('selected', b.selected === c.type);
       c.el.classList.toggle('poor', pts < cost);
-      c.el.classList.toggle('locked', locked);
-      c.cost.textContent = locked ? '🔒' : String(cost);
+      if (c.key.textContent !== key) c.key.textContent = key;
+      if (c.cost.textContent !== String(cost)) c.cost.textContent = String(cost);
     }
     const s = b.structures.get(b.hoverCell);
     const surcharge = Math.round((b.cfg.nightSurcharge - 1) * 100);

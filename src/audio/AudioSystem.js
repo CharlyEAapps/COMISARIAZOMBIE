@@ -270,6 +270,11 @@ export class AudioSystem {
    * Reproduce `name` en (x, z) (o sin posición si x es undefined).
    * @param {{vol?:number, rate?:number, lp?:number}} [o] lp: factor del filtro (menor = más apagado)
    */
+  /** Sonido de obra: en el plano suena siempre cerca, aunque la pieza esté en la otra punta. */
+  playBuild(name, s) {
+    if (this.game.build?.planning) this.play(name); else this.play(name, s.cx, s.cz);
+  }
+
   play(name, x, z, o) {
     if (!this.ready || !this.enabled || this.ctx.state !== 'running') return;
     if (x !== undefined && !Number.isFinite(x + z)) { console.warn('Audio: posición no válida', name); return; }
@@ -418,10 +423,10 @@ export class AudioSystem {
     bus.on('explosion', ({ x, z }) => this.play('explosion', x, z));
     bus.on('player:hurt', () => this.play('hurt'));
     bus.on('medkit:use', () => this.play('medkit'));
-    bus.on('build:placed', ({ k }) => this.playAt('place', this.cellPos(k)));
-    bus.on('build:upgraded', ({ s }) => this.play('upgrade', s.cx, s.cz));
-    bus.on('build:repaired', ({ s }) => this.play('repair', s.cx, s.cz));
-    bus.on('build:sold', ({ s }) => this.play('sell', s.cx, s.cz));
+    bus.on('build:placed', ({ k }) => (this.game.build?.planning ? this.play('place') : this.playAt('place', this.cellPos(k))));
+    bus.on('build:upgraded', ({ s }) => this.playBuild('upgrade', s));
+    bus.on('build:repaired', ({ s }) => this.playBuild('repair', s));
+    bus.on('build:sold', ({ s }) => this.playBuild('sell', s));
     bus.on('build:destroyed', ({ k }) => this.playAt('break', this.cellPos(k)));
     bus.on('structure:hit', ({ s, x, z }) => this.play(MATERIAL_SOUND[structureMaterial(s.type, s.level)], x, z));
     bus.on('trap', ({ kind, x, z }) => this.play(kind, x, z));
@@ -476,7 +481,7 @@ export class AudioSystem {
     this.music.swell(tense ? M.calmLevel + (1 - M.calmLevel) * danger : 1);
     this.ambience.update(dt, w, this.buffers, this._playExtra ??= (n) => this.playAround(n));
     this.updateBlade(dt);
-    if (game.state !== 'playing') return;
+    if (game.state !== 'playing' || game.build?.planning) return;
     this.stepReload();
 
     for (let n = this.repeats.length - 1; n >= 0; n--) {

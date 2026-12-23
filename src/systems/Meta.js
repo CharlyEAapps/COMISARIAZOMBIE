@@ -46,6 +46,10 @@ export class Meta {
       on('weapon:melee', ({ id }) => this.useWeapon(id)),
       on('boss:killed', () => { this.runStats.bossKills++; }),
       on('build:placed', () => { this.runStats.built++; }),
+      // Deshacer o quitar algo del mismo día no cuenta como construido.
+      on('build:undone', () => { this.runStats.built--; }),
+      on('build:sold', ({ fresh }) => { if (fresh) this.runStats.built--; }),
+      on('build:redone', ({ fresh }) => { if (fresh) this.runStats.built++; }),
       on('case:solved', () => { this.runStats.cases++; }),
       on('night:survived', () => { if (game.score.nightStats.damage === 0) this.runStats.perfectNights++; }),
       on('run:over', ({ abandoned }) => this.finishRun(abandoned)),

@@ -46,6 +46,7 @@ export class Renderer {
     this.post = new PostFX(this.renderer);
 
     // Resolución adaptativa: baja la escala interna si no llega a los fps y la recupera después.
+    this.shadowHalf = SHADOW_HALF;
     this.autoScale = true;
     this.scale = 1;
     this._ms = 16; this._slow = 0; this._fast = 0; this._hold = 0;
@@ -73,6 +74,15 @@ export class Renderer {
     this.resize(this._w, this._h);
   }
 
+  /** Media anchura (m) de la zona con sombra; sin argumento, la normal del juego. */
+  setShadowSpan(half = SHADOW_HALF) {
+    if (this.shadowHalf === half) return;
+    this.shadowHalf = half;
+    const c = this.sun.shadow.camera;
+    c.left = -half; c.right = half; c.top = half; c.bottom = -half;
+    c.updateProjectionMatrix();
+  }
+
   /** La sombra del sol sigue al foco de la cámara, ajustada a texeles enteros para que no tiemble. */
   followFocus(focus) {
     // sunAngle (rad) lo fija el sistema de iluminación según la hora del día.
@@ -81,7 +91,7 @@ export class Renderer {
     const dir = this._dir.set(-ox, -oy, -oz).normalize();
     const right = this._right.set(0, 1, 0).cross(dir).normalize();
     const up = this._up.copy(dir).cross(right).normalize();
-    const px = (SHADOW_HALF * 2) / this.sun.shadow.mapSize.x;
+    const px = (this.shadowHalf * 2) / this.sun.shadow.mapSize.x;
     const r = Math.round(focus.dot(right) / px) * px, u = Math.round(focus.dot(up) / px) * px, d = focus.dot(dir);
     const t = this._snap.set(0, 0, 0).addScaledVector(right, r).addScaledVector(up, u).addScaledVector(dir, d);
     this.sun.target.position.copy(t);

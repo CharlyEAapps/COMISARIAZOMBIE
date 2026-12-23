@@ -160,7 +160,15 @@ export class PostFX {
     const clear = r.autoClear, sh = r.shadowMap.autoUpdate;
     r.shadowMap.autoUpdate = false;
     r.autoClear = false;
-    if (opts.ao) {
+    if (opts.ao && camera.isOrthographicCamera) {
+      // El sombreado de contacto está pensado para la cámara en perspectiva: en el plano, sin él.
+      r.getClearColor(this._clear ??= new THREE.Color());
+      const alpha = r.getClearAlpha();
+      r.setClearColor(0xffffff, 1);
+      r.setRenderTarget(this.aoRt);
+      r.clear();
+      r.setClearColor(this._clear, alpha);
+    } else if (opts.ao) {
       const u = this.aoMat.uniforms;
       u.d.value = this.scene.depthTexture;
       u.iP.value.copy(camera.projectionMatrixInverse);

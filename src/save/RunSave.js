@@ -39,6 +39,7 @@ export function captureRun(game) {
         type: s.type, level: s.level, cells: [...s.cells], hp: s.hp, maxHp: s.maxHp,
         invested: s.invested, open: !!s.open, ammo: s.ammo ?? null,
       })),
+      lost: build.lost.map((l) => ({ ...l, cells: [...l.cells] })), // lo roto, para poder reponerlo
     },
     despacho: game.despacho?.getState?.() ?? null,
     story: game.story?.getState?.() ?? null, // historia por radio: final visto y llamadas ya oídas
@@ -67,15 +68,17 @@ function restoreStructure(build, r) {
     flash: 0, open: !!r.open && r.type === 'puerta', axis: r.type === 'puerta' ? build.doorAxis(i, j) : 'x',
     rearm: 0, fuse: -1, repairReady: 0, zap: 0,
   };
-  for (const c of cells) build.structures.set(c, s);
-  build.all.add(s);
-  build.lists[r.type]?.push(s);
-  build.applyGrid(s);
-  if (r.type === 'puerta') build.registerDoor(s);
   if (r.type === 'torreta') {
     build.initTurret(s);
     if (r.ammo !== null && r.ammo !== undefined) s.ammo = clamp(Math.floor(num(r.ammo)), 0, s.ammoMax);
   }
+  build.register(s);
+}
+
+/** Pieza rota guardada: solo vale si sigue existiendo ese tipo y sus casillas caben en el mapa. */
+function validLost(build, l) {
+  const total = build.game.grid.w * build.game.grid.h, def = build.pieces[l?.type];
+  return !!def && !!def.levels[l.level] && Array.isArray(l.cells) && l.cells.length > 0 && l.cells.every((c) => Number.isInteger(c) && c >= 0 && c < total);
 }
 
 /**
@@ -118,6 +121,7 @@ export function restoreRun(game, d) {
   if (d.despacho && game.despacho?.setState) game.despacho.setState(d.despacho);
   build.freeBarricades = Math.max(0, num(d.build?.freeBarricades));
   for (const r of d.build?.structures ?? []) restoreStructure(build, r);
+  build.lost = (d.build?.lost ?? []).filter((l) => validLost(build, l)).map((l) => ({ type: l.type, level: l.level, cells: [...l.cells] }));
   build.changed(true);
   const tr = build.transformer;
   if (tr && d.build?.transformerHp !== null && d.build?.transformerHp !== undefined) tr.hp = clamp(num(d.build.transformerHp), 0, tr.maxHp);

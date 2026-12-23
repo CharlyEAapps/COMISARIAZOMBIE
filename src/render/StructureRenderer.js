@@ -297,7 +297,7 @@ export class StructureRenderer {
     this.lenses.instanceMatrix.needsUpdate = true;
 
     // Modo construcción: fantasma, recuadro y anillo de alcance.
-    const active = build.active;
+    const active = build.active && !build.planning;
     this.ring.visible = active;
     if (active) this.ring.position.set(game.player.position.x, 0.05, game.player.position.z);
     const k = build.hoverCell;

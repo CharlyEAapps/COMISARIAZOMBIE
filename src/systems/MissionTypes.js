@@ -1,7 +1,9 @@
-import interactionsData from '../data/interactions.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { STATION } from './Station.js';
 import { resolveCircleVsGrid } from './Physics.js';
 import { chooseSite, clock, insideBuilding, nearestZombie } from './missionUtils.js';
+
+const interactionsData = SCENARIO_DATA.interactions;
 
 // Comportamiento de cada misión. El gestor (Missions.js) las arranca al empezar la noche y llama
 // a update() en cada paso; cada tipo es un objeto con estos ganchos (todos opcionales):
@@ -150,10 +152,11 @@ export const TYPES = {
     evaluate(m) { return m.s.e.hp > 0; },
     onResolve(m, M) { if (m.status === 'failed') { M.removeEntity(m.s.e); m.s.e = null; } },
     cleanup(m, M) { if (m.s.e) { M.removeEntity(m.s.e); m.s.e = null; } },
-    hud(m) {
+    hud(m, M) {
       const e = m.s.e;
-      if (!e) return { text: 'Concejal perdido', state: 'bad' };
-      return { text: `Peláez ♥ ${Math.ceil((e.hp / e.maxHp) * 100)} %`, state: e.hp < e.maxHp * 0.4 ? 'warn' : '' };
+      const ui = M.def(m).ui;
+      if (!e) return { text: ui.lost, state: 'bad' };
+      return { text: `${ui.who} ♥ ${Math.ceil((e.hp / e.maxHp) * 100)} %`, state: e.hp < e.maxHp * 0.4 ? 'warn' : '' };
     },
     target(m) { return m.s.e; },
   },
@@ -177,7 +180,7 @@ export const TYPES = {
     availability(m, action, it, M) {
       const st = m.s.box.state;
       if (action === 'pickBox') return st === 'ground' ? { ok: true } : { ok: false, reason: 'Ya la llevas' };
-      return st === 'carried' ? { ok: true } : { ok: false, reason: 'No llevas las pruebas' };
+      return st === 'carried' ? { ok: true } : { ok: false, reason: M.def(m).ui.missing };
     },
     interact(m, action, it, M) {
       const b = m.s.box;
@@ -203,10 +206,11 @@ export const TYPES = {
     },
     evaluate(m) { return m.s.box?.state === 'delivered'; },
     cleanup(m, M) { M.removeItems(m); if (m.s.box) { M.removeEntity(m.s.box); m.s.box = null; } },
-    hud(m) {
+    hud(m, M) {
       const st = m.s.box?.state;
-      if (st === 'delivered') return { text: 'Pruebas entregadas', state: 'ok' };
-      return { text: st === 'carried' ? 'Llévalas al almacén' : 'Busca la caja en el parking', state: '' };
+      const ui = M.def(m).ui;
+      if (st === 'delivered') return { text: ui.done, state: 'ok' };
+      return { text: st === 'carried' ? ui.carry : ui.find, state: '' };
     },
     target(m) {
       const b = m.s.box;
@@ -249,7 +253,7 @@ export const TYPES = {
       const site = chooseSite(M.def(m).sites, (s) => sitePos(g.grid, s), null, g.player.position.x, g.player.position.z, M.cfg.common.minSpawnDistance, M.rnd);
       const p = sitePos(g.grid, site);
       m.s.repairs = m.p.repairs;
-      m.s.e = M.addEntity({ kind: 'car', x: p.x, z: p.z, rot: site.rot ?? 0, hp: m.p.hp, maxHp: m.p.hp, lure: { x: p.x, z: p.z, radius: m.p.lureRadius }, icon: '🚓', smoke: 0 });
+      m.s.e = M.addEntity({ kind: 'car', look: M.def(m).vehicle, x: p.x, z: p.z, rot: site.rot ?? 0, hp: m.p.hp, maxHp: m.p.hp, lure: { x: p.x, z: p.z, radius: m.p.lureRadius }, icon: '🚓', smoke: 0 });
       M.addItem(m, { id: 'mision_coche', type: 'mision_coche', x: p.x, z: p.z + 1.6 }, { hold: m.p.repairHold, radius: 2.2 });
       M.toast(M.line(m, 'start'), 6);
     },
@@ -272,7 +276,7 @@ export const TYPES = {
       const e = m.s.e;
       if (!e || e.hp <= 0) return { ok: false, reason: 'Siniestro total' };
       if (e.hp >= e.maxHp) return { ok: false, reason: 'No hace falta' };
-      if (m.s.repairs <= 0) return { ok: false, reason: 'Sin cinta americana' };
+      if (m.s.repairs <= 0) return { ok: false, reason: M.def(m).ui.noTape };
       return { ok: true };
     },
     interact(m, action, it, M) {
@@ -285,11 +289,11 @@ export const TYPES = {
     evaluate(m) { return m.s.e.hp > 0; },
     onResolve(m, M) { M.removeItems(m); },
     cleanup(m, M) { M.removeItems(m); if (m.s.e) { M.removeEntity(m.s.e); m.s.e = null; } },
-    hud(m) {
+    hud(m, M) {
       const e = m.s.e;
       if (!e) return { text: 'Coche perdido', state: 'bad' };
       const pct = Math.ceil((e.hp / e.maxHp) * 100);
-      return { text: `Coche ♥ ${pct} % · cinta ×${m.s.repairs}`, state: e.hp <= 0 ? 'bad' : pct < 40 ? 'warn' : '' };
+      return { text: `Coche ♥ ${pct} % · ${M.def(m).ui.tape} ×${m.s.repairs}`, state: e.hp <= 0 ? 'bad' : pct < 40 ? 'warn' : '' };
     },
     target(m) { return m.s.e; },
   },
@@ -363,12 +367,13 @@ export const TYPES = {
       if (m.status === 'failed' && m.s.cat) { M.removeEntity(m.s.cat); m.s.cat = null; }
     },
     cleanup(m, M) { M.removeItems(m); if (m.s.cat) { M.removeEntity(m.s.cat); m.s.cat = null; } },
-    hud(m) {
+    hud(m, M) {
       const c = m.s.cat;
-      if (!c) return { text: 'Bigotes perdido', state: 'bad' };
-      if (c.state === 'safe') return { text: 'Bigotes a salvo', state: 'ok' };
-      if (c.state === 'carried') return { text: 'Llévalo dentro de la comisaría', state: '' };
-      return { text: `Atrapa a Bigotes ♥ ${Math.ceil((c.hp / c.maxHp) * 100)} %`, state: c.hp < c.maxHp * 0.5 ? 'warn' : '' };
+      const ui = M.def(m).ui;
+      if (!c) return { text: ui.lost, state: 'bad' };
+      if (c.state === 'safe') return { text: ui.done, state: 'ok' };
+      if (c.state === 'carried') return { text: ui.carry, state: '' };
+      return { text: `${ui.find} ♥ ${Math.ceil((c.hp / c.maxHp) * 100)} %`, state: c.hp < c.maxHp * 0.5 ? 'warn' : '' };
     },
     target(m, M) {
       const c = m.s.cat;
@@ -424,12 +429,12 @@ export const TYPES = {
       m.s.timeLeft -= dt;
       if (m.s.timeLeft <= 0) M.fail(m);
     },
-    onEvent(m, ev, e) {
-      if (ev === 'zombie:killed' && m.s.spawned && e.type === 'agente_antidisturbios') m.s.killed++;
+    onEvent(m, ev, e, M) {
+      if (ev === 'zombie:killed' && m.s.spawned && e.type === M.def(m).type) m.s.killed++;
     },
     evaluate(m) { return m.s.spawned && m.s.killed >= m.s.total; },
-    hud(m) {
-      if (m.status === 'success') return { text: 'Pelotón desmantelado', state: 'ok' };
+    hud(m, M) {
+      if (m.status === 'success') return { text: M.def(m).ui.done, state: 'ok' };
       if (!m.s.spawned) return { text: `Llegan en ${clock(m.s.delay)}`, state: '' };
       return { text: `Quedan ${m.s.total - m.s.killed} · ${clock(m.s.timeLeft)}`, state: m.s.timeLeft < 30 ? 'warn' : '' };
     },

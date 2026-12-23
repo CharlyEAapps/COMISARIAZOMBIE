@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
 import tiles from '../src/data/tiles.json';
-import { mergeData } from '../src/core/Scenario.js';
+import { parseCharacters } from '../src/render/gfx/Characters.js';
+import { RECIPES } from '../src/audio/Synth.js';
+import { fillText, resolveParams } from '../src/systems/missionUtils.js';
+import { mergeData, SCENARIO_DATA, localize } from '../src/core/Scenario.js';
 import { migrate } from '../src/save/SaveStore.js';
 
 // El escenario se elige al cargar los módulos: aquí se fuerza el colegio y se importan de nuevo.
@@ -35,6 +39,11 @@ describe('Escenarios', () => {
     const base = (await import('../src/data/despacho.json')).default.upgrades;
     for (const [id, u] of Object.entries(S.SCENARIO_DATA.despacho.upgrades)) expect(u.prices, id).toEqual(base[id].prices);
     expect(new Set(S.SCENARIOS.map((s) => s.runKey)).size).toBe(S.SCENARIOS.length);
+  });
+  it('la comisaría usa sus datos de siempre, sin mezclas', async () => {
+    const files = ['zombies', 'waves', 'humor', 'story', 'familia', 'shop', 'interactions', 'meta', 'audio', 'textos', 'missions', 'despacho'];
+    for (const f of files) expect(SCENARIO_DATA[f], f).toEqual((await import(`../src/data/${f}.json`)).default);
+    expect(localize('la comisaría')).toBe('la comisaría');
   });
   it('los récords antiguos, sin escenario, cuentan como de la comisaría', () => {
     const r = migrate({ records: [{ points: 5 }, { points: 3, scenario: 'colegio' }] }).records;
@@ -177,5 +186,77 @@ describe('Aspecto del colegio (fase 2)', () => {
     for (const t of ['porteria', 'canasta', 'red_pista', 'autobus', 'tobogan', 'columpio', 'pino', 'vaso_piscina', 'arco_entrada']) expect(all.some((i) => i.type === t), t).toBe(true);
     expect([...built.rooms.keys()].filter((k) => k.startsWith('zona-')).length).toBeGreaterThan(8);
     expect([...built.rooms.keys()].filter((k) => k.startsWith('edificio-')).length).toBe(10);
+  });
+});
+
+describe('Contenido propio del colegio (fase 3)', () => {
+  const load = (f) => { const b = readFileSync(new URL(`../src/assets/${f}`, import.meta.url)); return parseCharacters(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+  const inPlay = () => {
+    const { waves: W, zombies: Z, missions } = S.SCENARIO_DATA;
+    const ids = new Set([...W.night.types.map((t) => t.type), W.day.type, W.boss.type, ...Object.values(W.boss.byNight).map((b) => b.type), missions.missions.antidisturbios.type]);
+    for (const id of [...ids]) for (const t of Z[id].cast?.types ?? []) ids.add(t);
+    return [...ids];
+  };
+
+  it('todo zombi que sale tiene modelo, voz, sonido y frases', () => {
+    const { zombies: Z, audio, humor } = S.SCENARIO_DATA, own = load('chars-colegio.bin'), common = load('chars.bin');
+    for (const id of inPlay()) {
+      for (const m of Z[id].models) expect(own.has(m) || common.has(m), `${id}: ${m}`).toBe(true);
+      expect(audio.zombieVoices[id], id).toBeTruthy();
+      expect(humor.quips[id]?.length, id).toBeGreaterThan(0);
+      const s = Z[id].cast?.sound;
+      if (s) expect(RECIPES[s] && audio.sounds[s], s).toBeTruthy();
+    }
+    for (const m of own.keys()) expect(inPlay().some((id) => Z[id].models.includes(m)), `${m} no se usa`).toBe(true);
+  });
+
+  it('los personajes propios se mantienen ligeros para el móvil', () => {
+    for (const [id, c] of load('chars-colegio.bin')) {
+      expect(c.hi.idx.length / 3, id).toBeLessThan(8000);
+      expect(c.lo.idx.length / 3, id).toBeLessThan(3200);
+    }
+  });
+
+  it('los tipos nuevos heredan las reglas del común y los jefes siguen en las noches 5, 10 y 15', async () => {
+    const Z = S.SCENARIO_DATA.zombies, W = S.SCENARIO_DATA.waves;
+    expect(Z.cocinera.spit).toEqual(Z.escupidor.spit);
+    expect(Z.jefe_estudios.boss && Z.jefe_estudios.shield && Z.directora.boss).toBeTruthy();
+    expect(Z.directora.cast.kind).toBe('summon');
+    expect([W.boss.every, W.boss.byNight['15'].type]).toEqual([5, 'directora']);
+    const waves = (await import('../src/data/waves.json')).default;
+    expect(W.night.types.map((t) => t.weight).sort()).toEqual(waves.night.types.map((t) => t.weight).sort());
+  });
+
+  it('ningún texto en uso nombra la comisaría ni a su gente', () => {
+    const { despacho, shop, familia, interactions, meta, missions, humor, story, textos } = S.SCENARIO_DATA;
+    const strip = (v) => (Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== '_comment').map(([k, x]) => [k, strip(x)])) : v);
+    const { quips, ...rest } = humor;
+    const t = JSON.stringify(strip([despacho, shop, familia, interactions, meta, missions, rest, story, textos, inPlay().map((id) => quips[id])]));
+    expect(t).not.toMatch(/comisar|mari luz|parking|distrito 13|ferr[aá]ndiz|bermúdez|peláez|bigotes/i);
+    expect(S.localize('Esta comisaría no firmó ninguna.')).toBe('Este colegio no firmó ninguna.');
+  });
+
+  it('la historia tiene 15 días completos, con voces conocidas y líneas que caben en el móvil', () => {
+    const { story, waves } = S.SCENARIO_DATA;
+    expect(story.days.map((d) => d.day)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    for (const d of story.days) {
+      expect(d.lines.length, `día ${d.day}`).toBeGreaterThanOrEqual(5);
+      if (d.day % waves.boss.every === 0) expect(d.bossNick && d.boss.length, `día ${d.day}`).toBeTruthy();
+    }
+    for (const [who, text] of [...story.days.flatMap((d) => [...d.lines, ...(d.night ?? []), ...(d.boss ?? [])]), ...story.infinite.bulletins]) {
+      expect(story.speakers[who], who).toBeTruthy();
+      expect(text.length, text).toBeLessThanOrEqual(160);
+    }
+    for (const l of [...S.SCENARIO_DATA.humor.radio.night, ...S.SCENARIO_DATA.humor.radio.day]) expect(story.ambientSpeakers[/^📻 ([^:]+):/.exec(l)[1]], l).toBe('central');
+    expect(story.ending.bonusText).toContain('{bonus}');
+  });
+
+  it('las misiones conservan tiempos y premios, y sus textos no dejan huecos', async () => {
+    const base = (await import('../src/data/missions.json')).default.missions;
+    for (const [id, m] of Object.entries(S.SCENARIO_DATA.missions.missions)) {
+      expect([m.params, m.reward, m.fromNight], id).toEqual([base[id].params, base[id].reward, base[id].fromNight]);
+      for (const n of [1, 8, 30]) expect(fillText(m.text, resolveParams(m.params, n)), id).not.toMatch(/\{\w+\}/);
+      expect(m.name.length, id).toBeLessThanOrEqual(34);
+    }
   });
 });

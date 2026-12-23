@@ -1,5 +1,5 @@
 {
-  "_comment": "Lo que cambia en el colegio respecto a despacho.json y missions.json (se mezcla encima, ver src/core/Scenario.js): sitios en celdas y textos que nombran lugares. Los precios y el equilibrado son los comunes.",
+  "_comment": "Lo que cambia en el colegio respecto a despacho.json (se mezcla encima, ver src/core/Scenario.js): sitios en celdas y textos que nombran lugares. Los precios y el equilibrado son los comunes.",
   "despacho": {
     "upgrades": {
       "portones": {
@@ -23,6 +23,7 @@
         }
       },
       "barriles": {
+        "flavor": "Del laboratorio de Química. La práctica se llamaba «No hacer esto en casa». Por eso se hace aquí.",
         "desc": [
           "6 barriles rojos repartidos por el patio. Dispárales (o tírales una granada) cuando pasen zombis al lado. Se reponen cada anochecer. Ojo: a ti también te alcanzan.",
           "10 barriles por el patio. Más barriles, más diversión, más papeleo."
@@ -31,6 +32,9 @@
         "nightMsg": "🛢️ Barriles repuestos en el patio: {n}.",
         "spots": [[33, 53], [56, 53], [69, 56], [45, 86], [13, 73], [60, 84], [35, 85], [74, 68], [14, 62], [70, 90]]
       },
+      "calabozos": {"flavor": "La única clase en la que nadie pregunta cuándo es el recreo."},
+      "suelo_electrico": {"flavor": "Trabajo de fin de curso de Tecnología. Por fin nadie corre por los pasillos."},
+      "vestuarios": {"flavor": "Agua caliente en los vestuarios. Generaciones enteras no lo creerían."},
       "persianas": {
         "desc": [
           "Persianas blindadas con sensor en los 5 accesos del aulario (también por primaria): desde que las compras están siempre cerradas y se abren solas cuando te acercas (1,5 m). Se cierran en cuanto el hueco queda libre; si te siguen zombis, esperan a que pasen. Los zombis solos no las abren: tienen que romperlas. Si las rompen, se reponen al anochecer.",
@@ -53,75 +57,11 @@
       "archivo": {"center": [43, 63], "x": 30.5, "z": 73.2},
       "generador_emergencia": {"x": 57.6, "z": 53.5},
       "focos": {"positions": [[14.6, 55.6], [71.6, 55.6], [14.6, 70.4], [71.6, 70.4]], "aimAt": [43, 63]},
-      "alarma": {"beacons": [[36.5, 57.5], [43.5, 57.5], [21, 69.5], [62, 69.5]]},
+      "alarma": {"flavor": "El timbre del recreo, pero en serio.", "beacons": [[36.5, 57.5], [43.5, 57.5], [21, 69.5], [62, 69.5]]},
       "luigi": {"bed": {"x": 47.4, "z": 69.72, "plateZ": 69.66}},
       "dron": {
         "base": {"x": 60.9, "z": 59.1, "postX": 60.0, "postZ": 58.4},
         "patrol": [[40, 54.5], [74, 56], [74, 70], [60, 84], [38, 84.5], [13, 70], [20, 54.8]]
-      }
-    }
-  },
-  "missions": {
-    "missions": {
-      "apagon": {"forcedIntro": "La eléctrica avisó del corte por carta. Al buzón del colegio. El que ya no existe."},
-      "concejal": {
-        "text": "El concejal Peláez se ha encaramado a algún sitio alto (contenedores o coches) para huir de sus votantes. Mantenlo con vida hasta el amanecer.",
-        "sites": [
-          {"x": 11.5, "z": 71, "y": 1.75, "where": "a un contenedor junto al césped"},
-          {"x": 20, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
-          {"x": 27, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
-          {"x": 49, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
-          {"x": 66, "z": 55, "y": 1.45, "where": "al techo de un coche del patio delantero"}
-        ]
-      },
-      "pruebas": {
-        "text": "Una caja de pruebas se ha caído de un furgón en el patio. Llévala al almacén antes del amanecer. Si te hacen daño, la sueltas.",
-        "start": [
-          "📦 Ha aparecido una caja de pruebas en el patio. Pone «NO ABRIR». Así que sí.",
-          "📦 Alguien ha perdido unas pruebas. Seguro que no eran importantes."
-        ],
-        "fail": ["Las pruebas se quedan en el patio. El fiscal se lo toma con filosofía.", "Caja sin entregar. Caso archivado por falta de ganas."],
-        "sites": [
-          [12, 72],
-          [20, 80],
-          [30, 85],
-          [58, 80],
-          [64, 74],
-          [72, 70],
-          [82, 62],
-          [80, 86],
-          [14, 60],
-          [50, 90],
-          [70, 53],
-          [36, 54],
-          [60, 91],
-          [12, 55],
-          [79, 72]
-        ]
-      },
-      "patrulla": {
-        "text": "Asuntos Internos ha aparcado un coche patrulla nuevo en el patio y quiere verlo entero al amanecer. Defiéndelo (hay cinta americana para {repairs} remiendos).",
-        "forcedIntro": "Asuntos Internos ha dejado un coche nuevo en el patio. Quiere verlo entero. Por supuesto.",
-        "start": ["🚓 Coche patrulla nuevo en el patio. Huele a ambientador y a problemas.", "🚓 Han dejado el coche en el patio. «Es sin seguro», dicen."],
-        "sites": [
-          {"x": 38, "z": 54.5, "rot": 0},
-          {"x": 78, "z": 56, "rot": 0},
-          {"x": 60, "z": 85, "rot": 0},
-          {"x": 34, "z": 85, "rot": 0},
-          {"x": 19, "z": 72, "rot": 0}
-        ]
-      },
-      "gato": {
-        "text": "Bigotes, el gato del comisario, anda suelto por el patio. Atrápalo y llévalo dentro del colegio antes de que se convierta en croqueta.",
-        "start": ["🐈 Bigotes anda suelto por el patio. Es el gato del comisario; no lo pierdas.", "🐈 Se oye un «miau». O un zombi muy educado."],
-        "sites": [[12, 72], [20, 80], [30, 85], [58, 80], [64, 74], [72, 70], [82, 62], [80, 86], [14, 60], [50, 90], [70, 53], [36, 54]]
-      },
-      "hacienda": {
-        "text": "Hacienda vigila el colegio esta noche: no puedes gastar ni un punto (nada de comprar, construir ni reparar).",
-        "forcedIntro": "Un inspector de Hacienda ha entrado al colegio. Nadie sabe cómo ha sobrevivido."
-      },
-      "antidisturbios": {
-        "text": "Un pelotón de {count} antidisturbios zombis llega a por el colegio con los escudos puestos. Abátelos en menos de {timeLimit} s desde que aparezcan."
       }
     }
   }

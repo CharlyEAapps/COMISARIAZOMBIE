@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { Renderer } from './Renderer.js';
 import config from '../data/config.json';
 import url from '../assets/chars.bin?url';
+import colegioUrl from '../assets/chars-colegio.bin?url';
 import { loadCharacters, BoneTexture, characterMaterial, characterDepthMaterial, CharacterMesh, NB, charUniforms, character } from './gfx/Characters.js';
 import { makeRig, Pose, frames, solve, B } from './gfx/Rig.js';
 import * as Gait from './gfx/Gait.js';
 import * as ZA from './gfx/ZombieAnim.js';
 
 // Página de desarrollo: ruleta de personajes. window.show(ids, { yaw, dist, y, pose, cols }).
-await loadCharacters(url);
+await loadCharacters(url, colegioUrl);
 const canvas = document.getElementById('c');
 const R = new Renderer(canvas, config.quality.presets.alta);
 R.autoScale = false;

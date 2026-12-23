@@ -1,7 +1,7 @@
 import config from '../data/config.json';
 import weaponsData from '../data/weapons.json';
 import { describeSave, RunSaveStore } from '../save/RunSave.js';
-import { SCENARIOS, SCENARIO, changeScenario } from '../core/Scenario.js';
+import { SCENARIOS, SCENARIO, SCENARIO_DATA, changeScenario } from '../core/Scenario.js';
 
 const TRAVEL_MS = 120;
 const STATE_MENU = 'menu'; // Game.STATE.MENU (sin importar Game para evitar el ciclo)
@@ -24,12 +24,7 @@ const CONTROLS = [
   ['Rueda', 'Zoom'], ['Esc', 'Pausa / volver'], ['Enter', 'Jugar / reintentar'], ['F1', 'Panel de depuración'],
 ];
 
-const TAGLINES = [
-  'Turno de doce horas. Las extras, ya si eso, el mes que viene.',
-  'Comisaría del Distrito 13. Atención al ciudadano (solo vivos).',
-  'Se ruega no morder al personal.',
-  'El comisario está de vacaciones. Indefinidamente.',
-];
+const TAGLINES = SCENARIO_DATA.textos.lemas;
 
 // Menús del juego en DOM: principal, tablón de mejoras, récords, opciones, controles, pausa y
 // fin de partida. Navegación con ratón; Esc vuelve atrás y Enter confirma (jugar/reintentar).
@@ -154,7 +149,7 @@ export class Menus {
         ${save ? `<button class="btn big" data-act="continue">▶ Continuar turno <span class="key">Enter</span><small class="btn-sub">Día ${save.night} · ${save.points} puntos · ${save.nights} ${save.nights === 1 ? 'noche superada' : 'noches superadas'}</small></button>
         <button class="btn ghost" data-act="new">${this.newArmed ? '¿Seguro? Se pierde el turno guardado' : 'Turno nuevo'}</button>`
     : '<button class="btn big" data-act="play">Empezar el turno <span class="key">Enter</span></button>'}
-        <button class="btn ghost" data-go="tablon">Tablón de la comisaría ${this.medalsChip()}</button>
+        <button class="btn ghost" data-go="tablon">${esc(SCENARIO_DATA.textos.tablon)} ${this.medalsChip()}</button>
         <div class="menu-links"><button class="btn ghost" data-go="records">Récords</button>
         <button class="btn ghost" data-go="options">Opciones</button>
         <button class="btn ghost" data-go="controls">Controles</button></div>
@@ -175,7 +170,7 @@ export class Menus {
         <div class="up-desc">${esc(upgradeDesc(u))}</div><div class="up-flavor">«${esc(u.flavor)}»</div>${btn}</div>`;
     }).join('');
     return `
-      <div class="menu-header"><h2>Tablón de la comisaría</h2>${this.medalsChip()}</div>
+      <div class="menu-header"><h2>${esc(SCENARIO_DATA.textos.tablon)}</h2>${this.medalsChip()}</div>
       ${this.game.meta.store.ok ? '' : '<p class="menu-note warn">⚠ Este navegador no deja guardar: las mejoras se perderán al recargar.</p>'}
       <p class="menu-note">Las medallas se ganan en cada turno: por noche sobrevivida, hitos y logros. Las mejoras son permanentes.</p>
       <div class="upgrade-grid">${cards}</div>

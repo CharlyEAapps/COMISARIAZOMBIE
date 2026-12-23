@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import buildData from '../data/build.json';
-import zombieData from '../data/zombies.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
 import { explode } from './Explosions.js';
 import { raycastGrid, rayCircle } from './Physics.js';
+
+const zombieData = SCENARIO_DATA.zombies;
 
 /** Páginas de la barra de construcción (Tab cambia de página; 1-9 eligen dentro de ella). */
 export const PIECE_PAGES = buildData.pages;
@@ -856,7 +858,7 @@ export class BuildSystem {
   sellAction(s) {
     if (!this.inReachXY(s.cx, s.cz)) return;
     if (s.auto) {
-      this.game.hud?.toast(s.type === 'barril' ? '🛢️ Los barriles son de la comisaría: no se venden' : '🛡️ Las persianas son de la comisaría: no se venden', 2);
+      this.game.hud?.toast(s.type === 'barril' ? SCENARIO_DATA.textos.barrilesAjenos : SCENARIO_DATA.textos.persianasAjenas, 2);
       return;
     }
     if (this.sellArmed === s.id && this.game.time < this.sellArmedUntil) {

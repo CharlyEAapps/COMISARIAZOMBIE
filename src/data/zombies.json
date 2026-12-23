@@ -493,6 +493,7 @@
     "intro": null
   },
   "_look": {
+    "acid": { "blob": "0x9be03c", "dark": [0.1, 0.26, 0.02], "light": [0.42, 0.95, 0.1], "bubble": [0.55, 1, 0.25] },
     "_comment": "Paletas por defecto (piel, camisa y pantalón) de los tipos que no traen la suya.",
     "skins": [
       "#8a9a72",

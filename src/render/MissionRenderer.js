@@ -68,10 +68,10 @@ const buildConcejal = (game) => actor(game, 'concejal', 1.12, (P, e, t, g) => {
   P.set(B.uaL, -2.75 + Math.sin(t * 8) * 0.3, 0, 0.35); P.set(B.uaR, -2.6 + Math.sin(t * 8 + 1.3) * 0.35, 0, -0.35); P.set(B.faL, -0.4 + Math.sin(t * 9) * 0.3); P.set(B.faR, -0.4 - Math.sin(t * 9) * 0.3);
 });
 
-/** Coche patrulla de la misión: el mismo modelo que los del aparcamiento, con daños. */
-function buildCar(game) {
+/** Coche de la misión (`vehicle` en missions.json): un modelo del aparcamiento, con daños. */
+function buildCar(game, e) {
   const root = new THREE.Group(), b = new PropBuilder({ bevel: true });
-  b.root(0, 0, 0); b.matClass = 'pintura'; VEHICLES.patrulla.build(b, { rot: 0, ld: 2, variant: 'azul' });
+  b.root(0, 0, 0); b.matClass = 'pintura'; VEHICLES[e.look.type].build(b, { rot: 0, ld: 2, variant: e.look.variant });
   const M = game.props.materials, own = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = m.userData; return c; };
   const solid = own(M.solid), red = own(M.red), blue = own(M.blue), glow = own(M.glow);
   const baked = bakeBuilder(b, { ...M, solid, red, blue, glow }, root, true);
@@ -115,7 +115,7 @@ export class MissionRenderer {
     }
     for (const e of M.entities) {
       if (this.views.has(e) || !BUILDERS[e.kind]) continue;
-      const v = BUILDERS[e.kind](this.game);
+      const v = BUILDERS[e.kind](this.game, e);
       v.ring = null;
       if (RING_COLORS[e.kind]) {
         v.ringMat = new THREE.MeshBasicMaterial({ color: RING_COLORS[e.kind], transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });

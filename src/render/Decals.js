@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import config from '../data/config.json';
-import zombieData from '../data/zombies.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { withInstanceAlpha, instanceAttr, hex } from './Effects.js';
+
+const zombieData = SCENARIO_DATA.zombies;
 
 // Calcomanías de suelo (manchas oscuras donde cae un zombi, marcas de quemado de las
 // explosiones): un único InstancedMesh de discos planos con polygonOffset y un atlas de dos

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import zombieData from '../data/zombies.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { FlowField, WideFlowField } from './FlowField.js';
 import { resolveCircleVsGrid, raycastGrid, rayCircle, SpatialHash } from './Physics.js';
 import { hitReaction } from '../render/BlockyCharacter.js';
@@ -8,6 +8,8 @@ import { charUniforms } from '../render/gfx/Characters.js';
 import { Pose } from '../render/gfx/Rig.js';
 import { zombiePose, flinch, collapse, strideOf } from '../render/gfx/ZombieAnim.js';
 import config from '../data/config.json';
+
+const zombieData = SCENARIO_DATA.zombies;
 
 const FX_HIT = config.fx.zombieHit;
 const FX_ANIM = config.fx.zombieAnim;
@@ -154,7 +156,7 @@ export class ZombieSystem {
     this.game.effects.burst(zb.pos.x + fx * r, 1.2 * zb.scale, zb.pos.z + fz * r, 5, 0xffe2a0, { speed: 2.5, up: 2, size: 0.05, life: 0.35, dirX: -dx, dirZ: -dz });
     if (this.game.time - zb.shieldMsgAt > zb.data.shield.msgCooldown) {
       zb.shieldMsgAt = this.game.time;
-      this.game.floating?.spawn('¡Escudo!', zb.pos.x, 2.6 * zb.scale, zb.pos.z, 'neg');
+      this.game.floating?.spawn(zb.data.shield.msg ?? '¡Escudo!', zb.pos.x, 2.6 * zb.scale, zb.pos.z, 'neg');
     }
     this.game.bus.emit('zombie:blocked', { zombie: zb });
   }
@@ -486,7 +488,7 @@ export class ZombieSystem {
           if (zb.attackTarget === 0 && clear) {
             player.damage(zb.data.damage);
             if (d.playerKnockback) player.knockback(ux, uz, d.playerKnockback);
-          } else if (zb.attackTarget === 1 && zb.targetCell >= 0) game.build.damageCell(zb.targetCell, sdmg);
+          } else if (zb.attackTarget === 1 && zb.targetCell >= 0) game.build.damageCell(zb.targetCell, sdmg * (d.structureTypeMul?.[game.build.structures.get(zb.targetCell)?.type] ?? 1));
           else if (zb.attackTarget === 2 && zb.targetCell === -2) game.build.damageTransformer(sdmg);
           zb.cooldown = zb.data.attackCooldown;
           zb.strikeAt = game.time ?? 0;

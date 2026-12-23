@@ -1,10 +1,11 @@
 import { SCENARIO_DATA } from '../core/Scenario.js';
-import interactionsData from '../data/interactions.json';
 import { PHASE } from './DayNight.js';
 import { STATION, ROOMS_LIST, ROOM_BY_ID, roomLevel, globalLevel, inRoom } from './Station.js';
 import { YardBarrels } from './Barrels.js';
 import { Luigi } from '../entities/Luigi.js';
 import { Drone, droneAvailable } from '../entities/Drone.js';
+
+const interactionsData = SCENARIO_DATA.interactions;
 
 // Despacho del jefe: reformas de la comisaría por SALAS, compradas con los puntos del turno (se
 // pierden al acabarlo). Cada sala (station.json) agrupa sus mejoras; su nivel es la suma de los
@@ -415,7 +416,7 @@ export class Despacho {
       if (lvl === 0) this.drone.spawnAtBase();
       game.hud?.toast(lvl === 0 ? u.buyMsg : u.upgradeMsg, 5);
     }
-    return `🗄️ ${u.icon} ${u.name}${u.prices.length > 1 ? ` (nivel ${lvl + 1})` : ''}: ¡obra terminada! Comisaría nivel ${this.global}.`;
+    return `🗄️ ${u.icon} ${u.name}${u.prices.length > 1 ? ` (nivel ${lvl + 1})` : ''}: ¡obra terminada! ${SCENARIO_DATA.textos.nivel} ${this.global}.`;
   }
 
   /** Sala (datos de station.json) de una mejora, o null. */

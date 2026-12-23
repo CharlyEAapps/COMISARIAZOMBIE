@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import cfg from '../data/audio.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { RECIPES, renderRecipe } from './Synth.js';
 import { Music } from './Music.js';
 import { Mixer, cutoffFor } from './Mixer.js';
 import { Ambience } from './Ambience.js';
 import { roomAt, ROOM_BY_ID } from '../systems/Station.js';
 import { PHASE } from '../systems/DayNight.js';
+
+const cfg = SCENARIO_DATA.audio;
 
 const STORE_KEY = 'turno-de-noche.audio';
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -395,13 +397,13 @@ export class AudioSystem {
     bus.on('grenade:thrown', () => this.playAt('grenade_throw', P()));
     bus.on('zombie:hit', ({ zombie }) => this.playAt('hit_flesh', zombie.pos, HIT_OPTS));
     bus.on('zombie:attack', ({ zombie }) => this.zombieVoice(zombie, cfg.ambient.attackBoost));
-    bus.on('zombie:cast', ({ zombie, kind }) => this.playAt(CAST_SOUND[kind], zombie.pos));
+    bus.on('zombie:cast', ({ zombie, kind }) => this.playAt(zombie.data?.cast?.sound ?? CAST_SOUND[kind], zombie.pos));
     bus.on('luigi:bark', (e) => this.playAt('luigi_bark', e?.pos ?? this.game.despacho.luigi.pos));
     bus.on('luigi:yelp', (e) => this.playAt('luigi_yelp', e?.pos ?? this.game.despacho.luigi.pos));
     bus.on('weather:thunder', () => this.play('thunder'));
     bus.on('zombie:blocked', ({ zombie }) => this.playAt('hit_shield', zombie.pos));
     bus.on('zombie:killed', ({ type, x, z, selfDestruct }) => {
-      if (type === 'antidisturbios' || type === 'comisario') this.play('boss_death', x, z, BOSS_OPTS);
+      if (SCENARIO_DATA.zombies[type]?.boss) this.play('boss_death', x, z, BOSS_OPTS);
       else if (!selfDestruct) this.play(type === 'perro' ? 'dog_yelp' : 'zombie_death', x, z);
       if (!selfDestruct) this.later('body_fall', cfg.ambient.fallDelay, x, z);
     });

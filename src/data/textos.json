@@ -1,0 +1,15 @@
+{
+  "_comment": "Textos sueltos de la interfaz que nombran el escenario.",
+  "lemas": [
+    "Turno de doce horas. Las extras, ya si eso, el mes que viene.",
+    "Comisaría del Distrito 13. Atención al ciudadano (solo vivos).",
+    "Se ruega no morder al personal.",
+    "El comisario está de vacaciones. Indefinidamente."
+  ],
+  "tablon": "Tablón de la comisaría",
+  "nivel": "Comisaría nivel",
+  "luces": "Luces de la comisaría",
+  "lucesOn": "💡 Luces de la comisaría encendidas",
+  "barrilesAjenos": "🛢️ Los barriles son de la comisaría: no se venden",
+  "persianasAjenas": "🛡️ Las persianas son de la comisaría: no se venden"
+}

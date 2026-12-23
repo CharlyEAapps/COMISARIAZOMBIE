@@ -726,6 +726,26 @@
       "min": 0.1,
       "max": 1
     },
+    "whistle": {
+      "vol": 0.5,
+      "rate": 0.04,
+      "min": 0.4,
+      "max": 2,
+      "pri": 2,
+      "echo": 0.35
+    },
+    "school_bell": {
+      "vol": 0.55,
+      "rate": 0.02,
+      "min": 1,
+      "max": 1,
+      "pri": 3,
+      "echo": 0.4,
+      "duck": [
+        0.5,
+        1.2
+      ]
+    },
     "neighbour_scream": {
       "vol": 0.6,
       "rate": 0.05,

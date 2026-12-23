@@ -1,9 +1,10 @@
-import { SCENARIO } from '../core/Scenario.js';
+import { SCENARIO, SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from '../systems/DayNight.js';
 import { PIECE_PAGES } from '../systems/BuildSystem.js';
 import { WEAPON_IDS } from '../systems/WeaponSystem.js';
 import { isBossNight } from '../systems/WaveDirector.js';
-import interactions from '../data/interactions.json';
+
+const interactions = SCENARIO_DATA.interactions;
 
 const MEDKIT_TIME = interactions._medkit.useTime;
 
@@ -109,7 +110,7 @@ export class Hud {
       this.banner('¡Jefe abatido!', game.humor.pick('events.bossKilled'), 3.5);
     });
     bus.on('phase:noche', ({ night }) => {
-      if (isBossNight(game.waves.cfg.boss, night)) this.toast(game.humor.pick('events.bossWarning'), 8);
+      if (isBossNight(game.waves.cfg.boss, night)) this.toast(game.humor.pick(`events.bossWarning${game.humor.cfg.events[`bossWarning${night}`] ? night : ''}`), 8);
     });
   }
 

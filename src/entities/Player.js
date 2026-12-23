@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import playerData from '../data/player.json';
-import interactions from '../data/interactions.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import config from '../data/config.json';
 import { reloadPhases } from '../render/BlockyCharacter.js';
 import { resolveCircleVsGrid } from '../systems/Physics.js';
 import { weaponGeometry, WEAPON_SPECS, WEAPON_MATERIAL_OPTIONS } from '../render/WeaponModels.js';
 import { PlayerRig } from '../render/gfx/PlayerRig.js';
+
+const interactions = SCENARIO_DATA.interactions;
 
 const MEDKIT = interactions._medkit;
 const STRIDE = config.fx.player.stride;

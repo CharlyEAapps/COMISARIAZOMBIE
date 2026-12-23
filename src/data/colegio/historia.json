@@ -1,0 +1,264 @@
+{
+  "_comment": "Historia de 15 días del colegio, contada por la megafonía (misma estructura que story.json; los tiempos son los comunes). Los alumnos están de vacaciones y a salvo: todos los afectados son adultos.",
+  "bannerPrefix": "📻 Hoy en la megafonía:",
+  "speakers": {
+    "central": { "name": "Concha (Secretaría)", "icon": "📻" },
+    "directora": { "name": "Directora Valcárcel (contestador)", "icon": "📻" },
+    "catering": { "name": "Cuña de NutriCole", "icon": "📻" },
+    "recreo": { "name": "Radio Recreo", "icon": "📻" },
+    "genaro": { "name": "Genaro, el conserje", "icon": "📻" },
+    "ampa": { "name": "Audio del grupo del AMPA", "icon": "📻" },
+    "consejeria": { "name": "Consejería de Educación", "icon": "📻" },
+    "carlos": { "name": "Carlos (megafonía)", "icon": "📻" },
+    "postal": { "name": "Concha (Benidorm)", "icon": "📻" }
+  },
+  "ambientSpeakers": { "Secretaría": "central" },
+  "days": [
+    {
+      "day": 1,
+      "title": "Educación vial",
+      "lines": [
+        ["central", "Buenos días, Carlos. Soy Concha, de Secretaría. Vienes a dar la charla de educación vial, ¿verdad? Pues los alumnos se fueron ayer de vacaciones."],
+        ["central", "Tranquilo, están todos en casa, sanos y volviendo locos a sus abuelos. Los que no están bien son los profesores."],
+        ["central", "Ayer hubo comida de fin de curso del claustro. Desde el postre, arrastran los pies, gimen y se muerden. Al principio nadie notó nada raro."],
+        ["directora", "Ha llamado a la directora Valcárcel. Ahora mismo estoy reunida. Si es para quejarse, coja número. Piiii."],
+        ["central", "Yo teletrabajo desde 2020; nadie me ha dicho que vuelva. Te guío por megafonía. Lo primero: cierra las puertas, que hay corriente. Y claustro."]
+      ],
+      "night": [
+        ["central", "Primera noche, Carlos. Si alguien se te acerca con la boca abierta, no va a preguntarte una duda."]
+      ],
+      "call": {
+        "who": "ana",
+        "at": 30,
+        "text": "Carlos, estamos en casa de mi madre con Oliver. ¿No ibas solo a dar una charla?",
+        "reply": "Se ha alargado, Ana. Hay mucho turno de preguntas. Quedaos ahí y no abráis a nadie que huela a tiza."
+      }
+    },
+    {
+      "day": 2,
+      "title": "Lentejas Eternas",
+      "lines": [
+        ["central", "Sigues vivo, Carlos. Te he puesto un positivo en la lista. Es que no tengo otra cosa que poner."],
+        ["catering", "NutriCole presenta las Lentejas Eternas: el primer menú escolar que no caduca. Ni él, ni quien se lo come."],
+        ["recreo", "Radio Recreo, con don Amadeo, de Música. El menú de prueba lo cató el claustro entero. Yo no: llevo bocadillo desde 1994."],
+        ["central", "Yo tampoco, claro, que como en mi casa. Y tú no llegaste a tiempo. La impuntualidad salva vidas, Carlos."],
+        ["genaro", "(gruñido)… (tintineo de llaves)… (gruñido)."],
+        ["central", "Ese es Genaro, el conserje. Tiene copia de todas las llaves del colegio. Te lo digo por si tenías pensado dormir."]
+      ]
+    },
+    {
+      "day": 3,
+      "title": "El grupo del AMPA",
+      "lines": [
+        ["ampa", "Hola a todos, soy la presidenta. ¿Alguien sabe por qué los profesores están en el patio comiéndose a don Julián? Es por organizarnos con el regalo."],
+        ["central", "El AMPA ha venido a pedir explicaciones, Carlos. Se las han dado. Ahora ellos también gimen."],
+        ["ampa", "Grrrr. … Perdón, audio sin querer. … Grrrr."],
+        ["consejeria", "La Consejería no tiene constancia de ningún incidente en el centro. Tampoco tenía constancia del centro."],
+        ["central", "He pedido ayuda por la plataforma oficial. Me pide una contraseña con mayúscula, número y símbolo. La cambié ayer. Ya ha caducado."]
+      ]
+    },
+    {
+      "day": 4,
+      "title": "Protocolo",
+      "lines": [
+        ["consejeria", "Ante un brote en un centro escolar, el protocolo indica: ventilar las aulas y mantener la calma. Fin del protocolo."],
+        ["catering", "En NutriCole nos tomamos muy en serio la seguridad alimentaria. Por eso nuestros directivos traen la comida de casa."],
+        ["central", "He encontrado el contrato del comedor. Lo firmó la directora. A cambio, NutriCole pagaba la placa nueva de la entrada. De mármol."],
+        ["directora", "Ha llamado a la directora Valcárcel. Sigo reunida. Si es por lo del comedor, no hay nada por escrito. Piiii."],
+        ["central", "Sí que lo hay, tengo tres copias. Soy de Secretaría, Carlos: yo tengo tres copias de todo."]
+      ]
+    },
+    {
+      "day": 5,
+      "title": "El jefe de estudios",
+      "lines": [
+        ["central", "Malas noticias, Carlos: don Evaristo ha visto que no estás en ninguna aula. Y don Evaristo no soporta a la gente por los pasillos."],
+        ["central", "Es el jefe de estudios de Primaria. Lleva treinta años cuadrando horarios. Le queda un hueco esta noche, y eres tú."],
+        ["recreo", "En Radio Recreo hoy suena «Para Elisa» a la flauta. No por gusto: es lo único que hay grabado. Resistan."],
+        ["ampa", "¿Alguien ha visto a mi marido? Lleva chándal gris y gime. … Vale, sí, ya sé que son todos."],
+        ["central", "Viene con una pizarra por delante. Si lo tumbas, mira el horario que lleva en el bolsillo: me debe un puente desde 2011."]
+      ],
+      "boss": [
+        ["central", "Ahí está don Evaristo con su pizarra. Rodéalo, Carlos: siempre ha dado la espalda a la clase."]
+      ],
+      "bossNick": "Don Evaristo · treinta años cuadrando horarios"
+    },
+    {
+      "day": 6,
+      "title": "Parte de faltas",
+      "lines": [
+        ["central", "Don Evaristo ya descansa. Y yo tengo mi puente, firmado y sellado. Carlos, eres el mejor alumno que he tenido."],
+        ["consejeria", "Hemos detectado que hay una persona en el centro sin horario asignado. Debe abandonarlo o presentarse a las oposiciones."],
+        ["central", "Se refieren a ti. Les he dicho que eres el sustituto. Lo malo es que ahora te piden el certificado B2 de inglés."],
+        ["catering", "¿Lentejas otra vez? ¡Claro que sí! NutriCole: porque repetir no siempre es cosa de alumnos."],
+        ["recreo", "Los afectados siguen el horario al minuto: a las once salen al patio, a las once y media vuelven. Nunca habían sido tan puntuales."],
+        ["genaro", "(gruñido)… ¡pisado!… (gruñido)."],
+        ["central", "¡Genaro ha dicho «pisado»! Carlos, por lo que más quieras, no pises lo fregado."]
+      ]
+    },
+    {
+      "day": 7,
+      "title": "La reunión interminable",
+      "lines": [
+        ["central", "Una semana, Carlos. La directora sigue reunida desde el día de las lentejas. He mirado la agenda: en la reunión solo está ella."],
+        ["directora", "Ha llamado a la directora Valcárcel. Estoy reunida, y no es asunto suyo con quién. Hay eco, eso es todo. Piiii."],
+        ["recreo", "Encuesta del día: el 40 % del claustro está satisfecho con el menú. El otro 60 % ha pedido repetir. De nosotros."],
+        ["ampa", "Propongo hacer un fondo común para el regalo de fin de curso del profesorado. ¿Bozales les parecería mal?"],
+        ["central", "He encontrado las fotos de la comida. Primera fila, plato hondo, repitiendo dos veces: la directora Valcárcel. Ay, madre."]
+      ]
+    },
+    {
+      "day": 8,
+      "title": "Concurso de traslados",
+      "lines": [
+        ["central", "Carlos, te cuento un secreto: llevo veintidós años pidiendo el traslado a Benidorm. Este año salía la resolución. Este mes. Imagínate."],
+        ["consejeria", "La resolución del concurso de traslados se aplaza por causas ajenas a nuestra voluntad. Como cada año."],
+        ["central", "Veintidós años, Carlos. He visto pasar siete leyes de educación. Todas iban a ser la definitiva."],
+        ["catering", "NutriCole lamenta lo ocurrido y regala a cada familia afectada un vale de dos menús. Incluye lentejas."],
+        ["genaro", "(tintineo de llaves)… Carlos… (gruñido)… cierra… la luz."],
+        ["central", "Ya sabe tu nombre. Y ahorra energía. Hay directivos que no llegan a tanto."]
+      ]
+    },
+    {
+      "day": 9,
+      "title": "Nueva ley",
+      "lines": [
+        ["consejeria", "Aprobada la octava ley educativa. Los no-muertos se llamarán «personal con continuidad pedagógica»."],
+        ["central", "Tienen derecho a trienios, Carlos. Y como ya no se jubilan, el sistema de pensiones está encantado."],
+        ["recreo", "El profesor de Filosofía ha estado dos horas quieto delante de una puerta abierta. Eso ya lo hacía antes. Lo damos por sano."],
+        ["ampa", "Grrrr. … Grrrr. … ¿Quién ha puesto un pulgar arriba? Esto es serio. … Grrrr."],
+        ["central", "NutriCole dice que tiene el antídoto. Son croquetas. Hechas con las lentejas. Carlos, por favor, tú, de bocadillo."]
+      ]
+    },
+    {
+      "day": 10,
+      "title": "Secundaria",
+      "lines": [
+        ["central", "Hoy viene don Fermín, el jefe de estudios de Secundaria. Si don Evaristo era malo, este da clase a adolescentes. No le queda miedo."],
+        ["central", "Le han dicho que has usado el móvil en el centro. Es verdad, Carlos, te hemos oído hablar con tu mujer. Por megafonía."],
+        ["catering", "Nuestros abogados aclaran que en la etiqueta ponía «puede contener trazas de eternidad». Hay que leer las etiquetas."],
+        ["consejeria", "Se envía refuerzo al centro: una caja de tizas y un póster sobre la convivencia. Firmen el albarán."],
+        ["recreo", "Dedicamos la siguiente canción a don Fermín, de parte de todos los que dejó sin recreo. Somos muchos. Suena la flauta."]
+      ],
+      "boss": [
+        ["central", "Es don Fermín. No le discutas la nota, Carlos. Nadie se la ha subido nunca. Dale por detrás, que la pizarra es maciza."]
+      ],
+      "bossNick": "Don Fermín · nunca ha subido una nota"
+    },
+    {
+      "day": 11,
+      "title": "Del huerto a la mesa",
+      "lines": [
+        ["central", "Don Fermín, suspendido. Primera vez que lo suspenden a él. En el cuaderno llevaba tu nombre con un «le falta actitud»."],
+        ["recreo", "Conectamos con el director general de NutriCole, que hoy ha probado su producto en directo para demostrar que… vaya. Volvemos con la flauta."],
+        ["catering", "Lentejas Eternas: las come nuestro director general. Y a nuestro director general, su secretario."],
+        ["central", "En las escuelas de negocio lo llaman «cadena de valor». Aquí lo llamábamos cadena alimentaria. Iba para examen."],
+        ["consejeria", "La Consejería rescinde el contrato con NutriCole y abre concurso para un nuevo comedor. Se presenta una sola empresa: CoNutri."]
+      ]
+    },
+    {
+      "day": 12,
+      "title": "Tutoría",
+      "lines": [
+        ["central", "Carlos, ha llamado tu mujer a Secretaría. Le he dado cita para tutoría. Dice que no le coges el teléfono y que comes fatal."],
+        ["ampa", "Se convoca elección de nueva junta del AMPA. La actual junta se ha comido a la oposición. No es una metáfora."],
+        ["directora", "Ha llamado a la directora Valcárcel. La reunión termina el día 15. Que nadie toque mi sillón. Ni mi grapadora. Piiii."],
+        ["central", "Oigo la grapadora desde aquí, Carlos. Lleva doce días grapando. No quiero saber qué."],
+        ["recreo", "A petición de los oyentes, hoy no hay flauta. … El oyente era yo. Don Amadeo se da un respiro."]
+      ],
+      "call": {
+        "who": "ana",
+        "at": 34,
+        "text": "¡Por fin! He tenido que pedir cita en Secretaría. Una tal Concha dice que hablas poco pero te portas bien.",
+        "reply": "Concha me ha puesto dos positivos, Ana. Más de lo que me ponían a mí de pequeño. Voy bien."
+      }
+    },
+    {
+      "day": 13,
+      "title": "Martes y 13",
+      "lines": [
+        ["consejeria", "Un autobús escolar pasará a recoger a los supervivientes el día 16 a las nueve en punto. Imprescindible autorización firmada."],
+        ["central", "¿Autorización firmada por quién? Por la directora. ¿Y la directora? Reunida. Este país, Carlos, se va a acabar por falta de firmas."],
+        ["genaro", "(gruñido)… Carlos… (tintineo)… la llave buena… es la otra."],
+        ["central", "¡Genaro te ha dado un consejo! Eso no lo ha hecho con nadie en cuarenta años. Se me saltan las lágrimas."],
+        ["recreo", "Radio Recreo se despide: se acaba el bocadillo. Queda comida en el comedor, sí. Lentejas. Ha sido un placer. … Bueno. Quizá una cucharada."]
+      ]
+    },
+    {
+      "day": 14,
+      "title": "La víspera",
+      "lines": [
+        ["recreo", "(gruñido)… (flauta)… (gruñido)… (flauta)."],
+        ["central", "Era don Amadeo. Ahora afina mejor, eso hay que reconocerlo."],
+        ["central", "¡Carlos! ¡Ha salido la resolución! ¡Benidorm! ¡Plaza definitiva! Veintidós años, y me la dan la semana del fin del mundo."],
+        ["directora", "Ha llamado a la directora Valcárcel. Mañana levanto la sesión. Quiero a todo el claustro en el patio. Y al visitante, en el orden del día. Piiii."],
+        ["central", "El visitante eres tú, Carlos. Y «orden del día», en este colegio, últimamente quiere decir menú."]
+      ]
+    },
+    {
+      "day": 15,
+      "title": "Ruegos y preguntas",
+      "lines": [
+        ["central", "Último día, Carlos. Mañana, autobús. Yo ya tengo la maleta: bañador, sellos y las tres copias de todo."],
+        ["central", "Se ha abierto la puerta de Dirección. Llevaba quince días cerrada. Huele a lentejas y a colonia cara."],
+        ["directora", "Ha llamado a la directora Valcárcel. Ya no estoy reunida. Voy yo. Piiii."],
+        ["central", "Es ella. Traje burdeos, moño y puntero. Cada vez que lo levanta, el claustro entero se pone en pie. Es un don."],
+        ["central", "Aguanta hasta el amanecer y te firmo yo la autorización. Falsifico su firma desde 2003. Mejor que ella."]
+      ],
+      "night": [
+        ["central", "Última noche, Carlos. El autobús ya ha salido. Con el tráfico que hay, que es ninguno, llega a su hora."]
+      ],
+      "boss": [
+        ["central", "Doña Perpetua en persona. Trae el orden del día y solo tiene un punto. Que no te lo lea entero, Carlos."],
+        ["directora", "Se abre la sesión. Primer punto: el visitante. Grrr. Aprobado por unanimidad."]
+      ],
+      "bossNick": "Doña Perpetua Valcárcel · se levanta la sesión",
+      "call": {
+        "who": "oliver",
+        "at": 40,
+        "text": "Papá, ¿es verdad que estás encerrado en un cole en vacaciones? ¿Qué has hecho?",
+        "reply": "Llegar un día tarde, campeón. Que te sirva de lección: la puntualidad es importantísima."
+      }
+    }
+  ],
+  "ending": {
+    "title": "Amanecer del día 16",
+    "subtitle": "Fin de curso. Del tuyo, no.",
+    "paragraphs": [
+      "A las nueve en punto suena el timbre y entra en el patio un autobús escolar amarillo. Es la primera vez en la historia que la ruta llega a su hora.",
+      "Baja un señor de la Consejería, te felicita y te entrega un diploma: «Participación». Mal escrito: pone «Carlo». Te hace una foto para la web.",
+      "Concha sube con su maleta, sus sellos y sus tres copias de todo. Te da un beso, te pone el tercer positivo y te cuelga del cuello el micrófono de la megafonía: «Ahora Secretaría eres tú».",
+      "Cuando vas a subir, el conductor te pide la autorización firmada por tu padre, madre o tutor legal. Tienes un hijo y una hipoteca. El reglamento no distingue. El autobús se va sin ti.",
+      "Suena el móvil. Es Ana: «¿Vienes ya?». Le contestas lo de siempre: «Diez minutos, cariño». Al fondo, Oliver le cuenta a su abuela que a papá lo han castigado sin salir.",
+      "El colegio El Último Recreo sigue en pie por tres motivos: una secretaria que guarda copias de todo, un gato que nunca probó las lentejas y un agente que llegó un día tarde. Ese eres tú, Carlos."
+    ],
+    "bonusText": "Beca de la Consejería por servicios extraordinarios: +{bonus} puntos (sujeta a retención).",
+    "footer": "Consejería de Educación: el próximo autobús pasará «a principio de curso». No se especifica cuál.",
+    "continue": "Quedarse a repetir (modo infinito)"
+  },
+  "infinite": {
+    "titles": ["Curso de verano", "Repetidor", "Aquí Secretaría (tú)", "Postales de Concha", "El autobús, próximamente"],
+    "bulletins": [
+      ["carlos", "Atención, por favor. Soy Carlos. Que Carlos acuda a Secretaría. … Voy."],
+      ["carlos", "Parte de asistencia: Carlos, presente. Los demás, también, pero no contestan al pasar lista."],
+      ["carlos", "Se recuerda a… a mí, que no se corre por los pasillos. Salvo causa justificada. Hoy hay unas cuarenta."],
+      ["carlos", "Hoy de menú: bocadillo. Mañana: bocadillo. Quien quiera lentejas, que levante la mano. … Bajen las manos."],
+      ["carlos", "He aprobado mi propia charla de educación vial. Asistentes: uno. Preguntas: ninguna. Un éxito."],
+      ["postal", "Postal desde Benidorm, Carlos: mi nueva Secretaría tiene vistas al mar. Y una sola fotocopiadora. Atascada, claro."],
+      ["postal", "Carlos, cariño, ¿te abrigas? En ese pasillo hay mucha corriente. Y mucho claustro."],
+      ["postal", "Aquí también tenemos comedor. He traído el táper de casa. No me pillan otra vez."],
+      ["postal", "Te he puesto otro positivo. Ya llevas cuatro. Con cinco, te doy un sello con forma de estrella."],
+      ["postal", "Si ves a Genaro, dile que la llave que buscaba la tenía yo. Desde 2006. Me daba apuro."],
+      ["consejeria", "El próximo autobús está en camino. «En camino» es una expresión pedagógica."],
+      ["consejeria", "Se abre el plazo para solicitar la salida del centro. Se cerró ayer."],
+      ["consejeria", "Enhorabuena: su aislamiento ha sido convalidado por 40 horas de formación continua."],
+      ["consejeria", "Le recordamos que las vacaciones escolares son para los alumnos. Usted figura como material inventariable."],
+      ["directora", "Ha llamado a la directora Valcárcel. Lo de la noche 15 constará en acta. Atentamente, el acta. Piiii."],
+      ["directora", "Ha llamado a la directora Valcárcel. Ya no estoy reunida. Estoy repartida. Piiii."],
+      ["genaro", "(tintineo de llaves)… Carlos… (gruñido)… recién fregado."],
+      ["ampa", "Grrrr. … ¿Alguien tiene las fotos de la función? … Grrrr."],
+      ["catering", "Vuelve NutriCole, ahora CoNutri: los mismos ingredientes, distinto juzgado."],
+      ["recreo", "(gruñido)… (flauta)… (aplausos de alguien que no debería poder aplaudir)."]
+    ]
+  }
+}

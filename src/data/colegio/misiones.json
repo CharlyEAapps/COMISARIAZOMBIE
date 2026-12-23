@@ -1,0 +1,207 @@
+{
+  "_comment": "Misiones del colegio: los mismos tipos, tiempos y recompensas que missions.json, con sus textos y sus sitios (en celdas).",
+  "missions": {
+    "apagon": {
+      "text": "La compañía eléctrica corta la luz «por vacaciones escolares» al empezar la noche. Cambia los fusibles del cuadro eléctrico del interior en menos de {deadline} s.",
+      "forcedIntro": "La eléctrica avisó del corte por circular. Iba en una mochila. De un alumno. De 2016."
+    },
+    "concejal": {
+      "icon": "🧐",
+      "name": "El inspector en apuros",
+      "short": "Inspector",
+      "ui": {"who": "Robledo", "lost": "Inspector perdido"},
+      "text": "El inspector de Educación Robledo venía a revisar programaciones y se ha encaramado a algún sitio alto (contenedores o coches). Mantenlo con vida hasta el amanecer.",
+      "forcedIntro": "El inspector Robledo ha venido por sorpresa. La sorpresa se la ha llevado él.",
+      "start": [
+        "🧐 «¡Socorro! ¡Y quiero ver las programaciones!»",
+        "🧐 El inspector Robledo se ha subido {where}. Sigue tomando notas."
+      ],
+      "success": [
+        "El inspector sobrevive. En su informe pone: «ambiente de trabajo dinámico».",
+        "Robledo a salvo. Te pone un notable. Nunca pone sobresalientes."
+      ],
+      "fail": [
+        "El inspector Robledo ya no está. Su informe, por desgracia, sí.",
+        "Perdido el inspector. El claustro lo celebra con la boca llena."
+      ],
+      "ambient": [
+        "¡Esto no figura en el plan de centro!",
+        "¡Quiero ver las actas!... ¡Y una escalera!",
+        "¡La ratio! ¡Están incumpliendo la ratio!",
+        "¡Apunten que estoy en contra!"
+      ],
+      "hurt": [
+        "¡Ay! ¡Eso es una falta muy grave!",
+        "¡Me muerden el expediente!"
+      ],
+      "sites": [
+        {"x": 11.5, "z": 71, "y": 1.75, "where": "a un contenedor junto al césped"},
+        {"x": 20, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
+        {"x": 27, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
+        {"x": 49, "z": 54, "y": 1.45, "where": "al techo de un coche del patio delantero"},
+        {"x": 66, "z": 55, "y": 1.45, "where": "al techo de un coche del patio delantero"}
+      ]
+    },
+    "pruebas": {
+      "icon": "📝",
+      "name": "Los exámenes de septiembre",
+      "short": "Exámenes",
+      "ui": {"find": "Busca la caja de exámenes", "carry": "Llévala al almacén de material", "missing": "No llevas los exámenes", "done": "Exámenes a salvo"},
+      "text": "La caja con los exámenes de septiembre se ha quedado en el patio. Llévala al almacén de material antes del amanecer. Si te hacen daño, la sueltas.",
+      "start": [
+        "📝 Los exámenes de septiembre están en el patio. Los profesores no se la comen: ya saben lo que lleva.",
+        "📝 Alguien ha sacado los exámenes al patio. Nadie se ha copiado. Ni acercado."
+      ],
+      "success": [
+        "Exámenes a salvo. Trescientos alumnos te odiarán en septiembre.",
+        "Caja guardada. La pregunta 4 estaba mal. Como siempre."
+      ],
+      "fail": [
+        "Los exámenes se quedan en el patio. Aprobado general.",
+        "Caja sin entregar. En septiembre, plastilina."
+      ],
+      "drop": [
+        "¡Se te ha caído la caja!",
+        "¡Zas! Los exámenes por el suelo. El tipo B, mezclado con el tipo A."
+      ],
+      "pickup": [
+        "📝 Caja en brazos. Pesa como un trimestre.",
+        "📝 Cogida. No mires las respuestas."
+      ],
+      "sites": [[12, 72], [20, 80], [30, 85], [58, 80], [64, 74], [72, 70], [82, 62], [80, 86], [14, 60], [50, 90], [70, 53], [36, 54], [60, 91], [12, 55], [79, 72]]
+    },
+    "niebla": {
+      "forcedIntro": "El parte meteorológico prometía sol. Lo daba el de Religión: era cuestión de fe."
+    },
+    "solo_porra": {
+      "start": [
+        "🏏 Disparar está prohibido. El reglamento de convivencia pide «gestionar el conflicto de forma directa».",
+        "🏏 Solo cuerpo a cuerpo. Como en el patio, pero sin merienda."
+      ],
+      "success": [
+        "Noche entera a porrazos. En Educación Física, un diez.",
+        "Cuerpo a cuerpo impecable. El orientador quiere hablar contigo."
+      ]
+    },
+    "patrulla": {
+      "icon": "🚗",
+      "name": "El coche de la directora",
+      "short": "Coche",
+      "vehicle": {"type": "civil", "variant": "7a1f38"},
+      "ui": {"tape": "celo", "noTape": "Sin celo"},
+      "text": "La directora ha dejado su coche nuevo en el patio y quiere verlo entero al amanecer. Defiéndelo (hay celo y cartulina para {repairs} remiendos).",
+      "forcedIntro": "La directora ha aparcado su coche nuevo en el patio. En su plaza. Todas son su plaza.",
+      "start": [
+        "🚗 Coche nuevo en el patio. Lleva una pegatina: «Directora a bordo».",
+        "🚗 El coche de la directora está en el patio. Más te vale que siga pareciéndolo."
+      ],
+      "success": [
+        "Coche entero. La directora dirá que ya estaba rayado.",
+        "El coche sobrevive. Te ganas un positivo."
+      ],
+      "fail": [
+        "El coche ha pasado a ser un trabajo de plástica. Nota: un cinco.",
+        "Siniestro total. A Dirección, y con tus padres."
+      ],
+      "repaired": [
+        "🚗 Remiendo con celo y cartulina roja. Casi del mismo tono.",
+        "🚗 Puerta pegada con cola blanca. Dejar secar 24 horas."
+      ],
+      "sites": [
+        {"x": 38, "z": 54.5, "rot": 0},
+        {"x": 78, "z": 56, "rot": 0},
+        {"x": 60, "z": 85, "rot": 0},
+        {"x": 34, "z": 85, "rot": 0},
+        {"x": 19, "z": 72, "rot": 0}
+      ]
+    },
+    "gato": {
+      "name": "Croqueta, el gato del comedor",
+      "short": "Gato",
+      "ui": {"find": "Atrapa a Croqueta", "carry": "Llévalo dentro del colegio", "lost": "Croqueta perdido", "done": "Croqueta a salvo"},
+      "text": "Croqueta, el gato del comedor, anda suelto por el patio. Atrápalo y llévalo dentro del colegio antes de que haga honor a su nombre.",
+      "start": [
+        "🐈 Croqueta anda suelto por el patio. Es el único que nunca probó las lentejas; no lo pierdas.",
+        "🐈 Se oye un «miau». O un zombi muy educado."
+      ],
+      "success": [
+        "Croqueta a salvo. Te lo agradece arañándote el uniforme.",
+        "Gato rescatado. Ya manda más que tú en el colegio."
+      ],
+      "fail": [
+        "Croqueta ya no está. Hoy el menú pierde su única estrella.",
+        "El gato del comedor ha gastado su última vida. Y las seis anteriores."
+      ],
+      "caught": [
+        "🐈 Croqueta atrapado. Te mira con odio. Es amor.",
+        "🐈 En brazos. Ronronea. O te amenaza."
+      ],
+      "sites": [[12, 72], [20, 80], [30, 85], [58, 80], [64, 74], [72, 70], [82, 62], [80, 86], [14, 60], [50, 90], [70, 53], [36, 54]]
+    },
+    "hacienda": {
+      "name": "Auditoría de la Consejería",
+      "short": "Auditoría",
+      "text": "La Consejería audita el colegio esta noche: no puedes gastar ni un punto (nada de comprar, construir ni reparar).",
+      "forcedIntro": "Una auditora de la Consejería ha entrado al colegio. Los zombis se apartan a su paso.",
+      "start": [
+        "🧾 Auditoría en curso: hasta la tiza lleva número de serie.",
+        "🧾 La auditora cuenta los folios. Faltan dos. Te mira."
+      ],
+      "success": [
+        "Cuentas limpias. La auditora se va decepcionada.",
+        "Sin gastos. La Consejería te felicita y te recorta el presupuesto: ya ves que no hacía falta."
+      ],
+      "fail": [
+        "Gasto detectado: multa y curso obligatorio de 40 horas.",
+        "La auditora lo ha visto todo. Hasta lo del bote del café."
+      ],
+      "broken": [
+        "🧾 ¡Un gasto! La auditora lo apunta con alegría.",
+        "🧾 Gasto sin tres presupuestos. Inadmisible."
+      ]
+    },
+    "antidisturbios": {
+      "name": "Claustro extraordinario",
+      "short": "Claustro",
+      "type": "profesor_guardia",
+      "ui": {"done": "Claustro disuelto"},
+      "text": "Un claustro de {count} profesores de guardia viene a por el colegio con las pizarras por delante. Abátelos en menos de {timeLimit} s desde que aparezcan.",
+      "forcedIntro": "Se convoca claustro extraordinario. Orden del día: tú. Ruegos y preguntas: no habrá.",
+      "start": [
+        "🛡️ Se oyen pizarras arrastrándose por el patio. Vienen los de guardia.",
+        "🛡️ Los profesores de guardia van a buscarte. Traen pizarras y muy poca paciencia."
+      ],
+      "arrived": [
+        "🛡️ ¡Ha llegado el claustro! Flanquéalos o usa explosivos.",
+        "🛡️ Profesores de guardia a la vista. Sus pizarras paran las balas de frente."
+      ],
+      "success": [
+        "Claustro disuelto. Es la reunión más corta de la historia del centro.",
+        "Se levanta la sesión. Ellos, no."
+      ],
+      "fail": [
+        "El claustro sigue reunido. Van por el segundo punto del día.",
+        "Se agotó el plazo: habrá segunda convocatoria."
+      ]
+    },
+    "horas_extra": {
+      "icon": "🚪",
+      "name": "Jornada de puertas abiertas",
+      "short": "Puertas abiertas",
+      "text": "El colegio celebra su jornada de puertas abiertas: +{extraPct} % de zombis esta noche (las bajas se pagan ×1,5). Acaba antes de que se agote el reloj de la noche.",
+      "forcedIntro": "Alguien publicó la jornada de puertas abiertas hace un mes. Nadie la ha cancelado.",
+      "start": [
+        "🚪 Puertas abiertas: más visitas y las mismas ganas.",
+        "🚪 Llegan las familias interesadas. Muy interesadas."
+      ],
+      "success": [
+        "Jornada cerrada a su hora. Plazas vacantes: todas.",
+        "Puertas abiertas sin alargar la noche. La Consejería querrá repetir."
+      ],
+      "fail": [
+        "Te has pasado de hora. Las visitas siguen haciendo preguntas.",
+        "La jornada se ha alargado. Alguien ha pedido ver las aulas otra vez."
+      ]
+    }
+  }
+}

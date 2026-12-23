@@ -1,8 +1,9 @@
-import storyData from '../data/story.json';
-import familyData from '../data/familia.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
 import { Bag } from './Humor.js';
 import { captureRun } from '../save/RunSave.js';
+
+const storyData = SCENARIO_DATA.story, familyData = SCENARIO_DATA.familia;
 
 // Historia del turno contada por la radio (15 días con su final y después, modo infinito) y
 // llamadas de Ana y de Oliver. Solo lógica: emite 'story:show', 'story:stage' y 'story:hide' con

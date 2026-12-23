@@ -1,6 +1,7 @@
-import wavesData from '../data/waves.json';
-import zombieData from '../data/zombies.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
+
+const wavesData = SCENARIO_DATA.waves, zombieData = SCENARIO_DATA.zombies;
 
 /** Número de zombis de la noche n (función pura, testeable). */
 export function nightCount(cfg, n) {

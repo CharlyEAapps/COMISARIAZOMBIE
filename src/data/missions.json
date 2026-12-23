@@ -39,6 +39,7 @@
     "concejal": {
       "icon": "🎩",
       "name": "El concejal en apuros",
+      "ui": { "who": "Peláez", "lost": "Concejal perdido" },
       "short": "Concejal",
       "mode": "both",
       "w": 2,
@@ -65,6 +66,7 @@
     "pruebas": {
       "icon": "📦",
       "name": "Recuperar las pruebas",
+      "ui": { "find": "Busca la caja en el parking", "carry": "Llévalas al almacén", "missing": "No llevas las pruebas", "done": "Pruebas entregadas" },
       "short": "Pruebas",
       "mode": "optional",
       "w": 3,
@@ -118,6 +120,8 @@
     "patrulla": {
       "icon": "🚓",
       "name": "Proteger el coche patrulla",
+      "vehicle": { "type": "patrulla", "variant": "azul" },
+      "ui": { "tape": "cinta", "noTape": "Sin cinta americana" },
       "short": "Coche patrulla",
       "mode": "both",
       "w": 2,
@@ -141,6 +145,7 @@
     "gato": {
       "icon": "🐈",
       "name": "El gato del comisario",
+      "ui": { "find": "Atrapa a Bigotes", "carry": "Llévalo dentro de la comisaría", "lost": "Bigotes perdido", "done": "Bigotes a salvo" },
       "short": "Gato",
       "mode": "optional",
       "w": 2,
@@ -178,6 +183,7 @@
       "conflicts": ["solo_porra"],
       "icon": "🛡️",
       "name": "Horda de antidisturbios",
+      "ui": { "done": "Pelotón desmantelado" },
       "short": "Antidisturbios",
       "mode": "forced",
       "w": 2,

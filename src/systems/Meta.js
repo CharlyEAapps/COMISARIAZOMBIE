@@ -1,8 +1,8 @@
-import metaData from '../data/meta.json';
-import zombieData from '../data/zombies.json';
 import weaponsData from '../data/weapons.json';
-import { SCENARIO } from '../core/Scenario.js';
+import { SCENARIO, SCENARIO_DATA } from '../core/Scenario.js';
 import { SaveStore, addRecord, defaultSave, cleanInitials } from '../save/SaveStore.js';
+
+const metaData = SCENARIO_DATA.meta, zombieData = SCENARIO_DATA.zombies;
 
 /**
  * Medallas ganadas en una partida (función pura, testeable).

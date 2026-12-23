@@ -1,10 +1,11 @@
-import shopData from '../data/shop.json';
+import { SCENARIO_DATA, localize } from '../core/Scenario.js';
 import weaponsData from '../data/weapons.json';
-import interactions from '../data/interactions.json';
 import { PHASE } from './DayNight.js';
 import { WEAPON_IDS, tracksOf } from './WeaponSystem.js';
 import { UPGRADES, nextPrice } from './Despacho.js';
 import { ROOMS_LIST, roomMaxLevel } from './Station.js';
+
+const shopData = SCENARIO_DATA.shop, interactions = SCENARIO_DATA.interactions;
 
 const MEDKIT_MAX = interactions._medkit.max;
 const GRENADE = weaponsData._granada;
@@ -110,7 +111,7 @@ export class ShopSystem {
       // Las armas siguen en la lista aunque ya las tengas: así los números 1-9 no se mueven.
       if (d.price > 0) {
         items.push({
-          id: `weapon:${id}`, section: 'Armas', name: `${d.icon} ${d.name}`, desc: this.weaponDesc(d), flavor: d.flavor,
+          id: `weapon:${id}`, section: 'Armas', name: `${d.icon} ${d.name}`, desc: this.weaponDesc(d), flavor: localize(d.flavor),
           price: this.armPrice(d.price), state: W.has(id) ? 'owned' : null,
         });
       }

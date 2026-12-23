@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { raycastGrid } from './Physics.js';
 import { worldUniforms } from '../render/gfx/WorldShading.js';
 
@@ -11,12 +12,15 @@ function acidMaterial() {
       void main() { float n = texture2D(uNoiseT, vW * .55).r, m = texture2D(uNoiseT, vW * .9 + vec2(uTimeW * .05, -uTimeW * .04)).a, r = length(vU) + (n - .5) * .45;
         float a = smoothstep(1., .88, r); if (a < .01) discard; float rim = smoothstep(.55, .93, r);
         vec2 g = vW * 5.5, c = floor(g); float b = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 q = c + vec2(i, j); vec3 h = fract(sin(vec3(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)), dot(q, vec2(419.2, 371.9)))) * 43758.5); float t = fract(uTimeW * .55 + h.z * 7.), R = .32 * t; float d = length(g - q - h.xy); b += smoothstep(.06, 0., abs(d - R)) * (1. - t); }
-        vec3 col = mix(vec3(.10, .26, .02), vec3(.42, .95, .10), m * .8 + rim * .5) * (.30 + rim * .55) + vec3(.55, 1., .25) * b * .40; gl_FragColor = vec4(col, a * (.62 + rim * .3)); }`,
+        vec3 col = mix(${vec(LOOK.dark)}, ${vec(LOOK.light)}, m * .8 + rim * .5) * (.30 + rim * .55) + ${vec(LOOK.bubble)} * b * .40; gl_FragColor = vec4(col, a * (.62 + rim * .3)); }`,
   });
 }
 const MAX_BLOBS = 32;
 const MAX_PUDDLES = 24;
-const BLOB_COLOR = 0x9be03c;
+/** Colores del proyectil y del charco (los pone cada escenario en zombies._look.acid). */
+const LOOK = SCENARIO_DATA.zombies._look.acid;
+const BLOB_COLOR = Number(LOOK.blob);
+const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
 
 // Ácido de los escupidores: proyectiles en arco que dejan un charco temporal. El charco
 // quema al jugador que lo pisa y corroe las construcciones de su celda.

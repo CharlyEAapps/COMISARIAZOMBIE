@@ -1,0 +1,116 @@
+{
+  "_comment": "El claustro del colegio: todos adultos (los alumnos están de vacaciones y a salvo). `like` hereda el equilibrado de un tipo de zombies.json y aquí solo va lo que cambia.",
+  "zombies": {
+    "_look": {
+      "acid": { "blob": "0xe0852c", "dark": [0.24, 0.1, 0.02], "light": [0.95, 0.5, 0.1], "bubble": [1, 0.75, 0.3] }
+    },
+    "caminante": { "name": "Claustro", "models": ["profesor", "oficinista", "profesor", "jubilada", "chandal", "profesor", "obrero"] },
+    "ampa": {
+      "like": "corredor",
+      "name": "AMPA",
+      "models": ["ampa"],
+      "scale": 0.96,
+      "shirts": ["#c23b3b", "#d9a02e", "#3f7a5a", "#7a4a86", "#d97a5a"],
+      "pants": ["#35507a", "#4a4f5c", "#8a7a5c"],
+      "intro": "📋 AMPA: madres y padres que no se pierden una reunión. Rápidos, en grupo y con carpeta: vienen a recoger firmas y se llevan el brazo entero."
+    },
+    "cocinera": {
+      "like": "escupidor",
+      "name": "Cocinera",
+      "models": ["cocinera"],
+      "scale": 1.04,
+      "intro": "🍲 Cocineras: hoy hay lentejas, y mañana, y siempre. Las lanzan con el cucharón por encima de los sacos y el charco quema: muévete y ve a por ellas."
+    },
+    "conserje": {
+      "like": "tanque",
+      "name": "Conserje",
+      "models": ["conserje"],
+      "scale": 1.16,
+      "hp": 480,
+      "structureDamageMul": 2.4,
+      "structureTypeMul": { "puerta": 2 },
+      "skins": ["#7f8a70", "#8a8478"],
+      "intro": "🔑 Conserjes: tienen copia de todas las llaves, así que puertas, portones y persianas les duran la mitad. Mucha vida y te empujan: fuego concentrado o trampas."
+    },
+    "profe_gimnasia": {
+      "like": "gritona",
+      "name": "Profe de gimnasia",
+      "models": ["profe_gimnasia"],
+      "scale": 1.04,
+      "shirts": ["#2458a8", "#1f7a4a", "#a82f34", "#4a3a86"],
+      "pants": ["#1c2f5a", "#22282f"],
+      "cast": { "msg": "¡¡OTRA VUELTA AL PATIO!!", "sound": "whistle", "color": "0xffc42e" },
+      "intro": "📣 Profes de gimnasia: pitan y los de alrededor echan a correr como si contara para nota. Quítales el silbato los primeros."
+    },
+    "profesor_guardia": {
+      "like": "agente_antidisturbios",
+      "name": "Profesor de guardia",
+      "models": ["jefe_estudios"],
+      "scale": 1.02,
+      "shield": { "msg": "¡Pizarra!" },
+      "shirts": ["#5b6b4e", "#6b5540", "#4b5870"],
+      "pants": ["#2e3542", "#3e3328"]
+    },
+    "jefe_estudios": {
+      "like": "antidisturbios",
+      "name": "Jefe de estudios",
+      "models": ["jefe_estudios"],
+      "scale": 1.36,
+      "shield": { "msg": "¡Pizarra!" },
+      "shirts": ["#6b4526"],
+      "pants": ["#2b2622"]
+    },
+    "directora": {
+      "like": "comisario",
+      "name": "Directora",
+      "models": ["directora"],
+      "scale": 1.44,
+      "cast": { "types": ["profesor_guardia", "ampa", "caminante", "caminante"], "sound": "school_bell", "msg": "¡CLAUSTRO EXTRAORDINARIO!" }
+    },
+    "explosivo": { "intro": "💥 Explosivos: repitieron tres veces en el comedor. Revientan al morir o al alcanzarte y rompen barricadas: abátelos de lejos… o junto a sus compañeros de mesa." },
+    "reptador": { "intro": "🪱 Reptadores: llevan arrastrando el curso desde octubre. Van por el suelo y te agarran del tobillo: si te frenan, no te quedes a discutir." },
+    "perro": { "intro": "🐕 Perros: los de la finca de al lado, que ya eran así antes. Muy rápidos y en jauría, pero caen de dos ladridos. Luigi no los reconoce como familia." },
+    "sanitaria": { "name": "Enfermera", "intro": "💉 Enfermeras: curan a los zombis que tienen cerca, y sin justificante. Procuran no acercarse: ve a por ellas." },
+    "bombero": { "intro": "🚒 Bomberos: vinieron al simulacro de evacuación y nadie les dijo que había acabado. Ni el fuego ni las explosiones les impresionan. Al caer, revientan sus botellas de aire: que les pille acompañados." }
+  },
+  "waves": {
+    "night": {
+      "types": [
+        { "type": "caminante", "weight": 1, "fromNight": 1 },
+        { "type": "ampa", "weight": 0.25, "fromNight": 2, "perNight": 0.02, "maxWeight": 0.4 },
+        { "type": "reptador", "weight": 0.14, "fromNight": 2, "perNight": 0.01, "maxWeight": 0.22 },
+        { "type": "cocinera", "weight": 0.1, "fromNight": 3, "perNight": 0.02, "maxWeight": 0.25 },
+        { "type": "explosivo", "weight": 0.1, "fromNight": 3, "perNight": 0.02, "maxWeight": 0.25 },
+        { "type": "conserje", "weight": 0.05, "fromNight": 4, "perNight": 0.015, "maxWeight": 0.18 },
+        { "type": "perro", "weight": 0.16, "fromNight": 4, "perNight": 0.02, "maxWeight": 0.3 },
+        { "type": "profe_gimnasia", "weight": 0.035, "fromNight": 5, "perNight": 0.006, "maxWeight": 0.08 },
+        { "type": "sanitaria", "weight": 0.04, "fromNight": 6, "perNight": 0.006, "maxWeight": 0.09 },
+        { "type": "bombero", "weight": 0.06, "fromNight": 7, "perNight": 0.015, "maxWeight": 0.18 }
+      ]
+    },
+    "boss": {
+      "type": "jefe_estudios",
+      "title": "¡JEFE: EL JEFE DE ESTUDIOS!",
+      "sub": "Su pizarra para las balas de frente: flanquéalo o usa explosivos",
+      "byNight": {
+        "15": { "type": "directora", "title": "¡JEFA FINAL: LA DIRECTORA!", "sub": "Convoca claustro cada poco: córtale los refuerzos y no pares de moverte" }
+      }
+    }
+  },
+  "audio": {
+    "zombieVoices": {
+      "ampa": { "sound": "groan_high", "rate": 1.18 },
+      "cocinera": { "sound": "groan_high", "rate": 0.86 },
+      "conserje": { "sound": "groan_deep", "rate": 0.76, "vol": 1.2 },
+      "profe_gimnasia": { "sound": "groan", "rate": 1.08 },
+      "profesor_guardia": { "sound": "groan", "rate": 0.85 },
+      "jefe_estudios": { "sound": "groan_deep", "rate": 0.7, "vol": 1.3 },
+      "directora": { "sound": "groan_high", "rate": 0.74, "vol": 1.3 }
+    },
+    "stomp": {
+      "conserje": { "vol": 0.9, "rate": 1 },
+      "jefe_estudios": { "vol": 1.1, "rate": 0.9 },
+      "directora": { "vol": 1, "rate": 1.05 }
+    }
+  }
+}

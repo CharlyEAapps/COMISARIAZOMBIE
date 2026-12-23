@@ -33,10 +33,13 @@ export function parseCharacters(buffer) {
   }
   return out;
 }
-export async function loadCharacters(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Personajes: ${r.status}`);
-  DB = parseCharacters(await r.arrayBuffer());
+export async function loadCharacters(...urls) {
+  const files = await Promise.all(urls.map(async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`Personajes: ${r.status}`);
+    return parseCharacters(await r.arrayBuffer());
+  }));
+  DB = new Map(files.flatMap((m) => [...m]));
 }
 export const setCharacters = (db) => { DB = db; };
 /** Datos de un personaje; sin cargar (tests), un maniquí mínimo con los huesos de serie. */

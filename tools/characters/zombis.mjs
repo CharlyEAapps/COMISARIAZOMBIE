@@ -20,6 +20,9 @@ const faceCut = (line = 1.672, front = 0.055) => (x, y, z) => Math.max(line + Ma
 const teeth = (b, n = 5) => { for (let k = 0; k < n; k++) b.box((k - (n - 1) / 2) * 0.0085, 1.6235, 0.0865, 0.0065, 0.0075, 0.006, 0xd9cfae, { ao: 0, bevel: 0, mat: 'ceramica' }); };
 const belt = (b, y = 0.985, r = 0.147, c = 0x2a1d14) => { b.cyl(0, y, 0, r, r, 0.03, c, 18, { ao: 0, mat: 'goma' }); b.box(0, y, r - 0.004, 0.04, 0.032, 0.012, 0xc9a64a, { mat: 'metal' }); };
 
+/** Piezas comunes, para los personajes de otros escenarios (colegio.mjs). */
+export const KIT = { W, eyeGlow, skinPaint, zhead, zhands, zskin, shirt, pants, collar, shoes, hair, scalp, faceCut, teeth, belt };
+
 // ------------------------------------------------------------------ caminantes (5 vecinos)
 export function oficinista() {
   const A = anatomy({ belly: 0.25 });

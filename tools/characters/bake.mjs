@@ -1,4 +1,4 @@
-// Hornea todos los personajes: node tools/characters/bake.mjs [id…]  → src/assets/chars.bin
+// Hornea todos los personajes: node tools/characters/bake.mjs [id…]  → src/assets/chars.bin y chars-colegio.bin
 // (los que no se nombran se conservan de la última vez en .cache). Usa varios procesos.
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
@@ -126,22 +126,25 @@ async function run(id) {
 
 if (!isMainThread) run(workerData).then((s) => parentPort.postMessage(s), (e) => parentPort.postMessage(`!! ${workerData}: ${e.stack}`));
 else {
-  const { MODELS } = await import('./models.mjs');
+  const { MODELS, FILES } = await import('./models.mjs');
   const ids = Object.keys(MODELS), want = process.argv.slice(2).length ? process.argv.slice(2) : ids, q = [...want];
   await Promise.all(Array.from({ length: Math.min(q.length, Math.max(2, Math.floor(cpus().length / 2))) }, async () => {
     while (q.length) { const id = q.shift(); console.log(await new Promise((r) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: id }); w.once('message', r); w.once('error', (e) => r(`!! ${id} ${e.stack}`)); })); }
   }));
+  for (const [file, group] of Object.entries(FILES)) {
+  if (!group.some((id) => want.includes(id))) continue; // sin cambios en este archivo
   const metas = [], bins = [];
   let off = 0;
-  for (const id of ids) {
-    if (!existsSync(path.join(CACHE, `${id}.json`))) continue;
+  for (const id of group) {
+    if (!existsSync(path.join(CACHE, `${id}.json`))) throw new Error(`Falta ${id}: hornéalo todo una vez (node tools/characters/bake.mjs)`);
     const m = JSON.parse(readFileSync(path.join(CACHE, `${id}.json`), 'utf8')), b = readFileSync(path.join(CACHE, `${id}.bin`));
     m.off = off; const pad = (4 - (b.length % 4)) % 4;
     bins.push(b, Buffer.alloc(pad)); off += b.length + pad; metas.push(m);
   }
   let head = Buffer.from(JSON.stringify(metas)); head = Buffer.concat([head, Buffer.alloc((4 - (head.length % 4)) % 4, 32)]);
   const n = Buffer.alloc(4); n.writeUInt32LE(head.length);
-  writeFileSync(path.join(here, '../../src/assets/chars.bin'), Buffer.concat([n, head, ...bins]));
-  console.log(`chars.bin: ${((4 + head.length + off) / 1024).toFixed(0)} kB, ${metas.length} personajes`);
+  writeFileSync(path.join(here, '../../src/assets', file), Buffer.concat([n, head, ...bins]));
+  console.log(`${file}: ${((4 + head.length + off) / 1024).toFixed(0)} kB, ${metas.length} personajes`);
+  }
 }
 void BONES; void s2l;

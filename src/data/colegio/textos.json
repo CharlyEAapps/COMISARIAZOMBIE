@@ -1,0 +1,226 @@
+{
+  "_comment": "Textos del colegio. `palabras`: parejas [de, a] que adaptan los textos comunes que nombran la comisaría (en orden: primero las más largas). El resto se mezcla encima. `flavors`: humor de los artículos de la tienda por id.",
+  "palabras": [
+    ["Esta comisaría no", "Este colegio no"],
+    ["de la comisaría", "del colegio"],
+    ["a la comisaría", "al colegio"],
+    ["La comisaría", "El colegio"],
+    ["la comisaría", "el colegio"],
+    ["¿Comisaría?", "¿Colegio?"],
+    ["Café de comisaría", "Café de sala de profesores"],
+    ["Comisaría nivel", "Colegio nivel"],
+    ["tres comisarios", "tres directores"],
+    ["Como el comisario", "Como la directora"],
+    ["del comisario", "de la directora"],
+    ["el comisario", "la directora"],
+    ["Mari Luz", "Concha"],
+    ["(despacho del jefe)", "(Dirección)"],
+    ["Despacho del jefe", "Dirección"],
+    ["Almacén de pruebas", "Almacén de material"],
+    ["Reforma de la armería", "Reforma del laboratorio"],
+    ["Abrir la armería", "Abrir el laboratorio (armas)"],
+    ["en la armería", "en el laboratorio"],
+    ["Calabozos reforzados", "Aula de castigo reforzada"],
+    ["dentro de los calabozos", "dentro del aula de castigo"],
+    ["El suelo del pasillo central", "El suelo del pasillo de las aulas"],
+    ["Radar de la centralita", "Radar de Secretaría"],
+    ["Antidisturbios abatido", "Jefe de estudios abatido"]
+  ],
+  "textos": {
+    "lemas": [
+      "Colegio El Último Recreo. Cerrado por vacaciones. Los profesores no se han enterado.",
+      "Plazas limitadas. Salidas, más.",
+      "Se ruega no morder al personal docente.",
+      "Venías a dar una charla de educación vial.",
+      "Quien no supere la noche, recupera en septiembre."
+    ],
+    "tablon": "Tablón de anuncios"
+  },
+  "familia": {},
+  "meta": {},
+  "shop": {
+    "shops": {
+      "armeria": { "name": "Laboratorio", "icon": "🧪", "subtitle": "Armas, munición y mejoras. No tocar los mecheros." },
+      "enfermeria": { "subtitle": "Curas, protección y una manzanilla" },
+      "almacen": { "name": "Almacén de material", "subtitle": "Material de construcción, trampas y cartulinas" },
+      "despacho": { "name": "Dirección", "subtitle": "Reforma el colegio sala a sala (solo durante este turno)" }
+    }
+  },
+  "flavors": {
+    "botiquin": "Tiritas de dinosaurios y agua oxigenada. Escuece, pero mola.",
+    "curacion": "El remedio del colegio para todo: un poco de hielo y a clase.",
+    "chaleco": "Estaba en objetos perdidos, entre dos paraguas y una bufanda.",
+    "vida_max": "Test de Cooper, potro y plinto. El que sobrevive, aprueba.",
+    "unlock:puerta:0": "La llave la tiene el conserje. Ese es exactamente el problema.",
+    "unlock:barricada:1": "Chapas del quiosco de los bocadillos. Todavía huelen a chorizo.",
+    "unlock:sacos:1": "Arena del foso de salto de longitud. Doble de arena, doble de lumbalgia.",
+    "unlock:pinchos:0": "Chinchetas del tablón, tamaño familiar.",
+    "unlock:cepo:0": "El invento con el que alguien ganó la feria de ciencias. Segundo premio: otro cepo.",
+    "unlock:mina:0": "Trabajo de tecnología. Le pusieron un notable: no era para casa.",
+    "unlock:barricada:2": "Del nuevo gimnasio, en obras desde hace seis años. Por fin sirve para algo.",
+    "unlock:puerta:1": "Como la de la sala de profesores en el recreo: no la abre nadie.",
+    "unlock:pinchos:1": "Compases de acero. Ya no los venden así. Por algo sería.",
+    "unlock:cepo:1": "Muelle reforzado. No metas el dedo para comprobarlo.",
+    "unlock:alambre:0": "Sobró de la valla del huerto escolar. Los conejos aún hablan de ello.",
+    "unlock:barril:0": "Del laboratorio. Etiqueta: 'Experimento 7. No agitar'. Ya.",
+    "unlock:foco:0": "Del salón de actos. Han visto cuarenta funciones de Navidad: están curados de espanto.",
+    "unlock:generador:0": "El de la fiesta de fin de curso. Huele fatal, pero menos que el claustro.",
+    "unlock:valla:0": "Práctica de circuitos de Tecnología. Subir la nota también daba calambre.",
+    "unlock:torreta:0": "El proyecto de robótica. El tribunal pidió algo «con salida laboral».",
+    "unlock:alambre:1": "Más pinchos por metro. En el proyecto educativo figura como 'elemento de convivencia'.",
+    "unlock:valla:1": "Más voltios. La factura, a nombre de la directora.",
+    "unlock:torreta:1": "La versión pesada. Como la asignatura.",
+    "kit_reparacion": "Celo, cola blanca y mucha fe en las manualidades."
+  },
+  "interactions": {
+    "radio": { "label": "Escuchar la megafonía" },
+    "archivador": {
+      "label": "Revisar expedientes académicos",
+      "effect": {
+        "loot": [
+          { "w": 5, "points": 35, "msg": "📁 Matrícula de honor sin reclamar: +35" },
+          { "w": 3, "points": 70, "msg": "📁 El dinero de la excursión que nunca se hizo: +70" },
+          { "w": 2, "intel": true, "msg": "📁 Un parte de asistencia de la horda" }
+        ]
+      }
+    },
+    "taquilla": {
+      "effect": {
+        "loot": [
+          { "w": 3, "medkit": 1, "msg": "🩹 Has encontrado un botiquín" },
+          { "w": 4, "points": 40, "msg": "💰 El bote del café de los profesores: +40" },
+          { "w": 2, "points": 90, "msg": "💰 Un sobre: «viaje de fin de curso»: +90" },
+          { "w": 3, "msg": "🧦 Solo hay un chándal del curso 98-99" }
+        ]
+      }
+    },
+    "pizarra_casos": { "label": "Aceptar los deberes de la noche" },
+    "mision_caja": { "label": "Coger la caja de exámenes" },
+    "mision_entrega": { "label": "Guardar los exámenes en el almacén" },
+    "mision_gato": { "label": "Atrapar a Croqueta" },
+    "mision_coche": { "label": "Remendar el coche con celo y cartulina" },
+    "_calls": [
+      { "text": "📞 «¿Secretaría? Llamo por la matrícula. ¿Cómo que han subido las plazas vacantes?»" },
+      { "text": "📞 «Le llamo de su editorial: este año los libros vuelven a cambiar. El temario, no.»" },
+      { "text": "📞 «Mi vecino es profesor y está mordiendo el buzón. ¿Eso es por la programación didáctica?»" },
+      { "text": "📞 «Hola, ha llamado a la directora. Le dejo algo en Dirección. No es un parte.»", "points": 50 },
+      { "text": "📞 «Aquí Secretaría, te paso la lista de asistencia:»", "intel": true },
+      { "text": "📞 Solo se oye respirar… y un gruñido. O el profesor de Lengua, o el de Matemáticas. Cuelgas." },
+      { "text": "📞 «¿Aquí es lo de las clases de refuerzo? Necesito refuerzos.»" },
+      { "text": "📞 «Quería justificar una falta. La mía. Es que me han mordido.»" },
+      { "text": "📞 «Encuesta de calidad educativa: del 1 al 10, ¿cómo valoraría el apocalipsis?»" },
+      { "text": "📞 «Soy del grupo del AMPA. No, no quiero nada. Es para añadirte al grupo.»" },
+      { "text": "📞 «Le ofrecemos una pizarra digital. La anterior ya se la comieron, ¿verdad?»" }
+    ]
+  },
+  "humor": {
+    "radio": {
+      "night": [
+        "📻 Secretaría: recordamos que morder al compañero es falta grave. Rellene el parte de incidencias por triplicado.",
+        "📻 Secretaría: el colegio está cerrado por vacaciones. Los profesores siguen viniendo. Eso es vocación.",
+        "📻 Secretaría: se ha encontrado una mano en objetos perdidos. Si es suya, venga a recogerla. Con la otra.",
+        "📻 Secretaría: la reunión de esta noche tiene quórum. Demasiado.",
+        "📻 Secretaría: rogamos al claustro que no corra por los pasillos. El claustro no ha confirmado asistencia. Pero viene.",
+        "📻 Secretaría: el menú de mañana es lentejas. El de pasado, también. El de siempre, también.",
+        "📻 Secretaría: si oye un silbato, corra. Si oye dos, corra más. El de gimnasia pone nota.",
+        "📻 Secretaría: el conserje tiene copia de todas las llaves. De todas. Se lo digo sin ánimo de alarmar.",
+        "📻 Secretaría: el grupo del AMPA tiene trescientos mensajes sin leer. Todos dicen «grrr». Dos son audios.",
+        "📻 Secretaría: el seguro escolar cubre caídas en el patio. 'Ser devorado' es actividad extraescolar.",
+        "📻 Secretaría: Carlos, tú no estás en plantilla. A efectos legales, eres una visita. Ponte la pegatina.",
+        "📻 Secretaría: Carlos, si te preguntan por la programación didáctica, sal corriendo. Con o sin zombis.",
+        "📻 Secretaría: Carlos, he mirado tu horario. No tienes horas libres. Ni horas de salida.",
+        "📻 Secretaría: la ratio de esta noche es de cuarenta por agente. El sindicato pide que baje a treinta y cinco.",
+        "📻 Secretaría: un zombi no es un alumno: no le mandes copiar cien veces nada. No tiene tiempo ni dedos.",
+        "📻 Secretaría: el simulacro de evacuación ha sido un éxito. No ha vuelto nadie. Bueno, sí.",
+        "📻 Secretaría: los de guardia, a su puesto. Uy. Ya van. Qué puntuales, para una vez.",
+        "📻 Secretaría: la fotocopiadora se ha atascado. Es lo único normal que ha pasado esta semana.",
+        "📻 Secretaría: el profesor de Filosofía se pregunta si está muerto. Los demás ya no se preguntan nada.",
+        "📻 Secretaría: ha llegado una queja por ruidos. Firmada por la residencia. Con los dientes.",
+        "📻 Secretaría: según el informe PISA, somos los últimos en Matemáticas y los primeros en supervivencia. Por uno.",
+        "📻 Secretaría: Carlos, apunta bien, cielo, que la bala la paga la partida de excursiones.",
+        "📻 Secretaría: el orientador recomienda al claustro «dejar atrás lo que les come por dentro». No ha ido bien.",
+        "📻 Secretaría: Carlos, ha llamado tu suegra. Le he dicho que estás en una reunión de padres. Se ha compadecido."
+      ],
+      "day": [
+        "📻 Secretaría: buenos días. Hoy toca corregir. A tiros, ya lo hicimos anoche; ahora, las barricadas.",
+        "📻 Secretaría: el colegio está de puertas abiertas. Por favor, ciérrelas.",
+        "📻 Secretaría: la directora sigue reunida. Lleva tres días. Nadie se atreve a preguntar con quién.",
+        "📻 Secretaría: el recreo dura media hora. El suyo, hasta que anochezca.",
+        "📻 Secretaría: repare las barricadas de día. De noche el presupuesto es el mismo y los tutores no.",
+        "📻 Secretaría: la Consejería anuncia un plan de choque. El choque, de momento, lo pone usted.",
+        "📻 Secretaría: hoy hay plastilina, cartulina y munición. No las mezcle.",
+        "📻 Secretaría: el buzón de sugerencias está lleno. Son todo mordiscos.",
+        "📻 Secretaría: los alumnos están todos en casa y perfectamente. Sus abuelos, no tanto."
+      ]
+    },
+    "dayBanner": [
+      "Repara, compra y prepárate. Y no corras por los pasillos.",
+      "Suena el timbre. Los zombis duermen. El grupo del AMPA, no.",
+      "Hora del recreo: media hora para reparar el colegio.",
+      "Desayuno de campeones: café de sala de profesores y munición.",
+      "Buenos días, Carlos. Sigues sin poder salir sin autorización.",
+      "Arriba, Carlos: repara, compra y prepárate.",
+      "Carlos, pasa lista. Contigo ya están todos.",
+      "Primera hora: barricadas. Segunda hora: barricadas."
+    ],
+    "dawn": [
+      "Boletín de notas: {kills} suspensos, 0 reclamaciones.",
+      "Parte de asistencia: {kills} faltas. Todas justificadas.",
+      "{kills} profesores menos en plantilla. La Consejería lo llama 'optimizar recursos'.",
+      "{kills} tutorías atendidas en una noche. Récord del centro.",
+      "Se amortizan {kills} plazas. La tuya sigue siendo de interino.",
+      "Evaluación de la noche: progresa adecuadamente. Ellos, {kills} menos, no."
+    ],
+    "death": [
+      "Informe del centro: causa de la baja, «exceso de claustro».",
+      "Calificación final: necesita mejorar.",
+      "Te quedas sin recreo. Para siempre.",
+      "Has pasado a formar parte del claustro. Con plaza fija, por fin.",
+      "Suspenso. Hay recuperación: pulsa «Reintentar».",
+      "La directora pondrá tu foto en la orla. En la fila de atrás.",
+      "Expediente cerrado. En actitud, un diez. En supervivencia, un cuatro con nueve.",
+      "Tu sustituto llegará a mediados de noviembre. Como todos.",
+      "Baja por enfermedad laboral. Muy contagiosa, últimamente.",
+      "Aquí yace Carlos. Vino a dar una charla de educación vial y no miró a ambos lados.",
+      "Concha ha rellenado tu parte: «Carlos. Buen chico. Se portaba bien. Hablaba poco».",
+      "Ana pregunta si eso quiere decir que esta noche tampoco vienes a cenar.",
+      "El agente Carlos causa baja. El seguro escolar no cubre a visitantes.",
+      "Descanse en paz el agente Carlos. Por fin, vacaciones de profesor.",
+      "Tranquilo: mañana te reincorporas. Como profesor de guardia."
+    ],
+    "quips": {
+      "caminante": ["Esto… entra en el examen…", "¿Alguna… pregunta?", "Me faltaban… tres trienios…", "Abran el libro… por la página…", "Silencio… en la última fila…", "Yo… era interino…", "¿Quién ha… tirado eso?", "Ya sonará… el timbre…"],
+      "ampa": ["¡Lo voy a poner… en el grupo!", "¿Quién se queda… con la carpeta?", "¡Yo solo venía… a la tutoría!", "¡Mi hijo… saca dieces en casa!", "Faltaba… tu firma…"],
+      "cocinera": ["¿No quieres… repetir?", "¡Pues eso… se come!", "Llevaba… mucho hierro…", "Hoy… de postre… fruta…"],
+      "conserje": ["¡Que está… recién fregado!", "¿Quién cierra… ahora?", "La llave buena… era la otra…", "Mi… fregona…"],
+      "profe_gimnasia": ["Tirón… en el isquio…", "¡Piii…!", "Mañana… chándal limpio…", "Eso no… puntúa…"],
+      "profesor_guardia": ["A mí… no me tocaba guardia…", "¡La pizarra… era digital!", "Que me… sustituya otro…", "Cambio… esta guardia… por dos…"],
+      "jefe_estudios": ["El horario… estaba… bien…", "¡Le abro… un expediente!", "Esto… constará en acta…", "¿Quién hará… ahora… las guardias?"],
+      "directora": ["¡Queda usted… expulsado!", "Se levanta… la sesión…", "¿Quién firma… ahora… los boletines?", "Ruegos… y preguntas…"],
+      "explosivo": ["Uy, perdón", "No debí repetir de lentejas", "¡Sorpresa!", "Era gas, era gas", "Me siento… liberado"],
+      "sanitaria": ["Un poco de hielo… y a clase", "¿Traes… la autorización?", "Era… mi noveno recreo seguido", "Siguiente…"],
+      "bombero": ["Falsa… alarma…", "Punto de encuentro… el patio…", "El simulacro… se me ha ido de las manos", "¿Y el extintor…?"],
+      "reptador": ["Al menos… no me duelen los pies", "Rodilla en tierra… bueno, no", "Ha sido un golpe bajo", "Voy arrastrando… tres asignaturas"]
+    },
+    "bossNames": [
+      "Don Evaristo · treinta años cuadrando horarios",
+      "Don Fermín · nunca ha subido una nota",
+      "Don Leandro · coordinador de coordinadores",
+      "Don Ramiro · 30 años de guardias de patio",
+      "Don Anselmo · tutor de los que se quedan"
+    ],
+    "events": {
+      "transformerHit": ["Si se va la luz, se paga de la partida de excursiones.", "La compañía eléctrica ya ha abierto incidencia. Plazo: el curso que viene.", "El transformador no tiene seguro escolar. Tú tampoco."],
+      "transformerDown": ["La compañía eléctrica atenderá su aviso en 3-5 días lectivos.", "Mira el lado bueno: a oscuras no se ven los murales."],
+      "generatorDown": ["El seguro no cubre 'travesuras de no-muertos'.", "Huele a diésel y a suspenso."],
+      "turretEmpty": ["El proyecto de robótica se ha quedado sin material.", "Ha agotado su cupo de balas del trimestre."],
+      "bossWarning": [
+        "📻 Secretaría: viene el jefe de estudios con una pizarra. No, no es para explicarte nada.",
+        "📻 Secretaría: el jefe de estudios quiere verte en su despacho. Como no vas, viene él.",
+        "📻 Secretaría: alguien ha hablado en clase y el jefe de estudios cree que has sido tú."
+      ],
+      "bossWarning15": ["📻 Secretaría: se ha levantado la sesión. La directora baja al patio. Y no a por el bocadillo."],
+      "bossKilled": ["Su plaza sale a concurso de traslados.", "Por fin una guardia tranquila.", "Expediente cerrado. El suyo.", "Que conste en acta."]
+    }
+  }
+}

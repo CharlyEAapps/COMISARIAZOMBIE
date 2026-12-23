@@ -1,5 +1,7 @@
-import humorData from '../data/humor.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
+
+const humorData = SCENARIO_DATA.humor;
 
 /**
  * Bolsa de frases sin repetición: baraja la lista y la recorre entera antes de volver a

@@ -1,5 +1,7 @@
-import data from '../data/interactions.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
+
+const data = SCENARIO_DATA.interactions;
 
 const DEFAULTS = data._defaults;
 
@@ -97,7 +99,7 @@ export class InteractionSystem {
 
   label(it) {
     const d = it.def;
-    if (d.effect.toggleLights) return !this.game.power.generator ? 'Luces de la comisaría' : this.game.power.lightsOn ? 'Apagar las luces' : 'Encender las luces';
+    if (d.effect.toggleLights) return !this.game.power.generator ? SCENARIO_DATA.textos.luces : this.game.power.lightsOn ? 'Apagar las luces' : 'Encender las luces';
     if (d.effect.toggleDoor) return this.game.build.structures.get(it.cell)?.open ? 'Cerrar puerta' : 'Abrir puerta';
     if (d.effect.repairTransformer) {
       const t = this.game.build.transformer;
@@ -185,7 +187,7 @@ export class InteractionSystem {
     if (e.cameras) msg = this.camerasMessage();
     if (e.toggleLights) {
       game.power.lightsOn = !game.power.lightsOn;
-      msg = game.power.lightsOn ? '💡 Luces de la comisaría encendidas' : '🌑 Luces apagadas';
+      msg = game.power.lightsOn ? SCENARIO_DATA.textos.lucesOn : '🌑 Luces apagadas';
     }
     if (e.skipDay) game.dayNight.skipDay();
     if (e.objective) {

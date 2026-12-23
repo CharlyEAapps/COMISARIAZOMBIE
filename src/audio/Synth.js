@@ -210,6 +210,26 @@ export const RECIPES = {
   dog_bark: [0.35, (k) => { k.groan(0, 0.16, 330, 210, [[900, 4, 1], [2100, 5, 0.6]], 0.7, 0.7); k.thump(0, 220, 120, 0.1, 0.4); }],
   luigi_bark: [0.3, (k) => { k.groan(0, 0.11, 780, 560, [[1700, 4, 1], [3300, 5, 0.6]], 0.55, 0.5); }],
   luigi_yelp: [0.45, (k) => { k.groan(0, 0.32, 1100, 620, [[2000, 5, 1], [3600, 6, 0.4]], 0.45, 0.2); }],
+  // Silbato de árbitro: dos tonos juntos que baten, con el trino de la bola. Pitido corto y pitido largo.
+  whistle: [1.35, (k) => {
+    for (const [t, d] of [[0, 0.16], [0.24, 0.95]]) {
+      for (const f of [2350, 2480, 4850]) {
+        const o = k.osc('sine', f, t, d + 0.03, f * 0.985), trill = k.osc('sine', 34, t, d + 0.03), depth = k.ctx.createGain();
+        depth.gain.value = f * 0.022;
+        trill.connect(depth); depth.connect(o.frequency);
+        k.chain(o, k.env([[t, 1e-4], [t + 0.02, f > 4000 ? 0.05 : 0.2], [t + d - 0.05, f > 4000 ? 0.04 : 0.18], [t + d, 1e-4]]));
+      }
+      k.burst(t, d, 'bandpass', 2700, 3, 0.1);
+    }
+  }],
+  // Timbre de colegio: martillo golpeando la campana unas 14 veces por segundo.
+  school_bell: [1.8, (k) => {
+    for (let i = 0; i < 20; i++) {
+      const t = i * 0.07;
+      for (const [f, a] of [[1180, 0.16], [2790, 0.09], [4330, 0.04]]) k.chain(k.osc('sine', f, t, 0.38), k.perc(t, 0.001, a, i === 19 ? 0.37 : 0.14));
+      k.burst(t, 0.012, 'highpass', 4200, 0.7, 0.07);
+    }
+  }],
   summon_horn: [1.6, (k) => { k.groan(0, 1.4, 150, 148, [[450, 3, 1], [900, 4, 0.7], [1800, 5, 0.3]], 0.55, 0.15); k.groan(0.1, 1.3, 225, 222, [[600, 3, 1], [1200, 4, 0.6]], 0.35, 0.1); }],
   thunder: [3.2, (k) => { k.burst(0, 0.25, 'highpass', 1200, 0.7, 0.5); k.burst(0.05, 2.9, 'lowpass', 160, 0.6, 0.9); k.thump(0.02, 70, 28, 1.6, 0.8); }],
   boss_roar: [2.0, (k) => k.groan(0, 1.9, 60, 45, [[300, 3, 1], [800, 4, 0.6], [1600, 5, 0.25]], 0.8, 0.8)],

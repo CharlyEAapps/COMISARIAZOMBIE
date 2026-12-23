@@ -50,11 +50,12 @@ import { Menus } from '../ui/Menus.js';
 import { TouchControls } from '../input/TouchControls.js';
 import { ThreatIndicators } from '../ui/ThreatIndicators.js';
 import { GamepadInput } from '../input/GamepadInput.js';
-import zombieData from '../data/zombies.json';
 import { ShopPanel } from '../ui/ShopPanel.js';
 import { WEAPON_IDS, assistParams } from '../systems/WeaponSystem.js';
 import { Player } from '../entities/Player.js';
 import { assistBarrel } from '../systems/Barrels.js';
+
+const zombieData = SCENARIO_DATA.zombies;
 
 export const STATE = { MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', GAMEOVER: 'gameover' };
 

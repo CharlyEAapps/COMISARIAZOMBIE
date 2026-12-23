@@ -137,6 +137,12 @@ export class Menus {
     return `<div class="scenarios" role="group" aria-label="Escenario">${cards}</div>`;
   }
 
+  /** Vista clásica o primera persona. */
+  viewPicker() {
+    const fps = this.game.fp?.enabled, b = (v, on, icon, t) => `<button class="${on ? 'on' : ''}" data-view="${v}" aria-pressed="${on}">${icon} ${t}</button>`;
+    return `<div class="views" role="group" aria-label="Vista">${b('clasica', !fps, '🎥', 'Vista clásica')}${b('fps', fps, '👁️', 'Primera persona <small>prueba</small>')}</div>`;
+  }
+
   screen_main() {
     const m = this.game.meta;
     const best = m.records[0];
@@ -146,6 +152,7 @@ export class Menus {
       <div class="menu-title"><h1>Turno de noche</h1><p>${esc(tag)}</p></div>
       <div class="panel menu-box">
         ${this.scenarioPicker()}
+        ${this.viewPicker()}
         ${save ? `<button class="btn big" data-act="continue">▶ Continuar turno <span class="key">Enter</span><small class="btn-sub">Día ${save.night} · ${save.points} puntos · ${save.nights} ${save.nights === 1 ? 'noche superada' : 'noches superadas'}</small></button>
         <button class="btn ghost" data-act="new">${this.newArmed ? '¿Seguro? Se pierde el turno guardado' : 'Turno nuevo'}</button>`
     : '<button class="btn big" data-act="play">Empezar el turno <span class="key">Enter</span></button>'}
@@ -204,6 +211,7 @@ export class Menus {
         ${vol('music', '🎵 Música')}${vol('sfx', '🔊 Efectos')}${vol('ambient', '🌧️ Ambiente')}${vol('master', '🎚️ General')}
         <label><span>🖥️ Calidad gráfica</span><select data-set="quality">${q}</select></label>
         <label><span>📳 Temblor de cámara</span><input type="checkbox" data-set="shake" ${s.shake === false ? '' : 'checked'}></label>
+        ${this.viewPicker()}
         ${this.game.state === STATE_MENU ? `<button class="btn danger small" data-act="reset">${this.resetArmed ? '¿Seguro? Pulsa otra vez para borrar todo' : 'Borrar el progreso (medallas, mejoras y récords)'}</button>` : ''}
       </div>
       <div class="menu-footer"><button class="btn ghost" data-act="back">Volver <span class="key">Esc</span></button></div>`;
@@ -300,7 +308,7 @@ export class Menus {
 
   // ------------------------------------------------------------------ interacción
   onClick(e) {
-    const el = e.target.closest('[data-act],[data-go],[data-buy],[data-scenario]');
+    const el = e.target.closest('[data-act],[data-go],[data-buy],[data-scenario],[data-view]');
     if (!el || el.disabled) return;
     const g = this.game;
     if (el.dataset.scenario) {
@@ -311,6 +319,7 @@ export class Menus {
       setTimeout(() => changeScenario(this.travelling), TRAVEL_MS); // deja pintar «Abriendo…» y oír el clic
       return;
     }
+    if (el.dataset.view) { g.fp.setEnabled(el.dataset.view === 'fps'); g.audio?.play('ui_click'); this.render(); return; }
     if (el.dataset.go) { this.show(el.dataset.go); return; }
     if (el.dataset.buy) {
       // En el móvil, doble toque: el primero pide confirmación (las medallas no se recuperan).

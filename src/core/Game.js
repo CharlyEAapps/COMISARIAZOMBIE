@@ -48,6 +48,7 @@ import { Meta } from '../systems/Meta.js';
 import { RunSaveStore, captureRun, restoreRun } from '../save/RunSave.js';
 import { Menus } from '../ui/Menus.js';
 import { PlanView } from '../ui/PlanView.js';
+import { FirstPerson } from '../render/FirstPerson.js';
 import { TouchControls } from '../input/TouchControls.js';
 import { ThreatIndicators } from '../ui/ThreatIndicators.js';
 import { GamepadInput } from '../input/GamepadInput.js';
@@ -127,6 +128,7 @@ export class Game {
     this.meta = new Meta(this);
     this.runSave = new RunSaveStore(SCENARIO.runKey);
     this.menus = new Menus(this);
+    this.fp = new FirstPerson(this); // vista en primera persona (opcional)
     this.touch = new TouchControls(this);
     this.planView = new PlanView(this); // plano de obra, con el reloj parado
     this.threats = new ThreatIndicators(this);
@@ -272,6 +274,7 @@ export class Game {
     this.menus.dispose();
     this.touch.dispose();
     this.planView.dispose();
+    this.fp.dispose();
     this.threats.dispose();
     this.lighting.dispose();
     this.atmosphere.dispose();
@@ -406,6 +409,7 @@ export class Game {
   }
 
   updateAimPoint() {
+    if (this.fp.active) { this.fp.aim(assistParams(this.weapons.weapon?.data, config.touch).range); return; }
     const p = this.input.pointer;
     const analog = this.input.analog;
     // Construyendo en el móvil, el cursor lo lleva updateTouchBuildCursor (delante de Carlos o donde
@@ -504,6 +508,7 @@ export class Game {
     const { input } = this;
     this.gamepad.poll();
     input.sample();
+    this.fp.sample(dt);
     // Acciones a nivel de frame (deben funcionar aunque la lógica esté en pausa).
     if (input.consume('debug')) this.debug.toggle();
     if (input.consume('pause')) {
@@ -516,7 +521,7 @@ export class Game {
     }
     if (this.state !== STATE.PLAYING && input.consume('confirm')) this.menus.confirm();
     const wheel = input.takeWheel();
-    if (wheel) this.cameraRig.zoom(wheel);
+    if (wheel && !this.fp.active) this.cameraRig.zoom(wheel);
 
     this.updateAimPoint();
 
@@ -533,6 +538,7 @@ export class Game {
     // Con el plano abierto el mundo está quieto; la escena solo se repinta si cambia algo.
     const repaint = this.planView.update();
     const visualDt = this.state === STATE.PAUSED || this.planView.visible ? 0 : dt;
+    this.fp.follow(visualDt);
     this.crew.begin();
     this.player.render();
     this.zombies.render();
@@ -551,10 +557,11 @@ export class Game {
 
     const pp = this.player.position;
     const aiming = this.input.pointer.inside || this.input.analog;
-    this.cameraRig.update(dt, pp, aiming && this.player.alive ? this.aimPoint : null);
-    this.cameraRig.camera.position.add(this.effects.shakeOffset);
+    if (this.fp.applied) this.fp.update(visualDt);
+    else this.cameraRig.update(dt, pp, aiming && this.player.alive ? this.aimPoint : null);
+    this.cameraRig.camera.position.addScaledVector(this.effects.shakeOffset, this.fp.applied ? config.firstPerson.shake : 1);
     this._cutTarget.set(pp.x, 1.0, pp.z);
-    updateCutaway(this.cameraRig.camera.position, this._cutTarget);
+    if (this.fp.applied) updateCutaway(PLAN_CUT[0], PLAN_CUT[1]); else updateCutaway(this.cameraRig.camera.position, this._cutTarget);
     this.audio.update(this.planView.visible ? dt : visualDt);
     if (this.planView.visible) { if (repaint) this.renderPlan(); } else {
       this.renderer.setShadowSpan();
@@ -579,6 +586,7 @@ export class Game {
   /** Imagen del plano: la escena vista justo desde arriba, sin niebla, lluvia ni recorte de muros. */
   renderPlan() {
     const { renderer, planView, scene, atmosphere } = this, cam = planView.camera, P = this.build.cfg.plan;
+    this.fp.sync();
     updateCutaway(PLAN_CUT[0], PLAN_CUT[1]);
     scene.fog.near = 1e4; scene.fog.far = 2e4;
     renderer.setShadowSpan(Math.min(P.shadowMax, Math.max(cam.right, cam.top) + P.shadowMargin));

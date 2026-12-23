@@ -848,3 +848,21 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
 .pcard small { font: 700 11px ui-monospace, Consolas, monospace; color: var(--accent); }
 .pcard.poor small { color: var(--danger); }
 .pcard.selected { border: 2px solid var(--accent); background: rgba(70, 56, 22, 0.96); }
+
+/* Primera persona: mira, media vuelta y elección de vista */
+.fp-cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: none; pointer-events: none; z-index: 2; opacity: 0.85;
+  background: linear-gradient(#fff, #fff) 50% 0/2px 7px no-repeat, linear-gradient(#fff, #fff) 50% 100%/2px 7px no-repeat, linear-gradient(#fff, #fff) 0 50%/7px 2px no-repeat, linear-gradient(#fff, #fff) 100% 50%/7px 2px no-repeat; filter: drop-shadow(0 0 1px #000); }
+.fp-cross.on { filter: drop-shadow(0 0 1px #000) sepia(1) saturate(12) hue-rotate(-38deg) brightness(0.9); transform: scale(0.8); }
+.fps .fp-cross { display: block; }
+.fps.in-menu .fp-cross, .fps.planning .fp-cross { display: none; }
+.tb-turn { display: none; right: calc(var(--sr) + 214px); bottom: calc(var(--sb) + 8px); width: 48px; height: 48px; }
+.fps .tb-turn { display: flex; }
+.fps .touch-layer.building .tb-turn, .fps .touch-layer.shop-open .tb-turn { display: none; }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.views button { min-height: 42px; padding: 6px 8px; font: 700 14px var(--font); color: var(--hud-dim); background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 12px; cursor: pointer; }
+.views button.on { color: var(--hud-fg); border-color: var(--accent); background: rgba(234, 180, 60, 0.16); }
+.views small { color: var(--accent); font-weight: 600; }
+/* El destello de daño no puede tapar a quien muerde: solo por los bordes */
+.fps .hurt-dir.top, .fps .hurt-dir.bottom { height: 24%; }
+.fps .hurt-dir.left, .fps .hurt-dir.right { width: 20%; }
+.fps .hurt { filter: opacity(0.45); }

@@ -29,6 +29,7 @@ export class TouchControls {
     const input = this.input = game.input;
     this.enabled = false;
     this.sticks = new Map(); // pointerId → { side, ox, oy, x, y, fixed }
+    this.looks = new Map();  // primera persona: pointerId → { x, fire } (girar y disparar)
     this.buildTouch = -1;    // pointerId que construye en modo construcción
     this._last = {};
 
@@ -63,6 +64,7 @@ export class TouchControls {
         <button class="tbtn tb-reload" data-a="reload" aria-label="Recargar">⟳</button>
         <button class="tbtn tb-grenade" data-a="grenade" aria-label="Granada">💣<i data-m="grenades">1</i></button>
         <button class="tbtn tb-medkit" data-a="medkit" aria-label="Botiquín">🩹<i data-m="medkits">1</i></button>
+        <button class="tbtn tb-turn" data-act="turn" aria-label="Media vuelta">↩</button>
         <button class="tbtn tb-use" data-a="interact" data-hold="1" aria-label="Usar"><span data-m="useIcon">✋</span></button>
       </div>
       <div class="build-actions">
@@ -84,6 +86,7 @@ export class TouchControls {
         this.enable();
         input.lastTouchAt = performance.now();
         if (b.dataset.act === 'weapon') this.nextWeapon();
+        else if (b.dataset.act === 'turn') this.game.fp.halfTurn();
         else input.press(b.dataset.a);
         b.classList.add('down');
         b.setPointerCapture?.(e.pointerId);
@@ -148,6 +151,14 @@ export class TouchControls {
     this.enable();
     const w = window.innerWidth;
     const side = e.clientX < w * T.leftZone ? 'left' : 'right';
+    // Primera persona: el dedo derecho gira la vista; sobre el botón de disparo, además dispara.
+    if (side === 'right' && this.game.fp?.active) {
+      const c = this.fireCenter(), fire = !this.game.build.active && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= T.stickRadius * T.fireGrabFps;
+      this.looks.set(e.pointerId, { x: e.clientX, fire });
+      this.root.setPointerCapture?.(e.pointerId);
+      if (fire) { this.input.hold('fire'); this.knobR.classList.add('on'); }
+      return;
+    }
     // En modo construcción, la mano derecha elige la celda (sin construir: se confirma con ✔).
     if (side === 'right' && this.game.build.active) {
       this.buildTouch = e.pointerId;
@@ -173,6 +184,8 @@ export class TouchControls {
       e.preventDefault();
       return;
     }
+    const l = this.looks.get(e.pointerId);
+    if (l) { if (this.game.fp.live) this.game.fp.drag(e.clientX - l.x); l.x = e.clientX; e.preventDefault(); return; }
     const s = this.sticks.get(e.pointerId);
     if (!s) return;
     e.preventDefault();
@@ -189,6 +202,10 @@ export class TouchControls {
   onUp(e) {
     if (e.pointerId === this.buildTouch) {
       this.buildTouch = -1;
+      return;
+    }
+    if (this.looks.delete(e.pointerId)) {
+      if (![...this.looks.values()].some((l) => l.fire)) { this.input.release('fire'); this.knobR.classList.remove('on'); }
       return;
     }
     const s = this.sticks.get(e.pointerId);
@@ -349,6 +366,7 @@ export class TouchControls {
   reset() {
     for (const b of this.root.querySelectorAll('.down')) b.classList.remove('down');
     this.sticks.clear();
+    this.looks.clear();
     this.buildTouch = -1;
     for (const side of ['left', 'right']) this.updateStick(side, true);
     this.input.release('interact');

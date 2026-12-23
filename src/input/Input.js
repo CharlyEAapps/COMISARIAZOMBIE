@@ -28,6 +28,7 @@ export class Input {
     this.pressed = new Set();   // flancos de subida pendientes de consumir por un paso lógico
     this.pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, inside: false };
     this.wheel = 0;
+    this.look = 0; // giro del ratón (px) para la primera persona
     this.move = { x: 0, y: 0 };
     this.stick = { x: 0, y: 0 };            // movimiento analógico (táctil o mando)
     this.aim = { active: false, x: 0, y: 1 }; // dirección de apuntado analógica (pantalla: x derecha, y abajo)
@@ -70,6 +71,7 @@ export class Input {
     };
     this._onMouseMove = (e) => {
       if (fromTouch()) return;
+      this.look += e.movementX || 0;
       const r = canvas.getBoundingClientRect();
       this.pointer.x = e.clientX - r.left;
       this.pointer.y = e.clientY - r.top;

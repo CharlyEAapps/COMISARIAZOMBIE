@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 
+const NEAR = 0.5;
+
 // Cámara en perspectiva inclinada (no cenital) que sigue a un objetivo con suavizado
 // y se adelanta ligeramente hacia el punto de apuntado.
 export class CameraRig {
   constructor(cfg, aspect) {
     this.cfg = cfg;
-    this.camera = new THREE.PerspectiveCamera(cfg.fov, aspect, 0.5, 300);
+    this.camera = new THREE.PerspectiveCamera(cfg.fov, aspect, NEAR, 300);
     this.distance = cfg.distance;
     this.focus = new THREE.Vector3();
     this.desiredFocus = new THREE.Vector3();
@@ -64,6 +66,9 @@ export class CameraRig {
   /** En pantallas verticales se abre el FOV para mantener el campo horizontal de una pantalla cuadrada. */
   applyFov() {
     const aspect = this.camera.aspect;
+    // Primera persona: su propio objetivo (campo de visión y plano cercano).
+    this.camera.near = this.lens?.near ?? NEAR;
+    if (this.lens) { this.camera.fov = this.lens.fov; this.camera.updateProjectionMatrix(); return; }
     let fov = this.cfg.fov;
     if (aspect < 1) {
       const half = THREE.MathUtils.degToRad(this.cfg.fov / 2);

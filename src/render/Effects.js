@@ -393,7 +393,7 @@ export class Effects {
       const rx = -az, rz = ax; // derecha del jugador
       this.casing(
         m.x - ax * back + rx * CASINGS.ejectSide, m.y, m.z - az * back + rz * CASINGS.ejectSide,
-        rx, rz, -ax, -az, hex(cfg.casingColor), cfg.casingScale,
+        rx, rz, -ax, -az, hex(cfg.casingColor), cfg.casingScale * (game.fp?.applied ? config.firstPerson.casingScale : 1),
       );
     }
   }

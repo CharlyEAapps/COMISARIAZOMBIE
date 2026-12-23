@@ -58,7 +58,9 @@ export class PlayerRig {
     this.last = now;
     const k = (r) => 1 - exp(-r * dt);
     // Giro visual suave; el arma llega un poco tarde al girar.
-    let d = wrap(p.facing - this.yaw); const spin = d * k(24); this.yaw = wrap(this.yaw + spin);
+    // En primera persona los brazos van con la mirada, sin retraso (solo el vaivén del arma).
+    const fp = game.fp?.arms ? game.fp : null;
+    let d = wrap((fp ? fp.yaw : p.facing) - this.yaw); const spin = fp ? d : d * k(24); this.yaw = wrap(this.yaw + spin);
     this.swayY += (clamp(-spin / dt * 0.018, -0.16, 0.16) - this.swayY) * k(14);
     const sp = hypot(p.velocity.x, p.velocity.z), moving = p.alive && sp > 0.1;
     this.move += ((moving ? 1 : 0) - this.move) * k(11);
@@ -88,7 +90,7 @@ export class PlayerRig {
     }
     const nl = clamp(wrap(this.footL - this.yaw), -1.3, 1.3), nr = clamp(wrap(this.footR - this.yaw), -1.3, 1.3), hip = (nl + nr) * 0.5;
 
-    P.clear(); P.x = p.position.x; P.y = 0; P.z = p.position.z; P.yaw = this.yaw; P.scale = VIS;
+    const at = fp ? fp.eye : p.position; P.clear(); P.x = at.x; P.y = 0; P.z = at.z; P.yaw = this.yaw; P.scale = VIS;
     const g = this.g, cyc = p.walkPhase / TAU, ph = p.walkPhase, amp = this.move, air = cos(2 * TAU * (cyc - 0.08)) * amp;
     if (this.run > 0.01) mixGait(g, G_RUN, G_SPRINT, this.run); else mixGait(g, G_WALK, G_RUN, this.fast);
     walk(P, cyc, p.stride / VIS, amp, g, this.mf, this.mr, nl, nr);
@@ -108,6 +110,7 @@ export class PlayerRig {
     const using = p.medkitTimer > 0 ? 1 : 0;
     this.lowerK += (max(using, this.swap > 0.05 ? this.swap : 0) - this.lowerK) * k(16); this.swap *= exp(-9 * dt);
     let [gx, gy, gz] = H.p, pitch = H.pitch, yaw = H.yaw, roll = 0;
+    if (fp) { const o = fp.hold[CLASS[this.id] ?? 'rifle']; gx += o[0]; gy += o[1]; gz += o[2]; }
     yaw += this.swayY; roll += this.swayY * 0.6;
     const lw = reload ? reload.lower : 0, low = max(this.run * (def?.melee ? 0.2 : 0.75), this.lowerK);
     gx += low * 0.06 + lw * 0.03; gy -= low * 0.14 + lw * 0.08; gz -= low * 0.10 + lw * 0.07;
@@ -140,11 +143,12 @@ export class PlayerRig {
       this.R.makeRotationFromEuler(this.e.set(pitch, yaw, roll));
       this.M.copy(this.R).setPosition(gx, gy + cy, gz);
       const m = this.M, v = this.v, h = rig.bs[B.haR];
-      v.set(0.0, -0.018, -0.082 * h).applyMatrix4(m);
+      if (fp && H === HOLD.pistol) v.fromArray(fp.wrist).applyMatrix4(m); else v.set(0.0, -0.018, -0.082 * h).applyMatrix4(m);
       ikArm(rig, P, false, v.x, v.y, v.z, def?.melee ? -0.9 : -0.55, -1, -0.35);
       const sup = this.spec?.support;
       if (sup) v.set(sup[0] + 0.098, sup[1] - 0.045, sup[2] - 0.125).applyMatrix4(m); // la muñeca queda antes: la palma es la que abraza el guardamanos
-      else if (H === HOLD.pistol) v.set(0.035, -0.045, -0.062).applyMatrix4(m);
+      else if (H === HOLD.pistol && !fp) v.set(0.035, -0.045, -0.062).applyMatrix4(m);
+      // En primera persona la pistola va a una mano: la izquierda la taparía.
       else v.set(0.25, 1.0 + cy + 0.10 * this.fast * amp, 0.13 - cos(TAU * (cyc - 0.03)) * (0.10 + 0.12 * this.fast) * amp); // braceo contrario a la pierna
       if (using) v.set(0.05, 1.24 + cy, 0.24);
       if (reload) {
@@ -163,6 +167,10 @@ export class PlayerRig {
       p.weaponMesh.matrix.copy(this.M);
     }
     this.S ??= new THREE.Matrix4().makeScale(VIS, VIS, VIS); p.weaponMesh.matrix.premultiply(this.S); this.mag.position.multiplyScalar(VIS); this.mag.scale.setScalar(VIS);
+    if (fp) { // la raíz sigue en la posición lógica; el arma, con los ojos
+      const ex = at.x - p.position.x, ez = at.z - p.position.z, lx = ex * c - ez * s, lz = ex * s + ez * c;
+      p.weaponMesh.matrix.elements[12] += lx; p.weaponMesh.matrix.elements[14] += lz; this.mag.position.x += lx; this.mag.position.z += lz;
+    }
     p.weaponMesh.matrixWorldNeedsUpdate = true;
     crew.draw('carlos', this.row, P, WHITE, WHITE, WHITE, hurt * 0.5, 0, 0, 2);
   }

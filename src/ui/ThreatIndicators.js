@@ -196,6 +196,12 @@ export class ThreatIndicators {
     if (!best || bestD < 1e-4) return;
     const cam = g.cameraRig.camera;
     const w = g.canvas.clientWidth || 1, h = g.canvas.clientHeight || 1;
+    if (g.fp?.active) { // de frente, arriba; por la espalda, abajo
+      const s = Math.sin(g.fp.yaw), c = Math.cos(g.fp.yaw), dx = best.pos.x - px, dz = best.pos.z - pz;
+      hurtWeights(dz * s - dx * c, -(dx * s + dz * c), this.hurtW);
+      this.hurtT = cfg.duration;
+      return;
+    }
     const a = this._v.set(px, T.aimHeight, pz).project(cam);
     const b = this._v2.set(best.pos.x, T.aimHeight, best.pos.z).project(cam);
     const ux = (b.x - a.x) * w * 0.5, uy = -(b.y - a.y) * h * 0.5;
@@ -280,7 +286,7 @@ export class ThreatIndicators {
 
     // Grupos de zombis normales: los sectores más poblados, hasta maxGeneric y hasta llenar el cupo.
     for (let n = 0; n < T.maxGeneric && this.nc < MAX_ARROWS; n++) {
-      let best = -1, bestCount = T.groupMin - 1;
+      let best = -1, bestCount = (g.fp?.active ? 1 : T.groupMin) - 1; // en primera persona, hasta uno solo por la espalda
       for (let s = 0; s < S; s++) if (this.secCount[s] > bestCount) { bestCount = this.secCount[s]; best = s; }
       if (best < 0) break;
       const cnt = this.secCount[best];

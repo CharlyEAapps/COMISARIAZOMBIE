@@ -66,7 +66,7 @@ export class WorldLabels {
       const k = 1 - f.life / f.maxLife;
       const p = this.project(f.x, f.y + k * 0.9, f.z);
       f.el.style.transform = `translate(${p.sx}px, ${p.sy}px) translate(-50%, -50%) scale(${1 + (k < 0.15 ? (0.15 - k) * 3 : 0)})`;
-      f.el.style.opacity = String(Math.min(1, f.life / 0.35));
+      f.el.style.opacity = p.visible ? String(Math.min(1, f.life / 0.35)) : '0'; // detrás de la cámara (primera persona), nada
     }
 
     const showMarkers = this.game.player.alive && this.game.state === 'playing';
@@ -76,7 +76,9 @@ export class WorldLabels {
       const el = this.markers[i];
       const it = list[i];
       if (!it || it === this.game.interactions.current) { el.style.display = 'none'; continue; }
-      const p = this.project(it.x, 2.3 + Math.sin(t + i) * 0.08, it.z);
+      const fp = this.game.fp;
+      if (fp?.applied && !fp.sees(it.x, it.z)) { el.style.display = 'none'; continue; }
+      const p = this.project(it.x, (fp?.applied ? 1.9 : 2.3) + Math.sin(t + i) * 0.08, it.z);
       if (!p.visible) { el.style.display = 'none'; continue; }
       el.style.display = '';
       el.style.transform = `translate(${p.sx}px, ${p.sy}px) translate(-50%, -100%)`;

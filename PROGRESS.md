@@ -12,6 +12,15 @@
 | 7. Meta-progresión y menús | ✅ Hecha (pendiente del visto bueno de Carlos) |
 | 8. Controles y pulido | ⏳ Pendiente |
 
+## Primera persona (diciembre de 2026, prueba opcional, sin publicar)
+
+- Se elige en el menú o en Opciones (`meta.settings.view`); de serie, la vista clásica, que no cambia. Pedido por Carlos como modo opcional.
+- `render/FirstPerson.js` (mirada, puntería, cámara y techo) y ajustes en `config.json → firstPerson`. La lógica del juego es la misma: solo cambian la cámara, el movimiento relativo a la mirada y el punto de apuntado.
+- Móvil: pulgar izquierdo anda, arrastrar a la derecha gira, el botón de disparo también gira mientras dispara y ↩ da media vuelta. Solo se gira a los lados: la altura la pone el juego. PC: ratón (capturado al hacer clic) y mando.
+- Brazos y armas: los de Carlos, dibujando solo los triángulos de los brazos (`CharacterMesh.setPart`), con sus animaciones. Valen las diez armas de mano. La sombra es la del cuerpo entero.
+- Avisos: un solo zombi a la espalda ya saca flecha; los «!» no atraviesan paredes.
+- Sin tocar: dificultad (zombis, daño y velocidad son los de siempre). Pendiente: que Carlos lo pruebe en el iPhone y decida si sigue.
+
 ## Construcción sobre plano (diciembre de 2026, publicada)
 
 - Sustituye a la obra casilla a casilla en los dos mapas. Pedido por Carlos: sencillo, con tiempo para prepararse, sin limitar qué ni dónde, y que el día se siga acabando.

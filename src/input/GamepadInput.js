@@ -43,11 +43,13 @@ export class GamepadInput {
     input.stick.x = lx * lk;
     input.stick.y = ly * lk;
     const rmag = Math.min(1, Math.hypot(rx, ry));
-    input.aim.active = rmag > 0;
+    const fps = this.game.fp?.active;
+    if (this.game.fp) this.game.fp.padTurn = fps ? rx * Math.abs(rx) : 0;
+    input.aim.active = !fps && rmag > 0;
     if (rmag > 0) { input.aim.x = rx / Math.hypot(rx, ry); input.aim.y = ry / Math.hypot(rx, ry); }
 
     // Botones mantenidos.
-    const fire = b(7) || (P.stickFires && rmag >= P.fireAt);
+    const fire = b(7) || (P.stickFires && !fps && rmag >= P.fireAt);
     if (fire) input.hold('fire'); else input.release('fire');
     if (b(6)) input.hold('sprint'); else input.release('sprint');
     if (b(0)) input.hold('interact'); else input.release('interact');
@@ -63,7 +65,7 @@ export class GamepadInput {
     edge(9, () => input.press('pause'));
     edge(8, () => input.press('ready'));
     edge(12, () => input.press('buildPage'));
-    edge(13, () => input.press('buildPage'));
+    edge(13, () => (this.game.fp?.live && !this.game.build.active ? this.game.fp.halfTurn() : input.press('buildPage')));
     edge(14, () => input.press('alt'));
     // En los menús, A confirma (jugar / reintentar).
     if (!playing && b(0) && !this.prev[16]) input.press('confirm');
@@ -75,6 +77,7 @@ export class GamepadInput {
     this.active = false;
     input.stick.x = input.stick.y = 0;
     input.aim.active = false;
+    if (this.game.fp) this.game.fp.padTurn = 0;
     for (const a of ['fire', 'sprint', 'interact']) input.release(a);
   }
 

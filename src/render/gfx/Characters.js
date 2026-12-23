@@ -171,14 +171,22 @@ export class CharacterMesh {
     const f = this.fx.array; f[n * 4] = flash; f[n * 4 + 1] = burn; f[n * 4 + 2] = gone; f[n * 4 + 3] = seed;
   }
   end() {
-    this.hi.instanceCount = this.lo.instanceCount = this.count;
+    this.hi.instanceCount = this.lo.instanceCount = this.count; if (this.part) this.part.instanceCount = this.count;
     this.mesh.visible = this.count > 0;
     if (!this.count) return;
     for (const a of [this.slot, this.skin, this.shirt, this.pants, this.fx]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.count * a.itemSize); a.needsUpdate = true; }
   }
+  /**
+   * Dibuja solo una parte del modelo (en primera persona, los brazos): `pick(lod)` da el índice.
+   * Las sombras siguen usando el cuerpo entero. null = todo.
+   */
+  setPart(pick) {
+    if (pick && !this.part) { const g = this.part = this.hi.clone(); for (const k in this.hi.attributes) g.attributes[k] = this.hi.attributes[k]; g.setIndex(attr(pick(this.char.hi), 1, false)); g.instanceCount = this.count; }
+    this.mesh.geometry = this.base = pick ? this.part : this.hi;
+  }
   /** Con muchos en pantalla se dibuja la malla ligera. */
   setLod(lo) { this.mesh.geometry = lo ? this.lo : this.hi; this.base = this.mesh.geometry; }
-  dispose() { this.hi.dispose(); this.lo.dispose(); this.mesh.removeFromParent(); }
+  dispose() { this.hi.dispose(); this.lo.dispose(); this.part?.dispose(); this.mesh.removeFromParent(); }
 }
 
 /**

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import config from '../data/config.json';
 import dn from '../data/daynight.json';
 import { LightGrid } from './gfx/LightGrid.js';
 import { worldUniforms } from './gfx/WorldShading.js';
@@ -227,12 +228,15 @@ export class Lighting {
     const [curveA, curveB] = cfg.flashlightNightCurve;
     fl.intensity = p.alive ? cfg.flashlightIntensity * this.flashlightMul * Math.max(0, night * curveA - curveB) : 0;
     fl.distance = cfg.flashlightDistance * this.flashlightMul;
+    const fp = game.fp?.applied ? config.firstPerson : null; // desde los ojos: más suave (los zombis llegan a tocarte) y de frente
+    if (fp) fl.intensity *= fp.flashlight;
     // Sin luz no hace falta el pase de sombra (WebGLShadowMap no mira la intensidad). Pero el
     // mapa de sombras debe existir: si nunca se ha renderizado, los shaders muestrean una
     // textura de tipo incorrecto y WebGL descarta todos los draws que reciben sombra.
     fl.shadow.autoUpdate = fl.intensity > 0 || !fl.shadow.map;
-    fl.position.set(p.position.x + dir.x * 0.9, 1.55, p.position.z + dir.z * 0.9);
-    fl.target.position.set(p.position.x + dir.x * 9, 0, p.position.z + dir.z * 9);
+    const ahead = fp ? fp.flashlightAhead : 0.9;
+    fl.position.set(p.position.x + dir.x * ahead, 1.55, p.position.z + dir.z * ahead);
+    fl.target.position.set(p.position.x + dir.x * 9, fp ? 1 : 0, p.position.z + dir.z * 9);
     this.alarmLight.position.set(p.position.x, 6, p.position.z);
 
     // Rejilla de luz: interior (con corriente), farolas y focos construidos.

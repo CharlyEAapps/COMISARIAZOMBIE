@@ -247,9 +247,12 @@ export class Effects {
     this.flashDur = FX.flash.time;
     this.flashLight.intensity = this.flashPeak;
     this.flashTimer = this.flashDur;
+    // Desde los ojos, el fogonazo a tamaño normal llena la pantalla y tapa justo el impacto.
+    const near = this.game?.fp?.applied ? config.firstPerson.muzzle : null, S = near?.scale ?? 1, K = near?.bright ?? 1;
+    if (near) this.flashLight.intensity = this.flashPeak *= near.light;
     if (color === FLASH_COLOR) {
-      this.fire(pos.x, pos.y, pos.z, { s0: 0.55, s1: 0.95, life: 0.055, k: 6, tile: TILE.ESTRELLA, color: 0xffd9a0, spin: 0 });
-      this.fire(pos.x, pos.y, pos.z, { s0: 1.0, s1: 1.4, life: 0.07, k: 1.1, tile: TILE.HALO, color: 0xffa850, spin: 0 });
+      this.fire(pos.x, pos.y, pos.z, { s0: 0.55 * S, s1: 0.95 * S, life: 0.055, k: 6 * K, tile: TILE.ESTRELLA, color: 0xffd9a0, spin: 0 });
+      this.fire(pos.x, pos.y, pos.z, { s0: S, s1: 1.4 * S, life: 0.07, k: 1.1 * K, tile: TILE.HALO, color: 0xffa850, spin: 0 });
     }
   }
 
@@ -316,6 +319,17 @@ export class Effects {
     this.sparkBurst(x - dx * 0.05, y, z - dz * 0.05, -dx, -dz, w.count, w.speed, w.up, hex(w.color), w.life, w.width);
     this.burst(x - dx * 0.05, y, z - dz * 0.05, w.dustCount, hex(w.dustColor), { speed: 1.6, up: 1.2, size: 0.05, life: 0.45, dirX: -dx, dirZ: -dz });
     this.puff(x - dx * 0.1, y, z - dz * 0.1, -dx * 0.5, 0.35, -dz * 0.5, w.puffSize, w.puffSize * 2.2, w.puffLife, w.puffAlpha, hex(w.dustColor), 2.5, 0);
+  }
+
+  /** Impacto en un zombi visto de cerca: destello, polvo de la ropa y esquirlas hacia quien dispara. */
+  fleshHit(x, y, z, dx, dz, color, killed, nth = 1) {
+    const H = config.firstPerson.hit, bx = x - dx * 0.04, bz = z - dz * 0.04;
+    this.fire(bx, y, bz, { s0: H.flash * 0.5, s1: H.flash, life: 0.06, k: 3.2, tile: TILE.ESTRELLA, color: 0xffe2b0, spin: 0 });
+    this.burst(bx, y, bz, Math.ceil((killed ? H.killBits : H.bits) / Math.min(nth, 4)), color, { speed: H.bitSpeed, up: H.bitUp, size: H.bitSize, life: 0.55, dirX: -dx * 0.8, dirZ: -dz * 0.8 });
+    if (nth > H.dustHits) return; // con la escopeta, una nube por perdigón taparía al zombi
+    for (let n = killed ? 3 : 1; n >= 0; n--) {
+      this.puff(bx, y, bz, -dx * 0.7 + (Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.5, -dz * 0.7 + (Math.random() - 0.5) * 0.9, H.dust, H.dust * H.dustGrow, H.dustLife, H.dustAlpha, hex(H.dustColor), 3, 0);
+    }
   }
 
   // ------------------------------------------------------------------ casquillos

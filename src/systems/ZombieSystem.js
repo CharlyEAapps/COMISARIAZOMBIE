@@ -5,7 +5,7 @@ import { resolveCircleVsGrid, raycastGrid, rayCircle, SpatialHash } from './Phys
 import { hitReaction } from '../render/BlockyCharacter.js';
 import { Crew, frames } from '../render/gfx/Crew.js';
 import { charUniforms } from '../render/gfx/Characters.js';
-import { Pose } from '../render/gfx/Rig.js';
+import { Pose, B } from '../render/gfx/Rig.js';
 import { zombiePose, flinch, collapse, strideOf } from '../render/gfx/ZombieAnim.js';
 import config from '../data/config.json';
 
@@ -13,6 +13,7 @@ const zombieData = SCENARIO_DATA.zombies;
 
 const FX_HIT = config.fx.zombieHit;
 const FX_ANIM = config.fx.zombieAnim;
+const FP = config.firstPerson;
 const FX_DEATH = config.fx.zombieDeath;
 const LOOK = zombieData._look;
 
@@ -31,7 +32,7 @@ function makeZombie(id) {
     pos: { x: 0, z: 0 }, vx: 0, vz: 0, facing: 0, scale: 1,
     hp: 0, maxHp: 0, speed: 0, radius: 0.38,
     state: Z_STATE.CHASE, windup: 0, cooldown: 0, attackAnim: 0,
-    losTimer: 0, hasLos: false, walked: 0, walkedR: 0, cycle: 0, amp: 0, vis: 0, side: 1, struck: false, flash: 0,
+    losTimer: 0, hasLos: false, walked: 0, walkedR: 0, cycle: 0, amp: 0, vis: 0, side: 1, struck: false, flash: 0, near: false, nearD: 0, hitTwist: 0,
     deathTimer: 0, fall: 0, sink: 0,
     hitAt: -9, hitDirX: 0, hitDirZ: 0, hitPower: 1, fallYaw: 0, // reacciones visuales a impactos
     stunTimer: 0, slowMul: 1, vandal: false, attackTarget: 0, // 0 jugador, 1 estructura, 2 transformador
@@ -225,6 +226,7 @@ export class ZombieSystem {
       if (dirX || dirZ) {
         zb.hitDirX = dirX; zb.hitDirZ = dirZ;
         zb.hitAt = this.game.time ?? 0;
+        zb.hitTwist = Math.random() * 2 - 1; // hacia qué lado gira el tronco (primera persona)
         zb.hitPower = 1 - (zb.data.knockbackResist ?? 0) * FX_HIT.resistDamp;
       }
       if (knockback) {
@@ -669,11 +671,32 @@ export class ZombieSystem {
     if (this.ownCrew) this.crew.dispose();
   }
 
+  /** Marca a los pocos zombis que merecen el modelo de cerca: los más próximos y delante de los ojos. */
+  pickNear(fps) {
+    const list = this._near ??= [], max = fps ? FP.closeUp.count[this.game.qualityName] ?? 0 : 0;
+    const p = this.game.player.position, sy = fps ? Math.sin(this.game.fp.yaw) : 0, cy = fps ? Math.cos(this.game.fp.yaw) : 0;
+    let n = 0;
+    for (const zb of this.active) {
+      const was = zb.near;
+      zb.near = false;
+      if (!max || !this.crew.nearId(zb.model)) continue;
+      // Quien ya lo lleva lo conserva un poco más lejos: así nadie cambia de modelo a cada paso.
+      const dx = zb.pos.x - p.x, dz = zb.pos.z - p.z, d = Math.hypot(dx, dz) / (was ? FP.closeUp.keep : 1);
+      if (d > FP.closeUp.distance || (d > 1.5 && dx * sy + dz * cy < 0) || (n === max && d >= list[n - 1].nearD)) continue;
+      let k = n < max ? n++ : n - 1; // inserción en la lista corta, de más cerca a más lejos
+      while (k > 0 && list[k - 1].nearD > d) { list[k] = list[k - 1]; k--; }
+      list[k] = zb; zb.nearD = d;
+    }
+    for (let k = 0; k < n; k++) list[k].near = true;
+  }
+
   render() {
     const { pose: P, crew, _s: s } = this;
     const now = this.game.time ?? 0;
     charUniforms.uEyes.value = this.eyeMaterial.opacity;
     crew.setLod(this.active.length > (config.quality.presets[this.game.qualityName]?.zombieLodFrom ?? Infinity)); // malla ligera solo en calidad baja
+    const fps = !!this.game.fp?.applied;
+    this.pickNear(fps);
     const rdt = Math.min(0.1, Math.max(0, now - (this._rt ?? now))); this._rt = now;
     for (const zb of this.active) {
       const d = zb.data, L = zb.look, dying = zb.state === Z_STATE.DYING;
@@ -694,16 +717,19 @@ export class ZombieSystem {
       // Reacción a un impacto: el cuerpo cede hacia donde empuja la bala, con los pies en su sitio.
       if (!dying) {
         const hk = hitReaction(now - zb.hitAt, FX_HIT.time) * zb.hitPower, sf = Math.sin(zb.facing), cf = Math.cos(zb.facing);
-        flinch(P, hk, zb.hitDirX * sf + zb.hitDirZ * cf, zb.hitDirX * cf - zb.hitDirZ * sf, L.anim);
+        const side = zb.hitDirX * cf - zb.hitDirZ * sf;
+        if (fps) flinch(P, hk * FP.hit.flinch, zb.hitDirX * sf + zb.hitDirZ * cf, side + zb.hitTwist * FP.hit.twist, L.anim);
+        else flinch(P, hk, zb.hitDirX * sf + zb.hitDirZ * cf, side, L.anim);
+        if (zb.near) P.add(B.jaw, FP.closeUp.moan * Math.max(hk, Math.sin(now * 1.7 + zb.seed * 40) * 0.5, s.atk)); // se queja al recibir y gruñe a ratos
       }
       P.yaw = zb.facing; P.y = 0; P.x = zb.pos.x; P.z = zb.pos.z;
       if (dying) collapse(P, zb.fall, zb.seed, L.anim, zb.facing, zb.fallYaw, S);
       // El explosivo se hincha y parpadea mientras está a punto de reventar.
       const fusing = d.explosion && !d.explosion.onDeathOnly && zb.windup > 0 && !dying;
       P.scale = S * (fusing ? 1 + zb.attackAnim * 0.18 * (0.6 + 0.4 * Math.sin(zb.attackAnim * 40)) : 1);
-      const flash = zb.flash > 0 ? zb.flash * 10 : fusing && Math.sin(zb.attackAnim * 40) > 0 ? 0.8 : zb.rage > 0 ? 0.10 + 0.06 * Math.sin(now * 14) : 0;
+      const flash = zb.flash > 0 ? zb.flash * 10 * (fps ? FP.hit.whiten : 1) : fusing && Math.sin(zb.attackAnim * 40) > 0 ? 0.8 : zb.rage > 0 ? 0.10 + 0.06 * Math.sin(now * 14) : 0;
       frames(crew.rig(zb.model), P);
-      crew.draw(zb.model, zb.id, P, zb.colors[0], zb.colors[1], zb.colors[2], Math.min(1, flash), zb._burn && !dying ? 1 : 0, zb.sink, zb.seed);
+      crew.draw(zb.model, zb.id, P, zb.colors[0], zb.colors[1], zb.colors[2], Math.min(1, flash), zb._burn && !dying ? 1 : 0, zb.sink, zb.seed, zb.near);
     }
   }
 }

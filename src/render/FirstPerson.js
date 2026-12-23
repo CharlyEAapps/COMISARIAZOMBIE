@@ -57,7 +57,9 @@ export class FirstPerson {
     this._tall = (i, j) => (game.grid.tiles[game.grid.chars[game.grid.index(i, j)]]?.height ?? 0) > P.eyeHeight;
     this.cross = document.createElement('div');
     this.cross.className = 'fp-cross';
-    game.uiRoot.prepend(this.cross);
+    this.mark = document.createElement('div');
+    this.mark.className = 'fp-hit';
+    game.uiRoot.prepend(this.cross, this.mark);
     // Con el ratón capturado, Esc lo suelta sin avisar al juego: eso es pausar.
     this._lock = () => {
       const on = !!document.pointerLockElement;
@@ -148,6 +150,28 @@ export class FirstPerson {
     game.groundPoint.set(p.x + s * P.buildDistance, 0, p.z + c * P.buildDistance);
   }
 
+  /** Altura a la que la mira toca algo que está a `d` metros. */
+  hitHeight(d, scale = 1) { return Math.min(1.7 * scale, Math.max(0.2, P.eyeHeight + Math.tan(this.pitch) * d)); }
+
+  /**
+   * Un golpe o una bala acaba de dar a un zombi a `d` metros: se ve en su piel (no en el centro del
+   * cuerpo, que desde los ojos queda tapado) y lo confirman la mira y una sacudida al abatirlo.
+   */
+  onHit(zb, d, dx, dz, color, killed) {
+    const { effects } = this.game, p = this.game.player.position;
+    effects.fleshHit(p.x + dx * d, this.hitHeight(d, zb.scale) + (Math.random() - 0.5) * 0.12, p.z + dz * d, dx, dz, color, killed, this.hits = (this.hits ?? 0) + 1);
+    if (killed) effects.shake(P.hit.kick);
+    this.marked = killed ? 2 : Math.max(this.marked ?? 0, 1);
+  }
+
+  /** La aspa de acierto, una por disparo aunque den varios perdigones. */
+  flushMark() {
+    const k = this.marked; if (!k) return;
+    this.marked = this.hits = 0;
+    this.mark.classList.toggle('kill', k > 1);
+    this.mark.animate?.([{ opacity: 1, transform: `scale(${k > 1 ? 1.7 : 1.35})` }, { opacity: 1, transform: 'scale(1)', offset: 0.35 }, { opacity: 0, transform: 'scale(1)' }], { duration: (k > 1 ? P.hit.killMarker : P.hit.marker) * 1000, easing: 'ease-out' });
+  }
+
   /** ¿Se ve desde aquí un punto del suelo? (los avisos «!» no atraviesan paredes) */
   sees(x, z) {
     const { grid, player } = this.game, p = player.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
@@ -167,6 +191,7 @@ export class FirstPerson {
       if (on) this.eye.copy(game.player.position); else { this.release(); this.target = null; this.autoFire = false; game.touch?.syncFire(); rig.snap(game.player.position); }
     }
     const inside = on && !game.build.planning; // el plano se mira desde arriba: sin techo
+    if (on && !this.nearAsked) { this.nearAsked = true; game.crew?.loadNear?.(); }
     this.showArms(inside && game.player.alive);
     if (inside && !this.ceiling) this.buildCeiling();
     if (this.ceiling) this.ceiling.visible = inside;
@@ -208,6 +233,7 @@ export class FirstPerson {
     cam.lookAt(this._t.set(this.eye.x + Math.sin(this.yaw) * c, y + Math.sin(this.pitch), this.eye.z + Math.cos(this.yaw) * c));
     if (roll) cam.rotateZ(roll);
     cam.updateMatrixWorld();
+    this.flushMark();
     const hot = !!this.target;
     if (hot !== this.hot) { this.hot = hot; this.cross.classList.toggle('on', hot); }
   }
@@ -239,7 +265,7 @@ export class FirstPerson {
     this._off?.();
     document.removeEventListener('pointerlockchange', this._lock);
     this.game.canvas.removeEventListener('mousedown', this._click);
-    this.cross.remove();
+    this.cross.remove(); this.mark.remove();
     if (this.ceiling) { this.ceiling.geometry.dispose(); this.ceiling.material.dispose(); this.ceiling.removeFromParent(); }
   }
 }

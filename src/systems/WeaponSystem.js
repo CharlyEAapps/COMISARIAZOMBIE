@@ -430,8 +430,9 @@ export class WeaponSystem {
           break;
         }
         this._exclude.add(hit.zombie);
-        zombies.damage(hit.zombie, w.stats.damage, dx, dz, d.knockback);
-        effects.burst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, 7, d.hitColor ?? 0x4c5a1e, { speed: 2.5, dirX: dx, dirZ: dz, size: 0.08 });
+        const killed = zombies.damage(hit.zombie, w.stats.damage, dx, dz, d.knockback);
+        if (game.fp?.applied) game.fp.onHit(hit.zombie, hit.t + zombies.ai.hitPadding, dx, dz, d.hitColor ?? 0x4c5a1e, killed);
+        else effects.burst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, 7, d.hitColor ?? 0x4c5a1e, { speed: 2.5, dirX: dx, dirZ: dz, size: 0.08 });
         if (d.beam) effects.sparkBurst(hit.zombie.pos.x, 1.2, hit.zombie.pos.z, -dx, -dz, FX.laser.impactSparks, 4, 1.5, d.hitColor, 0.25, 0.04);
         if (d.stun) this.taserChain(hit.zombie, w);
         // Sin perforación restante, la trazadora acaba en este zombi; si no, sigue hasta el muro.
@@ -496,8 +497,9 @@ export class WeaponSystem {
       if (!inArc(ax, az, dx, dz, dist, z.radius, range, cosArc)) continue;
       if (raycastGrid(grid, ox, oz, dx / dist, dz / dist, dist, this.shotBlocked) < dist) continue;
       if (zombies.shieldBlocks(z, dx / dist, dz / dist)) { zombies.shieldHit(z, dx / dist, dz / dist); continue; }
-      zombies.damage(z, w.stats.damage, dx / dist, dz / dist, d.knockback);
-      effects.burst(z.pos.x, 1.2, z.pos.z, 6, hitColor, { speed: 2, dirX: dx / dist, dirZ: dz / dist, size: 0.08 });
+      const killed = zombies.damage(z, w.stats.damage, dx / dist, dz / dist, d.knockback);
+      if (this.game.fp?.applied) this.game.fp.onHit(z, Math.max(0.3, dist - z.radius), dx / dist, dz / dist, hitColor, killed);
+      else effects.burst(z.pos.x, 1.2, z.pos.z, 6, hitColor, { speed: 2, dirX: dx / dist, dirZ: dz / dist, size: 0.08 });
       if (d.deflect) effects.sparkBurst(z.pos.x, 1.2, z.pos.z, -dx / dist, -dz / dist, FX.laser.impactSparks, 4, 1.5, hitColor, 0.25, 0.04);
       hits++;
     }

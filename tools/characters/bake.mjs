@@ -13,7 +13,7 @@ import { BONE, BONES, JOINTS, JOINTS_DOG } from '../../src/render/gfx/RigData.js
 registerHooks({ load(url, ctx, next) { return url.endsWith('.json') ? { format: 'module', shortCircuit: true, source: `export default ${readFileSync(fileURLToPath(url), 'utf8')}` } : next(url, ctx); } });
 
 const here = path.dirname(fileURLToPath(import.meta.url)), CACHE = path.join(here, '.cache');
-const MASK = { fixed: 0, skin: 1, shirt: 2, pants: 3, eye: 4 };
+const MASK = { fixed: 0, skin: 1, shirt: 2, pants: 3, eye: 4, hair: 5 };
 const s2l = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), l2s = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /** Hueso de cada primitiva → pesos por cercanía (hasta 4). */
@@ -50,6 +50,7 @@ export async function bakeOne(model, PropBuilder) {
       const target = Math.max(8, Math.round(area * dens));
       const d = T.length > target ? decimate(V.map((v) => v.slice()), T, target, layer.importance ?? null) : { V, T };
       project(d.V, f, 3);
+      if (process.env.CAPAS && lod === 'hi') console.log(`  ${layer.name}: ${d.T.length}`);
       const base = P.length / 3;
       for (const v of d.V) {
         const n = grad(f, v[0], v[1], v[2], layer.voxel && layer.voxel < 0.01 ? 0.0016 : 0.003), ao = ambient(all.dist, v, n);

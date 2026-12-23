@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import config from '../data/config.json';
 import { SCENARIO_DATA } from '../core/Scenario.js';
 import { RECIPES, renderRecipe } from './Synth.js';
 import { Music } from './Music.js';
@@ -14,6 +15,7 @@ const BASE = import.meta.env?.BASE_URL ?? '/';
 const MATERIAL_SOUND = { madera: 'hit_wood', metal: 'hit_metal', blando: 'hit_soft', hormigon: 'hit_concrete' };
 const CAST_SOUND = { scream: 'neighbour_scream', heal: 'heal_pulse', summon: 'summon_horn' };
 const HIT_OPTS = { vol: cfg.ambient.hitVolume };
+const HIT_FP = { vol: config.firstPerson.hit.volume }, KILL_FP = { vol: config.firstPerson.hit.killVolume }; // en primera persona pega más
 const BOSS_OPTS = { rate: cfg.ambient.bossVoiceRate };
 const DEFAULT_VOICE = cfg.zombieVoices.caminante;
 const _o = { vol: 1, rate: 1, lp: 1 };
@@ -400,7 +402,7 @@ export class AudioSystem {
     });
     bus.on('weapon:empty', () => this.play('empty'));
     bus.on('grenade:thrown', () => this.playAt('grenade_throw', P()));
-    bus.on('zombie:hit', ({ zombie }) => this.playAt('hit_flesh', zombie.pos, HIT_OPTS));
+    bus.on('zombie:hit', ({ zombie }) => this.playAt('hit_flesh', zombie.pos, this.game.fp?.applied ? HIT_FP : HIT_OPTS));
     bus.on('zombie:attack', ({ zombie }) => this.zombieVoice(zombie, cfg.ambient.attackBoost));
     bus.on('zombie:cast', ({ zombie, kind }) => this.playAt(zombie.data?.cast?.sound ?? CAST_SOUND[kind], zombie.pos));
     bus.on('luigi:bark', (e) => this.playAt('luigi_bark', e?.pos ?? this.game.despacho.luigi.pos));
@@ -410,6 +412,7 @@ export class AudioSystem {
     bus.on('zombie:killed', ({ type, x, z, selfDestruct }) => {
       if (SCENARIO_DATA.zombies[type]?.boss) this.play('boss_death', x, z, BOSS_OPTS);
       else if (!selfDestruct) this.play(type === 'perro' ? 'dog_yelp' : 'zombie_death', x, z);
+      if (!selfDestruct && this.game.fp?.applied) this.play('melee_hit', x, z, KILL_FP);
       if (!selfDestruct) this.later('body_fall', cfg.ambient.fallDelay, x, z);
     });
     bus.on('boss:killed', () => this.play('victory'));

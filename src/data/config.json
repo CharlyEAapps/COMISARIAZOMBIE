@@ -514,8 +514,12 @@
     "elbow": { "R": [-0.26, -0.42, 0.06], "L": [0.26, -0.42, 0.06] },
     "casingScale": 0.35,
     "ceilingHeight": 2.62, "ceilingColor": "#e8e6dc",
-    "flashlight": { "intensity": 26, "decay": 0.4, "distance": 36, "angleDeg": 34, "penumbra": 1, "dipped": 0.17, "openAt": 10, "indoor": 0.36, "adapt": 5, "ahead": 0.8, "wallGap": 0.6, "side": 0.15, "height": 1.85, "aimHeight": 0.7 },
-    "markerRange": 7
+    "flashlight": { "intensity": 26, "decay": 0.4, "distance": 36, "angleDeg": 34, "penumbra": 1, "dipped": 0.17, "openAt": 10, "indoor": 0.36, "targetOpen": 1.3, "adapt": 5, "ahead": 0.8, "wallGap": 0.6, "side": 0.15, "height": 1.85, "aimHeight": 0.7 },
+    "markerRange": 7,
+    "closeUp": { "_comment": "Modelo detallado para los zombis más cercanos: metros, cuántos según la calidad y margen para no ir y venir.", "distance": 8, "keep": 1.2, "count": { "baja": 2, "media": 4, "alta": 6 }, "moan": 0.3 },
+    "muzzle": { "_comment": "Fogonazo visto desde los ojos: tamaño, brillo y luz respecto al normal, para que no tape el impacto.", "scale": 0.3, "bright": 0.55, "light": 0.45 },
+    "hit": { "_comment": "Lo que se nota al acertar. flinch multiplica la sacudida; twist gira el tronco; whiten cuánto se aclara el cuerpo; kick temblor al abatir; volume del golpe.", "flinch": 1.75, "whiten": 0.22, "twist": 0.75, "kick": 0.12, "volume": 1.5, "killVolume": 0.7, "marker": 0.16, "killMarker": 0.3,
+      "bits": 12, "killBits": 24, "bitSize": 0.021, "bitSpeed": 2.6, "bitUp": 1.7, "flash": 0.34, "dust": 0.13, "dustGrow": 3.6, "dustHits": 2, "dustLife": 0.42, "dustAlpha": 0.42, "dustColor": "0x8f8a72" }
   },
   "touch": {
     "leftZone": 0.5,

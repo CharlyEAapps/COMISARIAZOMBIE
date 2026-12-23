@@ -39,8 +39,10 @@ export async function loadCharacters(...urls) {
     if (!r.ok) throw new Error(`Personajes: ${r.status}`);
     return parseCharacters(await r.arrayBuffer());
   }));
-  DB = new Map(files.flatMap((m) => [...m]));
+  DB = new Map([...(DB ?? []), ...files.flatMap((m) => [...m])]);
 }
+/** ¿Está cargado este personaje? (los de cerca llegan después) */
+export const hasCharacter = (id) => !!DB?.has(id);
 export const setCharacters = (db) => { DB = db; };
 /** Datos de un personaje; sin cargar (tests), un maniquí mínimo con los huesos de serie. */
 export function character(id) {
@@ -76,15 +78,52 @@ mat4 cBone(float b) { int x = int(b + .5) * 3, y = int(iSlot + .5); return trans
 mat4 cSkin() { mat4 m = cBone(aSi.x) * aSw.x; if (aSw.y > 0.) m += cBone(aSi.y) * aSw.y; if (aSw.z > 0.) m += cBone(aSi.z) * aSw.z; if (aSw.w > 0.) m += cBone(aSi.w) * aSw.w; return m; }
 `;
 
-/** Material de personaje. `u` = uniforms propios (uBones). */
-export function characterMaterial(u) {
+// Detalle de cerca (primera persona): relieve de piel, tela y pelo, y ojos con iris que siguen a la
+// cámara. Todo en el espacio de reposo, así que no resbala al moverse.
+const NEAR_PARS = /* glsl */`
+varying vec3 vLook;
+float cRelief(vec2 q, float m) {
+  float r = 0.;
+  if (m > .5 && m < 1.5) { vec4 a = texture2D(uNoiseT, q * 11.), b = texture2D(uNoiseT, q * 27. + .3); r = a.r * .0009 + a.b * .00016 + b.g * .0006; } // poros, grietas y bultos
+  else if (m > 1.5 && m < 3.5) { vec4 a = texture2D(uNoiseT, q * 4.3), b = texture2D(uNoiseT, q * 26.); r = a.r * .0035 + b.g * .0008; } // arrugas y trama
+  else if (m > 4.5) r = texture2D(uNoiseT, q * vec2(21., 3.)).g * .0040; // mechones
+  else r = texture2D(uNoiseT, q * 19.).g * .0004;
+  return r;
+}
+vec3 cBump(vec3 p, vec3 n, vec2 d, float f) {
+  vec3 sx = dFdx(p), sy = dFdy(p), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1) * f;
+  return normalize(abs(det) * n - sign(det) * (d.x * r1 + d.y * r2));
+}`;
+const NEAR_PRE = /* glsl */`
+        { // relieve, que se apaga cuando la trama ya no cabe en un píxel
+          vec2 qx = dFdx(q), qy = dFdy(q); float px = max(length(qx), length(qy)), k = 1. - smoothstep(.0012, .0045, px);
+          if (k > 0. && (cMask < 3.5 || cMask > 4.5)) { float h = cRelief(q, cMask); normal = cBump(-vViewPosition, normal, vec2(cRelief(q + qx, cMask) - h, cRelief(q + qy, cMask) - h) * k, faceDirection); }
+        }
+        if (cMask > .5 && cMask < 1.5) { // piel: brillo irregular, como húmeda a trozos
+          roughnessFactor = clamp(roughnessFactor - .16 * smoothstep(.45, .75, n1.r) + .12 * n2.b, .28, 1.);
+          vec3 v = texture2D(uNoiseT, q * 5.3 + .17).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .70, .86), .5 * smoothstep(.035, .0, abs(v.r - .5)));
+        } else if (cMask > 1.5 && cMask < 3.5) { vec2 w = abs(fract(q * 420.) - .5); diffuseColor.rgb *= mix(1., .80 + .55 * min(w.x + .2, w.y + .2), 1. - smoothstep(.0004, .0012, max(length(dFdx(q)), length(dFdy(q))))); }`;
+const NEAR_EYES = /* glsl */`
+        if (cMask > 3.5 && cMask < 4.5) {
+          vec3 c = vec3(sign(vRest.x) * .034, 1.6755, .0755), e = normalize(vRest - c), l = normalize(vLook);
+          l = normalize(vec3(clamp(l.xy, vec2(-.42, -.30), vec2(.42, .30)), 1.)); // la mirada, hasta donde da el ojo
+          float r = length(e - l * dot(e, l)) / max(dot(e, l), .05), a = atan(e.y - l.y, e.x - l.x);
+          float iris = 1. - smoothstep(.40, .46, r), pup = 1. - smoothstep(.13, .17, r), fib = .6 + .4 * sin(a * 23. + n2.g * 6.);
+          vec3 w = mix(vec3(.62, .56, .36), vec3(.45, .14, .10), smoothstep(.06, .0, abs(texture2D(uNoiseT, e.xy * .55).r - .5)) * smoothstep(.4, 1., r) * .8); // amarillenta y con venillas
+          vec3 ir = vC.rgb * (.35 + .65 * fib) * mix(1., .35, smoothstep(.32, .45, r));
+          diffuseColor.rgb = mix(w, ir, iris) * (1. - .97 * pup); roughnessFactor = .06;
+          cGlow += (vC.rgb * iris * (1. - pup) * fib * 2.0 + vC.rgb * .06) * uEyes * (1. - vFx.z);
+        }`;
+
+/** Material de personaje. `u` = uniforms propios (uBones). `near` = con el detalle de cerca. */
+export function characterMaterial(u, near = false) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
   const uniforms = { ...charUniforms, ...u };
   m.onBeforeCompile = (sh) => {
     patchWorld(sh, {
       grime: 0, foot: 0.5, wet: 0.7, uniforms,
       pars: /* glsl */`
-varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying vec3 vRN; uniform float uEyes; uniform vec3 uRim; uniform vec3 uFill;`,
+varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying vec3 vRN; uniform float uEyes; uniform vec3 uRim; uniform vec3 uFill;${near ? NEAR_PARS : ''}`,
       pre: /* glsl */`
       float cAo = vMi.w; float cMask = floor(vMi.z * 255. + .5); vec3 cGlow = vec3(0.);
       {
@@ -94,7 +133,8 @@ varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying
         if (vFx.z > .001) { float e = n1.r * .6 + n2.g * .4 - vFx.z * 1.15 + .08; if (e < 0.) discard; cGlow += vec3(2.6, 1.1, .25) * smoothstep(.09, 0., e) * smoothstep(0., .1, vFx.z); }
         roughnessFactor = clamp(vMi.x + (n2.g - .5) * .2, .05, 1.); metalnessFactor = vMi.y;
         diffuseColor.rgb = vC.rgb * (.84 + .32 * n2.g) * mix(1., .72 + .45 * n1.r, step(.5, cMask) * .75);
-        if (cMask > 3.5) { cGlow += vC.rgb * uEyes * 5. * (1. - vFx.z); diffuseColor.rgb *= .35; }
+        ${near ? NEAR_PRE + NEAR_EYES : ''}
+        if (cMask > 3.5${near ? ' && false' : ''}) { cGlow += vC.rgb * uEyes * 5. * (1. - vFx.z); diffuseColor.rgb *= .35; }
         // Impacto y fuego.
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), vFx.x * .42); cGlow += vec3(1., .75, .55) * vFx.x * .16;
         if (vFx.y > .01) { float fl = smoothstep(.35, .8, texture2D(uNoiseT, q * 2.1 + vec2(0., -uTimeW * .9)).r + vFx.y * .25); cGlow += vec3(3.2, .95, .12) * fl * vFx.y; }
@@ -106,15 +146,15 @@ varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying
       totalEmissiveRadiance += cGlow;`,
     });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${SKIN_PARS}varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying vec3 vRN;`)
+      .replace('#include <common>', `#include <common>\n${SKIN_PARS}varying vec4 vC; varying vec4 vMi; varying vec4 vFx; varying vec3 vRest; varying vec3 vRN;${near ? 'varying vec3 vLook;' : ''}`)
       .replace('#include <beginnormal_vertex>', 'mat4 skM = cSkin(); vec3 objectNormal = normalize(mat3(skM) * normal);')
       .replace('#include <begin_vertex>', /* glsl */`
         vec3 transformed = (skM * vec4(position, 1.)).xyz;
-        vRest = position; vRN = normal; vMi = aMisc; vFx = iFx;
+        vRest = position; vRN = normal; vMi = aMisc; vFx = iFx;${near ? ' vLook = (cameraPosition - transformed) * mat3(skM);' : ''}
         { float k = floor(aMisc.z * 255. + .5); vec3 c = pow(aCol.rgb, vec3(2.2));
           vC = vec4(k < .5 ? c : k < 1.5 ? c * iSkin : k < 2.5 ? c * iShirt : k < 3.5 ? c * iPants : c, 1.); }`);
   };
-  m.customProgramCacheKey = () => 'personaje';
+  m.customProgramCacheKey = () => (near ? 'personaje-cerca' : 'personaje');
   return m;
 }
 /** Material de profundidad para las sombras (mismo skinning). */

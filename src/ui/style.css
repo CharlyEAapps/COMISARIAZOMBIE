@@ -854,6 +854,11 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
   background: linear-gradient(#fff, #fff) 50% 0/2px 7px no-repeat, linear-gradient(#fff, #fff) 50% 100%/2px 7px no-repeat, linear-gradient(#fff, #fff) 0 50%/7px 2px no-repeat, linear-gradient(#fff, #fff) 100% 50%/7px 2px no-repeat; filter: drop-shadow(0 0 1px #000); }
 .fp-cross.on { filter: drop-shadow(0 0 1px #000) sepia(1) saturate(12) hue-rotate(-38deg) brightness(0.9); transform: scale(0.8); }
 .fps .fp-cross { display: block; }
+/* Aspa de acierto: blanca al dar, roja al abatir */
+.fp-hit { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none; z-index: 2; color: #fff; filter: drop-shadow(0 0 1px #000);
+  background: linear-gradient(45deg, transparent calc(50% - 1.3px), currentColor calc(50% - 1.3px) calc(50% + 1.3px), transparent calc(50% + 1.3px)), linear-gradient(-45deg, transparent calc(50% - 1.3px), currentColor calc(50% - 1.3px) calc(50% + 1.3px), transparent calc(50% + 1.3px));
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px); mask: radial-gradient(circle, transparent 7px, #000 7.5px); }
+.fp-hit.kill { color: #ff4a3a; width: 42px; height: 42px; margin: -21px 0 0 -21px; }
 .fps.in-menu .fp-cross, .fps.planning .fp-cross { display: none; }
 /* Táctil en primera persona: el centro de la mitad derecha queda libre para mirar. Botones en fila
    abajo y disparo pequeño junto al borde. */

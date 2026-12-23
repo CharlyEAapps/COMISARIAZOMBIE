@@ -247,14 +247,14 @@ export class Lighting {
     // textura de tipo incorrecto y WebGL descarta todos los draws que reciben sombra.
     fl.shadow.autoUpdate = fl.intensity > 0 || !fl.shadow.map;
     // Por delante del cuerpo (que da sombra), pero sin pasar al otro lado de una pared; y bajo
-    // techo o con una pared cerca baja, como se acostumbra la vista, para no quemar nada.
+    // techo o con una pared o un zombi cerca baja, como se acostumbra la vista, para no quemar nada.
     let ahead = 0.9;
     if (fp) {
       const clear = raycastGrid(game.grid, p.position.x, p.position.z, dir.x, dir.z, fp.openAt, this._shot);
       ahead = Math.min(fp.ahead, Math.max(0, clear - fp.wallGap));
       const g = game.grid, i = g.cellX(p.position.x), j = g.cellZ(p.position.z);
       const inside = roomAt(i, j) || (g.inBounds(i, j) && g.tiles[g.chars[g.index(i, j)]]?.floor === 'interior');
-      const open = inside ? fp.indoor : fp.indoor + (1 - fp.indoor) * (clear / fp.openAt) ** 2;
+      const open = inside ? fp.indoor : fp.indoor + (1 - fp.indoor) * (Math.min(clear, game.fp.target ? game.fp.targetDist * fp.targetOpen : clear) / fp.openAt) ** 2;
       this._open += (open - this._open) * Math.min(1, dt * fp.adapt);
       fl.intensity *= this._open;
     }

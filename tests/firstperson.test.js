@@ -3,6 +3,7 @@ import config from '../src/data/config.json';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import weapons from '../src/data/weapons.json';
+import { ZombieSystem } from '../src/systems/ZombieSystem.js';
 import { FirstPerson, viewToWorld, pickTarget, wrapAngle } from '../src/render/FirstPerson.js';
 import { cookieTexture } from '../src/render/Lighting.js';
 import { TouchControls } from '../src/input/TouchControls.js';
@@ -143,6 +144,67 @@ describe('Primera persona: mirar y disparar en el móvil', () => {
     expect(run(zombie(0, 5))).toBe(false);
     expect(run(zombie(0, -5), { auto: false })).toBe(false);
     expect(run(zombie(0, -5), { device: 'mouse' })).toBe(false);
+  });
+});
+
+describe('Primera persona: zombis de cerca', () => {
+  const N = config.firstPerson.closeUp;
+  const setup = (list, quality = 'media') => ({
+    active: list, crew: { nearId: (m) => (m === 'oficinista' ? 'oficinista+' : null) },
+    game: { qualityName: quality, player: { position: { x: 0, z: 0 } }, fp: { yaw: 0 } },
+  });
+  const zb = (x, z, model = 'oficinista') => ({ pos: { x, z }, model, near: false, nearD: 0 });
+  const pick = (s, fps = true) => { ZombieSystem.prototype.pickNear.call(s, fps); return s.active.filter((q) => q.near); };
+
+  it('lleva el modelo detallado a los más cercanos, sin pasar del tope de la calidad', () => {
+    const list = [7, 3, 5, 1, 6, 2, 4].map((d) => zb(0, d));
+    for (const q of ['baja', 'media', 'alta']) {
+      const got = pick(setup(list, q)).map((z) => z.pos.z).sort((a, b) => a - b);
+      expect(got).toEqual([1, 2, 3, 4, 5, 6, 7].slice(0, N.count[q]));
+    }
+  });
+  it('ni los lejanos, ni los de detrás, ni quien no tiene versión de cerca; y en la vista clásica, nadie', () => {
+    const ok = zb(0, 2), s = setup([zb(0, N.distance + 1), zb(0, -4), zb(0, 3, 'jubilada'), ok]);
+    expect(pick(s)).toEqual([ok]);
+    expect(pick(s, false)).toEqual([]);
+  });
+  it('en el límite no va y viene: quien ya lo lleva lo conserva un poco más lejos', () => {
+    const q = zb(0, N.distance * 1.1), s = setup([q]);
+    expect(pick(s)).toEqual([]);
+    q.near = true;
+    expect(pick(s)).toEqual([q]);
+  });
+  it('el archivo de cerca comparte esqueleto y tiene mucho más detalle que el normal', () => {
+    const load = (f) => { const b = readFileSync(f); return parseCharacters(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+    const tri = (c) => c.hi.idx.length / 3;
+    const near = load('src/assets/chars-cerca.bin').get('oficinista+'), far = load('src/assets/chars.bin').get('oficinista');
+    expect(near.rig).toEqual(far.rig);
+    expect(near.joints).toEqual(far.joints);
+    expect(tri(near)).toBeGreaterThan(tri(far) * 2.5);
+    expect(tri(near)).toBeLessThan(30000); // el tope que se paga por cada uno de los cercanos
+  });
+});
+
+describe('Primera persona: impacto de las balas', () => {
+  const fire = (hits) => {
+    const out = [], shakes = [], anim = [];
+    const f = Object.assign(Object.create(FirstPerson.prototype), {
+      pitch: 0, marked: 0, mark: { classList: { toggle: (c, on) => anim.push(on) }, animate() {} },
+      game: { player: { position: { x: 0, z: 0 } }, effects: { fleshHit: (...a) => out.push(a), shake: (v) => shakes.push(v) } },
+    });
+    for (const [d, killed] of hits) f.onHit({ scale: 1 }, d, 0, 1, 0, killed);
+    f.flushMark(); f.flushMark();
+    return { out, shakes, anim };
+  };
+  it('sale en la piel, por delante del cuerpo y a la altura a la que se apunta', () => {
+    const [x, y, z] = fire([[2.6, false]]).out[0];
+    expect(x).toBe(0); expect(z).toBeCloseTo(2.6);
+    expect(y).toBeGreaterThan(1.5); expect(y).toBeLessThan(1.8);
+  });
+  it('varios perdigones marcan un solo acierto; si uno abate, es el rojo y hay sacudida', () => {
+    expect(fire([[3, false], [3, false], [3, false]]).anim).toEqual([false]);
+    const k = fire([[3, false], [3, true], [3, false]]);
+    expect(k.anim).toEqual([true]); expect(k.shakes).toHaveLength(1);
   });
 });
 

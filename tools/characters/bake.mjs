@@ -28,7 +28,9 @@ function weightsAt(fs, p, soft) {
 
 export async function bakeOne(model, PropBuilder) {
   const all = compile(model.layers), out = { hi: null, lo: null };
+  // Las capas `ghost` (el arma que empuña una mano) solo tapan y dan sombra: no se dibujan.
   const built = model.layers.map((layer, li) => {
+    if (layer.ghost) return { layer, T: [] };
     const one = all.L[li], f = (x, y, z) => all.evalLayer(one, x, y, z), vox = layer.voxel ?? 0.013;
     const [lo, hi] = bounds([layer], 0.03 + vox * 2);
     let { V, T } = surfaceNets(f, lo, hi, vox);

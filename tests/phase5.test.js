@@ -68,7 +68,7 @@ describe('Fase 5: cuerpos y accesorios', () => {
       for (const b of g.si) if (b >= 18) bad++;
       for (let k = 0; k < n; k++) if (Math.abs(g.sw[k * 4] + g.sw[k * 4 + 1] + g.sw[k * 4 + 2] + g.sw[k * 4 + 3] - 255) > 1) bad++;
       expect(bad, id).toBe(0);
-      expect(g.idx.length / 3, id).toBeLessThan(id === 'carlos' ? 20000 : 9000);
+      expect(g.idx.length / 3, id).toBeLessThan(['carlos', 'manos'].includes(id) ? 20000 : 9000);
     }
   });
 

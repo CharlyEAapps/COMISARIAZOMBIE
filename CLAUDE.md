@@ -15,7 +15,7 @@ Desde diciembre de 2026 (petición de Carlos) el juego busca un aspecto "AAA", y
 - Personajes esculpidos por código en `tools/characters` y horneados en `src/assets/chars.bin` (`node tools/characters/bake.mjs`), con esqueleto y skinning en GPU.
 - Animación en `Gait.js` (marcha por apoyos + IK), `ZombieAnim.js` y `PlayerRig.js`. La fase avanza con los **metros recorridos**, nunca con el tiempo: así los pies no patinan. Para revisarla, `/characters-preview.html` y `strip(id, estilo, velocidad, n)`.
 - Atrezo con `PropBuilder({ bevel: true })`; todo procedural, sin descargas.
-- Primera persona opcional (`render/FirstPerson.js`, `config.json → firstPerson`): cualquier cambio de cámara, puntería, HUD o luces hay que mirarlo en las dos vistas (`__game.fp.setEnabled(true)`).
+- Primera persona opcional (`render/FirstPerson.js`, `config.json → firstPerson`): cualquier cambio de cámara, puntería, HUD o luces hay que mirarlo en las dos vistas (`__game.fp.setEnabled(true)`). Las manos se esculpen en el espacio del arma (`tools/characters/manos.mjs`): si cambia una empuñadura en `WeaponModels.js`, hay que rehornear (`bake.mjs manos`).
 - Audio: `audio/Mixer.js` (limitador, eco interior/exterior, música que se aparta), `audio/Ambience.js` (camas en bucle) y `AudioSystem.js`. Toda la mezcla está en `src/data/audio.json`. Las grabaciones de `public/audio/hq` se fabrican con `tools/audio/build_sfx.py`: los graves van limitados porque el altavoz del iPhone no los da.
 - HUD de paneles oscuros translúcidos, reloj grande en monoespaciada, barras de color, aviso de tecla "E" y bocadillos "!".
 

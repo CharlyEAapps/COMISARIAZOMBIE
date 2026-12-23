@@ -3,7 +3,8 @@ import { makeRig, frames, solve } from './Rig.js';
 
 // Reparto en escena: una textura de huesos y un material para todos los personajes. Cada quien
 // tiene una fila fija (los zombis, su id del pool; Carlos, Luigi, el concejal… filas extra).
-const EXTRA = 8;
+const EXTRA = 9;
+const ALWAYS_HI = new Set(['carlos', 'manos']); // siempre con todo el detalle
 
 export class Crew {
   constructor(scene, renderer, maxZombies) {
@@ -37,7 +38,7 @@ export class Crew {
       this.meshes.set(id, m);
       installShadowLod.list.add(m);
       this.scene.add(m.mesh);
-      if (this.lod) m.setLod(true);
+      if (this.lod && !ALWAYS_HI.has(id)) m.setLod(true);
     }
     return m;
   }
@@ -59,7 +60,7 @@ export class Crew {
   setLod(lo) {
     if (lo === this.lod) return;
     this.lod = lo;
-    for (const [id, m] of this.meshes) if (id !== 'carlos') m.setLod(lo);
+    for (const [id, m] of this.meshes) if (!ALWAYS_HI.has(id)) m.setLod(lo);
   }
 
   dispose() {

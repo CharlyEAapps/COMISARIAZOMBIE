@@ -20,24 +20,26 @@ export const WEAPON_MATERIAL_OPTIONS = Object.freeze({ vertexColors: true, rough
  * Datos por arma (en el espacio local del arma):
  *  - muzzle  = punta del cañón (de ahí salen el fogonazo y la trazadora),
  *  - support = dónde va la mano IZQUIERDA en las armas de dos manos (guardamanos), o null,
- *  - length  = longitud total aproximada en Z.
+ *  - length  = longitud total aproximada en Z,
+ *  - grip    = primera persona: qué mano izquierda (HandsData.js), dónde y medio ancho de lo que agarra.
  */
 export const WEAPON_SPECS = Object.freeze({
-  pistola:       { muzzle: [0, 0.032, 0.20], support: null, length: 0.26 },
-  escopeta:      { muzzle: [0, 0.045, 0.67], support: [0, -0.04, 0.33], length: 0.95 },
-  subfusil:      { muzzle: [0, 0.035, 0.38], support: [0, -0.04, 0.255], length: 0.50 },
-  fusil:         { muzzle: [0, 0.045, 0.63], support: [0, -0.015, 0.31], length: 0.91 },
-  francotirador: { muzzle: [0, 0.035, 0.80], support: [0, -0.04, 0.30], length: 1.16 },
-  taser:         { muzzle: [0, 0.04, 0.216], support: null, length: 0.27 },
+  pistola:       { muzzle: [0, 0.032, 0.20], support: null, length: 0.26, grip: { hand: 'apoyo', at: [0, 0, 0] } },
+  escopeta:      { muzzle: [0, 0.045, 0.67], support: [0, -0.04, 0.33], length: 0.95, grip: { hand: 'guardamanos', at: [0, -0.04, 0.33], w: 0.035 } },
+  subfusil:      { muzzle: [0, 0.035, 0.38], support: [0, -0.04, 0.255], length: 0.50, grip: { hand: 'vertical', at: [0, -0.034, 0.255] } },
+  fusil:         { muzzle: [0, 0.045, 0.63], support: [0, -0.015, 0.31], length: 0.91, grip: { hand: 'guardamanos', at: [0, -0.006, 0.30], w: 0.031 } },
+  francotirador: { muzzle: [0, 0.035, 0.80], support: [0, -0.04, 0.30], length: 1.16, grip: { hand: 'guardamanos', at: [0, -0.031, 0.31], w: 0.029 } },
+  taser:         { muzzle: [0, 0.04, 0.216], support: null, length: 0.27, grip: { hand: 'apoyo', at: [0, 0, 0] } },
   porra:         { muzzle: [0, 0, 0.585], support: null, length: 0.665 },
-  laser:         { muzzle: [0, 0.04, 0.72], support: [0, -0.03, 0.33], length: 0.96 },
-  lanzallamas:   { muzzle: [0, 0.035, 0.67], support: [0, -0.04, 0.32], length: 0.88 },
+  laser:         { muzzle: [0, 0.04, 0.72], support: [0, -0.03, 0.33], length: 0.96, grip: { hand: 'guardamanos', at: [0, -0.042, 0.33], w: 0.036 } },
+  lanzallamas:   { muzzle: [0, 0.035, 0.67], support: [0, -0.04, 0.32], length: 0.88, grip: { hand: 'vertical', at: [0, -0.034, 0.32] } },
   sable:         { muzzle: [0, 0, 0.92], support: null, length: 1.04 },
 });
 
 // ---------------------------------------------------------------- paleta
 const BLK = 0x1c1e23;     // negro polímero
 const GUN = 0x2e3239;     // acero oscuro
+const SLIDE = 0x596270;   // corredera de cerca
 const DGRY = 0x41464f;    // gris oscuro
 const MGRY = 0x646b76;
 const LGRY = 0x9aa2ad;
@@ -87,6 +89,55 @@ function pistola(b) {
   bx(b, 0, 0.066, -0.03, 0.02, 0.012, 0.012, LGRY);             // alza
   bx(b, 0, -0.03, 0.065, 0.014, 0.008, 0.07, BLK);              // guardamonte
   bx(b, 0, -0.018, 0.098, 0.014, 0.03, 0.008, BLK);
+}
+
+/** Pistola de cerca: miras con puntos, estrías, ventana de expulsión, gatillo y cachas. */
+function pistolaCerca(b) {
+  const m = { mat: 'metal' }, B = (x, y, z, w, h, d, c, o = {}) => b.box(x, y, z, w, h, d, c, { oy: -h / 2, ao: 0.1, ...o });
+  B(0, -0.06, -0.02, 0.035, 0.135, 0.052, BLK, { rx: 0.2 });                    // empuñadura
+  for (const s of [-1, 1]) for (let k = 0; k < 7; k++) B(s * 0.0178, -0.032 - k * 0.0125, -0.0145 - k * 0.0025, 0.002, 0.006, 0.036, DGRY, { rx: 0.2, bevel: 0 }); // cachas
+  B(0, -0.1285, -0.034, 0.038, 0.010, 0.060, GUN, { rx: 0.2 });                 // base del cargador
+  B(0, 0.002, -0.046, 0.026, 0.012, 0.030, BLK, { rx: -0.25 });                 // cola de castor
+  B(0, 0.0, 0.062, 0.033, 0.022, 0.196, BLK);                                   // armazón
+  B(0, -0.012, 0.128, 0.026, 0.010, 0.060, BLK);                                // raíl
+  for (let k = 0; k < 4; k++) B(0, -0.0175, 0.106 + k * 0.014, 0.027, 0.004, 0.007, DGRY, { bevel: 0 });
+  // guardamonte y gatillo
+  B(0, -0.0365, 0.058, 0.013, 0.006, 0.056, BLK); B(0, -0.024, 0.0865, 0.013, 0.030, 0.006, BLK, { rx: -0.2 });
+  B(0, -0.0185, 0.056, 0.008, 0.026, 0.007, MGRY, { ...m, rx: 0.25 });
+  // corredera con estrías, ventana de expulsión y lomo achaflanado
+  B(0, 0.0315, 0.070, 0.036, 0.040, 0.222, SLIDE, m); B(0, 0.0535, 0.070, 0.026, 0.006, 0.214, SLIDE, m);
+  for (const s of [-1, 1]) { for (let k = 0; k < 7; k++) B(s * 0.0181, 0.032, -0.031 + k * 0.0068, 0.0018, 0.030, 0.0032, BLK, { bevel: 0 }); for (let k = 0; k < 4; k++) B(s * 0.0181, 0.032, 0.148 + k * 0.0068, 0.0018, 0.026, 0.0032, BLK, { bevel: 0 }); }
+  B(-0.0125, 0.0455, 0.066, 0.0125, 0.0175, 0.050, STEEL, { mat: 'cromo', bevel: 0 });
+  B(0.0175, 0.006, 0.032, 0.004, 0.007, 0.040, DGRY, m); B(0.0175, 0.006, -0.012, 0.005, 0.008, 0.012, DGRY, m); // retén y seguro
+  B(0, 0.030, -0.0415, 0.026, 0.028, 0.003, DGRY); B(0, 0.030, -0.046, 0.009, 0.018, 0.010, MGRY, { ...m, rx: -0.45 }); // placa trasera y martillo
+  // miras: alza con dos puntos y punto delantero
+  for (const s of [-1, 1]) { B(s * 0.0092, 0.0615, -0.027, 0.0085, 0.013, 0.011, BLK, { bevel: 0 }); B(s * 0.0092, 0.0625, -0.0329, 0.0036, 0.0036, 0.001, WHT, { ao: 0, bevel: 0 }); }
+  B(0, 0.0575, -0.027, 0.026, 0.005, 0.011, BLK, { bevel: 0 });
+  B(0, 0.0615, 0.170, 0.005, 0.013, 0.010, BLK, { bevel: 0 }); B(0, 0.0632, 0.1645, 0.0036, 0.0042, 0.001, 0xff7a3c, { ao: 0, bevel: 0 });
+  b.cyl(0, 0.032, 0.178, 0.0098, 0.0098, 0.014, STEEL, 14, { rx: Math.PI / 2, mat: 'cromo' }); b.cyl(0, 0.032, 0.1915, 0.0062, 0.0062, 0.001, 0x050505, 12, { rx: Math.PI / 2 });
+}
+
+/** Táser de cerca: carcasa en dos piezas, tornillos, miras y pantalla trasera. */
+function taserCerca(b) {
+  const B = (x, y, z, w, h, d, c, o = {}) => b.box(x, y, z, w, h, d, c, { oy: -h / 2, ao: 0.1, ...o });
+  B(0, -0.06, -0.018, 0.037, 0.135, 0.053, BLK, { rx: 0.2 }); B(0, -0.129, -0.034, 0.040, 0.010, 0.060, DGRY, { rx: 0.2 });
+  B(0, 0.022, 0.052, 0.040, 0.044, 0.205, YEL); B(0, 0.054, 0.045, 0.034, 0.024, 0.190, YEL);
+  B(0, 0.0675, 0.040, 0.022, 0.006, 0.170, BLK);
+  for (const s of [-1, 1]) {
+    B(s * 0.0205, 0.024, 0.045, 0.003, 0.022, 0.110, BLK); for (let k = 0; k < 5; k++) B(s * 0.0222, 0.024, 0.010 + k * 0.017, 0.0016, 0.016, 0.005, DGRY, { bevel: 0 });
+    b.cyl(s * 0.0205, 0.034, 0.122, 0.0038, 0.0038, 0.0015, STEEL, 8, { rz: -s * Math.PI / 2, mat: 'metal' });
+    B(s * 0.0085, 0.0765, -0.030, 0.007, 0.013, 0.010, BLK, { bevel: 0 }); B(s * 0.0085, 0.078, -0.0355, 0.0032, 0.0032, 0.001, WHT, { ao: 0, bevel: 0 });
+  }
+  B(0, 0.0765, 0.118, 0.005, 0.013, 0.010, BLK, { bevel: 0 }); B(0, 0.0785, 0.1125, 0.0032, 0.0032, 0.001, 0xff7a3c, { ao: 0, bevel: 0 });
+  B(0, 0.030, -0.0515, 0.032, 0.044, 0.004, BLK); B(0, 0.036, -0.054, 0.020, 0.014, 0.002, 0x7fe3a4, { ao: 0, bevel: 0 }); // carga de la batería
+  B(0, 0.036, 0.178, 0.038, 0.058, 0.050, BLK); for (const x of [-0.010, 0.010]) B(x, 0.036, 0.2035, 0.010, 0.010, 0.002, 0xc8d6e0, { bevel: 0 });
+  B(0, -0.0365, 0.058, 0.013, 0.006, 0.056, BLK); B(0, -0.022, 0.0865, 0.013, 0.032, 0.006, BLK, { rx: -0.2 }); B(0, -0.0165, 0.056, 0.008, 0.026, 0.007, MGRY, { rx: 0.25 });
+}
+/** Rifle de precisión: ocular con aro y lente. */
+function francotiradorCerca(b) {
+  francotirador(b);
+  b.cyl(0, 0.15, -0.106, 0.0435, 0.0435, 0.012, DGRY, 16, { rx: Math.PI / 2 }); b.cyl(0, 0.15, -0.1075, 0.034, 0.034, 0.002, 0x1d3c55, 16, { rx: Math.PI / 2, mat: 'cromo', ao: 0 });
+  b.cyl(0, 0.15, 0.02, 0.0335, 0.0335, 0.018, DGRY, 16, { rx: Math.PI / 2 });
 }
 
 function escopeta(b) {
@@ -146,6 +197,13 @@ function fusil(b) {
   cylZ(b, 0, 0.048, 0.61, 0.021, 0.021, 0.02, BLK, 6);          // freno de boca
   // mira (visor holográfico con lente roja)
   bx(b, 0, 0.088, 0.04, 0.026, 0.02, 0.1, GUN);
+  if (b.fine) { // de cerca, un visor de verdad: marco hueco con su cristal y el punto rojo
+    for (const s of [-1, 1]) bx(b, s * 0.021, 0.122, 0.04, 0.006, 0.05, 0.075, BLK);
+    bx(b, 0, 0.098, 0.04, 0.046, 0.008, 0.1, BLK); bx(b, 0, 0.149, 0.045, 0.046, 0.007, 0.07, BLK);
+    bx(b, 0.027, 0.108, 0.03, 0.01, 0.016, 0.02, GUN);
+    b.sphere(0, 0.1205, 0.07, 0.0042, 0.0042, 0.002, 0xff3322, 8, { ao: 0 });
+    return;
+  }
   bx(b, 0, 0.12, 0.04, 0.046, 0.05, 0.11, BLK);
   bx(b, 0, 0.12, 0.099, 0.034, 0.036, 0.006, 0xd23a3a);
 }
@@ -280,12 +338,15 @@ function sable(b) {
 }
 
 const BUILDERS = { pistola, escopeta, subfusil, fusil, francotirador, taser, porra, laser, lanzallamas, sable };
+/** Modelos propios para primera persona; el resto usa el de siempre con las aristas biseladas. */
+const CLOSE = { pistola: pistolaCerca, taser: taserCerca, francotirador: francotiradorCerca };
 
 /** Geometría del arma `id` de weapons.json (pistola, escopeta, subfusil, fusil, francotirador, taser, porra, laser, lanzallamas, sable). */
-export function weaponGeometry(id) {
-  const fn = BUILDERS[id];
+/** `close`: versión para primera persona (aristas biseladas y piezas que a diez metros no se ven). */
+export function weaponGeometry(id, close = false) {
+  const fn = (close && CLOSE[id]) || BUILDERS[id];
   if (!fn) throw new Error(`WeaponModels: arma desconocida "${id}"`);
-  const b = new PropBuilder();
+  const b = new PropBuilder(close ? { bevel: true, fine: true } : {});
   fn(b);
   return finish(b);
 }

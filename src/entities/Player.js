@@ -180,12 +180,19 @@ export class Player {
 
   /** Cambia el arma que se ve en la mano y su punto de disparo. */
   setWeapon(id) {
-    if (!this.weaponGeos.has(id)) this.weaponGeos.set(id, weaponGeometry(id));
-    this.weaponMesh.geometry = this.weaponGeos.get(id);
+    const key = this.closeUp ? `${id}-cerca` : id;
+    if (!this.weaponGeos.has(key)) this.weaponGeos.set(key, weaponGeometry(id, this.closeUp));
+    this.weaponMesh.geometry = this.weaponGeos.get(key);
     const spec = WEAPON_SPECS[id];
     this.muzzle.position.fromArray(spec.muzzle);
     this.weaponId = id;
     this.rig.setWeapon(id, spec);
+  }
+
+  /** Primera persona: el arma se ve a un palmo, con más detalle. */
+  setCloseUp(on) {
+    this.closeUp = on;
+    if (this.weaponId) this.weaponMesh.geometry = (this.setWeapon(this.weaponId), this.weaponMesh.geometry);
   }
 
   /** Animación y aspecto; se llama una vez por frame de render. */

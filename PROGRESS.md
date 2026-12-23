@@ -17,7 +17,8 @@
 - Se elige en el menú o en Opciones (`meta.settings.view`); de serie, la vista clásica, que no cambia. Pedido por Carlos como modo opcional.
 - `render/FirstPerson.js` (mirada, puntería, cámara y techo) y ajustes en `config.json → firstPerson`. La lógica del juego es la misma: solo cambian la cámara, el movimiento relativo a la mirada y el punto de apuntado.
 - Móvil: pulgar izquierdo anda, arrastrar a la derecha gira, el botón de disparo también gira mientras dispara y ↩ da media vuelta. Solo se gira a los lados: la altura la pone el juego. PC: ratón (capturado al hacer clic) y mando.
-- Brazos y armas: los de Carlos, dibujando solo los triángulos de los brazos (`CharacterMesh.setPart`), con sus animaciones. Valen las diez armas de mano. La sombra es la del cuerpo entero.
+- Manos propias (Carlos vio que las del cuerpo no empuñaban el arma): `tools/characters/manos.mjs` esculpe cinco, cada una cerrada sobre su empuñadura en el espacio del arma (pistola, mango, apoyo, guardamanos y vertical), y `HandsRig.js` les pone la misma matriz que al arma, así que no pueden separarse. Medidas compartidas en `HandsData.js`; qué mano izquierda lleva cada arma, en `WEAPON_SPECS.grip`.
+- Armas de cerca: `weaponGeometry(id, true)` (aristas biseladas; pistola, táser, visor del fusil y mira del rifle con modelo propio). Colocación, carrera, recarga y golpe en `config.json → firstPerson`. La sombra es la del cuerpo entero.
 - Avisos: un solo zombi a la espalda ya saca flecha; los «!» no atraviesan paredes.
 - Sin tocar: dificultad (zombis, daño y velocidad son los de siempre). Pendiente: que Carlos lo pruebe en el iPhone y decida si sigue.
 

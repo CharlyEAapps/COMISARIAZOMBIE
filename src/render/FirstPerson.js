@@ -1,17 +1,15 @@
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { BONE as B } from './gfx/RigData.js';
 import { raycastGrid } from '../systems/Physics.js';
 
 // Vista en primera persona (opcional, se elige en el menú). Comparte toda la lógica con la vista
 // clásica: aquí solo se decide hacia dónde se mira, dónde va la cámara y a qué se apunta.
 //  - Se gira solo a los lados; la altura del disparo la pone el juego (y baja la mirada hacia lo
 //    que está cerca y a ras de suelo).
-//  - Los brazos y el arma son los del propio Carlos, con sus animaciones (PlayerRig): de su malla
-//    se dibujan solo los triángulos de los brazos. La sombra sigue siendo la del cuerpo entero.
+//  - El arma se mueve con las animaciones de Carlos (PlayerRig), pero las manos son otras, esculpidas
+//    sobre cada empuñadura (HandsRig). La sombra sigue siendo la del cuerpo entero.
 //  - El interior estrena techo, que en la vista clásica no existe.
 const P = config.firstPerson, RAD = Math.PI / 180;
-const ARM_BONES = new Set([B.uaL, B.faL, B.haL, B.uaR, B.faR, B.haR]);
 export const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Movimiento de pantalla (x derecha, y atrás) → mundo, mirando hacia `yaw` (0 = +Z). */
@@ -39,18 +37,6 @@ export function pickTarget(list, px, pz, yaw, range, angle, seen) {
   return best;
 }
 
-/** Índice con solo los triángulos de los brazos (hueso dominante de cada vértice). */
-export function armTriangles({ idx, si, sw }) {
-  const arm = (v) => {
-    let b = 0;
-    for (let k = 1; k < 4; k++) if (sw[v * 4 + k] > sw[v * 4 + b]) b = k;
-    return ARM_BONES.has(si[v * 4 + b]);
-  };
-  const out = [];
-  for (let t = 0; t < idx.length; t += 3) if (arm(idx[t]) && arm(idx[t + 1]) && arm(idx[t + 2])) out.push(idx[t], idx[t + 1], idx[t + 2]);
-  return new Uint16Array(out);
-}
-
 export class FirstPerson {
   constructor(game) {
     this.game = game;
@@ -62,7 +48,8 @@ export class FirstPerson {
     this.target = null;      // zombi en la mira
     this.turning = 0;        // media vuelta pendiente (radianes)
     this.padTurn = 0;        // joystick derecho del mando
-    this.hold = P.hold; this.wrist = P.pistolWrist;
+    this.eyeY = P.eyeHeight / config.world.characterScale; // en el espacio del personaje
+    this.hold = P.hold; this.elbow = P.elbow; this.sprint = P.sprintPose; this.reload = P.reloadPose; this.swing = P.swing;
     this._t = new THREE.Vector3();
     this._seen = (z, d) => raycastGrid(game.grid, this.px, this.pz, (z.pos.x - this.px) / d, (z.pos.z - this.pz) / d, d, game.weapons.shotBlocked) >= d - z.radius;
     this._tall = (i, j) => (game.grid.tiles[game.grid.chars[game.grid.index(i, j)]]?.height ?? 0) > P.eyeHeight;
@@ -159,11 +146,12 @@ export class FirstPerson {
     if (this.ceiling) this.ceiling.visible = inside;
   }
 
-  /** De Carlos se ven solo los brazos (o el cuerpo entero). */
+  /** Se ven las manos y el arma de cerca, o el cuerpo entero. */
   showArms(arms) {
     if (arms === this.arms) return;
     this.arms = arms;
-    this.game.crew?.mesh('carlos').setPart(arms ? armTriangles : null);
+    this.game.crew?.mesh('carlos').shadowOnly(arms);
+    this.game.player.setCloseUp(arms);
   }
 
   /** Antes de dibujar a Carlos: los ojos siguen al cuerpo (suaviza el paso fijo de la lógica). */

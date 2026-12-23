@@ -102,10 +102,11 @@ const BEVEL = (() => {
 })();
 
 export class PropBuilder {
-  /** @param {{ bevel?: boolean }} [opts] bevel: biselar las cajas y usar geometría indexada (mapa). */
+  /** @param {{ bevel?: boolean, fine?: boolean }} [opts] bevel: biselar las cajas y usar geometría indexada (mapa); fine: también las piezas de milímetros (armas de cerca). */
   constructor(opts = {}) {
     this.bevel = !!opts.bevel;
     this.round = opts.round ?? this.bevel; // más segmentos en cilindros y esferas
+    this.fine = !!opts.fine;
     this.matClass = null; // clase de material por defecto del prop en curso (ver PBR)
     this.layers = {};
     for (const n of COLOR_LAYERS) this.layers[n] = { pos: [], nor: [], col: [], pbr: [], idx: this.bevel ? [] : null };
@@ -176,8 +177,8 @@ export class PropBuilder {
     const ox = o.ox || 0, oy = (o.oy || 0) + h / 2, oz = o.oz || 0;
     this._mat(color, o);
     const mn = Math.min(w, h, d);
-    if (L.idx && mn > 0.045 && o.bevel !== 0 && (o.layer ?? 'solid') === 'solid') {
-      const bv = Math.min(o.bevel ?? Math.max(0.007, Math.min(0.035, mn * 0.1)), mn * 0.45), base = L.pos.length / 3;
+    if (L.idx && mn > (this.fine ? 0.007 : 0.045) && o.bevel !== 0 && (o.layer ?? 'solid') === 'solid') {
+      const bv = Math.min(o.bevel ?? (this.fine ? Math.min(0.006, mn * 0.2) : Math.max(0.007, Math.min(0.035, mn * 0.1))), mn * 0.45), base = L.pos.length / 3;
       const hw = w / 2, hh = h / 2, hd = d / 2;
       this._noIdx = true;
       for (const [sx, sy, sz, a] of BEVEL.v) {

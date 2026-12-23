@@ -4,6 +4,7 @@ import { B, Pose, ikArm, smooth, clamp } from './Rig.js';
 import { WALK, RUN, mixGait, walk, TAU } from './Gait.js';
 import { collapse } from './ZombieAnim.js';
 import { frames } from './Crew.js';
+import { HandsRig } from './HandsRig.js';
 
 // Animación de Carlos: marcha en cualquier dirección (las piernas siguen al movimiento y el torso
 // al arma), arma colocada en el espacio del pecho con las dos manos por cinemática inversa,
@@ -19,6 +20,10 @@ const HOLD = {
   melee: { p: [-0.29, 1.10, 0.27], pitch: -0.95, yaw: 0.25, twist: -0.2 },
 };
 const CLASS = { pistola: 'pistol', taser: 'pistol', porra: 'melee', sable: 'melee', lanzallamas: 'hip' };
+/** Dónde entra el cargador (espacio del arma): ahí llega la mano izquierda al recargar. */
+const MAG = { pistol: [0, -0.165, -0.042], rifle: [0, -0.15, 0.115], small: [0.62, 1, 0.62], big: [0.75, 1.1, 0.9] };
+/** Golpe cuerpo a cuerpo: del arma atrás al final del barrido [x, y, z, cabeceo, guiñada, balanceo]. */
+const SWING = { back: [-0.40, 1.50, 0.05, -1.5, -0.9, 0], hit: [0.26, 1.02, 0.42, 0.42, 1.25, 0] };
 const VIS = config.world.characterScale; // tamaño visual (la colisión no cambia)
 // Marcha de Carlos: pasos firmes al andar, carrera ligera con la guardia puesta y esprint.
 const G_WALK = { ...WALK, crouch: 0.03, stand: 0.11, wide: 0 }, G_RUN = { ...RUN, d: 0.35, h: 0.2, toe: 0.8, fold: 0.55, bob: -0.022, crouch: 0.06, twist: 0.13, wide: -0.02 }, G_SPRINT = { ...RUN, d: 0.3, h: 0.34, bob: -0.035 };
@@ -110,18 +115,24 @@ export class PlayerRig {
     const using = p.medkitTimer > 0 ? 1 : 0;
     this.lowerK += (max(using, this.swap > 0.05 ? this.swap : 0) - this.lowerK) * k(16); this.swap *= exp(-9 * dt);
     let [gx, gy, gz] = H.p, pitch = H.pitch, yaw = H.yaw, roll = 0;
-    if (fp) { const o = fp.hold[CLASS[this.id] ?? 'rifle']; gx += o[0]; gy += o[1]; gz += o[2]; }
+    if (fp) { const o = fp.hold[this.id] ?? fp.hold[CLASS[this.id] ?? 'rifle']; gx += o[0]; gy += o[1]; gz += o[2]; pitch += o[3]; yaw += o[4]; roll += o[5]; }
     yaw += this.swayY; roll += this.swayY * 0.6;
     const lw = reload ? reload.lower : 0, low = max(this.run * (def?.melee ? 0.2 : 0.75), this.lowerK);
-    gx += low * 0.06 + lw * 0.03; gy -= low * 0.14 + lw * 0.08; gz -= low * 0.10 + lw * 0.07;
-    pitch += low * 0.55 - lw * 0.30 + (reload?.bump ?? 0) * 0.12; yaw += low * 0.65 + lw * 0.25; roll -= lw * 0.55;
+    if (fp) { // a un palmo de los ojos: al correr baja menos y al recargar sube y se ladea, para ver entrar el cargador
+      const o = fp.sprint, l = using ? 1 : low, u = fp.reload[this.id] ?? fp.reload[CLASS[this.id] ?? 'rifle'] ?? fp.reload.rifle, b = (reload?.bump ?? 0) * 0.03;
+      gx += l * o[0] + lw * u[0]; gy += l * o[1] + lw * u[1] + b; gz += l * o[2] + lw * u[2];
+      pitch += l * o[3] + lw * u[3] - b; yaw += l * o[4] + lw * u[4]; roll += l * o[5] + lw * u[5];
+    } else {
+      gx += low * 0.06 + lw * 0.03; gy -= low * 0.14 + lw * 0.08; gz -= low * 0.10 + lw * 0.07;
+      pitch += low * 0.55 - lw * 0.30 + (reload?.bump ?? 0) * 0.12; yaw += low * 0.65 + lw * 0.25; roll -= lw * 0.55;
+    }
     if (def?.melee && W.meleeTimer > 0) {
       // Golpe en diagonal: carga atrás y barre de derecha a izquierda.
       const q = 1 - W.meleeTimer * def.fireRate, a = q < 0.18 ? smooth(0, 0.18, q) : 1, b = smooth(0.18, 0.5, q), c = smooth(0.62, 1, q);
       const mix = (u, v, w) => u + (v - u) * w;
-      gx = mix(mix(H.p[0], -0.40, a), 0.26, b); gy = mix(mix(H.p[1], 1.50, a), 1.02, b); gz = mix(mix(H.p[2], 0.05, a), 0.42, b);
-      pitch = mix(mix(H.pitch, -1.5, a), 0.42, b); yaw = mix(mix(H.yaw, -0.9, a), 1.25, b);
-      gx = mix(gx, H.p[0], c); gy = mix(gy, H.p[1], c); gz = mix(gz, H.p[2], c); pitch = mix(pitch, H.pitch, c); yaw = mix(yaw, H.yaw, c);
+      const S = fp ? fp.swing : SWING, x0 = gx, y0 = gy, z0 = gz, p0 = pitch, w0 = yaw, r0 = roll;
+      const sw = (u, i) => mix(mix(mix(u, S.back[i], a), S.hit[i], b), u, c);
+      gx = sw(x0, 0); gy = sw(y0, 1); gz = sw(z0, 2); pitch = sw(p0, 3); yaw = sw(w0, 4); roll = sw(r0, 5);
       P.add(B.spine, 0.12 * b * (1 - c), (-0.35 * a + 0.8 * b) * (1 - c)); P.add(B.chest, 0.1 * b * (1 - c), (-0.35 * a + 0.75 * b) * (1 - c));
     }
     gz -= rc * 0.055; gy += rc * 0.012; pitch -= rc * 0.10;
@@ -143,12 +154,11 @@ export class PlayerRig {
       this.R.makeRotationFromEuler(this.e.set(pitch, yaw, roll));
       this.M.copy(this.R).setPosition(gx, gy + cy, gz);
       const m = this.M, v = this.v, h = rig.bs[B.haR];
-      if (fp && H === HOLD.pistol) v.fromArray(fp.wrist).applyMatrix4(m); else v.set(0.0, -0.018, -0.082 * h).applyMatrix4(m);
+      v.set(0.0, -0.018, -0.082 * h).applyMatrix4(m);
       ikArm(rig, P, false, v.x, v.y, v.z, def?.melee ? -0.9 : -0.55, -1, -0.35);
       const sup = this.spec?.support;
       if (sup) v.set(sup[0] + 0.098, sup[1] - 0.045, sup[2] - 0.125).applyMatrix4(m); // la muñeca queda antes: la palma es la que abraza el guardamanos
-      else if (H === HOLD.pistol && !fp) v.set(0.035, -0.045, -0.062).applyMatrix4(m);
-      // En primera persona la pistola va a una mano: la izquierda la taparía.
+      else if (H === HOLD.pistol) v.set(0.035, -0.045, -0.062).applyMatrix4(m);
       else v.set(0.25, 1.0 + cy + 0.10 * this.fast * amp, 0.13 - cos(TAU * (cyc - 0.03)) * (0.10 + 0.12 * this.fast) * amp); // braceo contrario a la pierna
       if (using) v.set(0.05, 1.24 + cy, 0.24);
       if (reload) {
@@ -159,6 +169,21 @@ export class PlayerRig {
       this.mag.visible = !!reload?.hasMag;
       if (this.mag.visible) { this.mag.position.set(v.x, v.y + 0.05, v.z + 0.07); this.mag.rotation.set(0.2, 0, 0.2); }
       p.weaponMesh.matrix.copy(m); p.weaponMesh.visible = !using;
+      if (fp) {
+        const Q = this.hands ??= new HandsRig(crew), ey = fp.eyeY, r = fp.elbow.R, l = fp.elbow.L;
+        const ex = at.x - p.position.x, ez = at.z - p.position.z;
+        Q.space.makeRotationY(this.yaw).scale(this.w.setScalar(VIS)).setPosition(root.position.x + ex, root.position.y, root.position.z + ez);
+        Q.begin();
+        if (!using) {
+          Q.hand(def?.melee ? 'mango' : 'pistola', m, true, r[0], ey + r[1], r[2]);
+          if (!def?.melee) {
+            const id = Q.place(this.spec?.grip, m, reload, 0.19, 0.98 + cy, 0.10, sup ? MAG.rifle : MAG.pistol);
+            Q.hand(id, Q.left, false, l[0], ey + l[1], l[2]);
+            if (this.mag.visible) { this.mag.position.set(0, 0.055, 0).applyMatrix4(Q.left); this.mag.quaternion.setFromRotationMatrix(Q.left); this.mag.scale.fromArray(sup ? MAG.big : MAG.small); }
+          }
+        }
+        Q.end();
+      }
     } else {
       this.mag.visible = false; p.weaponMesh.visible = true;
       // El arma cae al suelo a su lado.
@@ -166,7 +191,7 @@ export class PlayerRig {
       this.M.makeRotationFromEuler(this.e.set(0, 0.7, PI / 2 * q)).setPosition(-0.45, 1.1 * (1 - q * q) + 0.04, 0.25 - 0.4 * q);
       p.weaponMesh.matrix.copy(this.M);
     }
-    this.S ??= new THREE.Matrix4().makeScale(VIS, VIS, VIS); p.weaponMesh.matrix.premultiply(this.S); this.mag.position.multiplyScalar(VIS); this.mag.scale.setScalar(VIS);
+    this.S ??= new THREE.Matrix4().makeScale(VIS, VIS, VIS); p.weaponMesh.matrix.premultiply(this.S); this.mag.position.multiplyScalar(VIS); if (fp) this.mag.scale.multiplyScalar(VIS); else this.mag.scale.setScalar(VIS);
     if (fp) { // la raíz sigue en la posición lógica; el arma, con los ojos
       const ex = at.x - p.position.x, ez = at.z - p.position.z, lx = ex * c - ez * s, lz = ex * s + ez * c;
       p.weaponMesh.matrix.elements[12] += lx; p.weaponMesh.matrix.elements[14] += lz; this.mag.position.x += lx; this.mag.position.z += lz;

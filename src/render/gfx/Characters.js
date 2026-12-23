@@ -176,13 +176,10 @@ export class CharacterMesh {
     if (!this.count) return;
     for (const a of [this.slot, this.skin, this.shirt, this.pants, this.fx]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.count * a.itemSize); a.needsUpdate = true; }
   }
-  /**
-   * Dibuja solo una parte del modelo (en primera persona, los brazos): `pick(lod)` da el índice.
-   * Las sombras siguen usando el cuerpo entero. null = todo.
-   */
-  setPart(pick) {
-    if (pick && !this.part) { const g = this.part = this.hi.clone(); for (const k in this.hi.attributes) g.attributes[k] = this.hi.attributes[k]; g.setIndex(attr(pick(this.char.hi), 1, false)); g.instanceCount = this.count; }
-    this.mesh.geometry = this.base = pick ? this.part : this.hi;
+  /** Solo la sombra (en primera persona, el cuerpo de Carlos): la malla visible se queda sin triángulos. */
+  shadowOnly(on) {
+    if (on && !this.part) { const g = this.part = new THREE.InstancedBufferGeometry(); for (const k in this.hi.attributes) g.setAttribute(k, this.hi.attributes[k]); g.setIndex(attr(new Uint16Array(3), 1, false)); g.instanceCount = this.count; }
+    this.mesh.geometry = this.base = on ? this.part : this.hi;
   }
   /** Con muchos en pantalla se dibuja la malla ligera. */
   setLod(lo) { this.mesh.geometry = lo ? this.lo : this.hi; this.base = this.mesh.geometry; }

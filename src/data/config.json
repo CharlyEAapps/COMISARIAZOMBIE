@@ -497,14 +497,22 @@
     }
   },
   "firstPerson": {
-    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acercan las manos a la vista por clase de arma [derecha negativa, arriba, delante]; targetHeight: altura a la que se mira a cada zombi en la mira; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
+    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acerca el arma a la vista por clase [derecha negativa, arriba, delante, cabeceo, guiñada, balanceo en radianes]; sprintPose y reloadPose: lo que se añade al correr o recargar; swing: golpe cuerpo a cuerpo (alturas desde el suelo); elbow: codos respecto a los ojos; targetHeight: altura a la que se mira a cada zombi en la mira; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
     "fov": 58, "near": 0.06, "eyeHeight": 1.78, "startYawDeg": 180, "followSharpness": 28,
     "touchDegPerPx": 0.32, "mouseDegPerPx": 0.12, "padDegPerSecond": 190, "halfTurnSeconds": 0.22, "targetFriction": 0.6,
     "assistAngleDeg": 4.5, "aimDistance": 8, "buildDistance": 1.6,
     "pitchDeg": -3, "maxDownDeg": 32, "pitchSharpness": 7, "targetHeight": { "default": 1.5, "perro": 0.5, "reptador": 0.35 },
     "bob": 0.028, "shake": 0.35, "fallSeconds": 0.7, "fallHeight": 0.35, "fallRollDeg": 65,
-    "hold": { "pistol": [-0.08, 0.075, 0.06], "rifle": [0, 0.02, 0.06], "hip": [0, 0.12, 0.08], "melee": [0.02, 0.1, 0.14] },
-    "casingScale": 0.35, "pistolWrist": [-0.03, -0.085, -0.125],
+    "hold": {
+      "pistol": [-0.06, 0.095, 0.06, -0.03, 0.09, -0.08], "rifle": [0.05, 0.075, 0.25, -0.04, 0.13, -0.12],
+      "hip": [0.09, 0.24, 0.28, -0.04, 0.13, -0.11], "melee": [0.12, 0.24, 0.26, 0.05, -0.15, 0],
+      "francotirador": [0.05, -0.02, 0.34, -0.02, 0.13, -0.14]
+    },
+    "sprintPose": [0.02, -0.035, -0.04, 0.12, 0.3, -0.1],
+    "reloadPose": { "pistol": [0.05, 0.075, 0, -0.35, 0.35, 0.35], "rifle": [0, 0.06, 0, -0.2, 0.25, 0.4] },
+    "swing": { "back": [-0.27, 1.5, 0.52, -1.35, -0.5, -0.3], "hit": [0.22, 1.22, 0.62, -0.15, 0.95, 0.9] },
+    "elbow": { "R": [-0.26, -0.42, 0.06], "L": [0.26, -0.42, 0.06] },
+    "casingScale": 0.35,
     "ceilingHeight": 2.62, "ceilingColor": "#e8e6dc",
     "flashlight": 0.28, "flashlightAhead": 1, "markerRange": 7
   },

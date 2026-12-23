@@ -12,7 +12,7 @@
 | 7. Meta-progresión y menús | ✅ Hecha (pendiente del visto bueno de Carlos) |
 | 8. Controles y pulido | ⏳ Pendiente |
 
-## Primera persona (diciembre de 2026, prueba opcional, sin publicar)
+## Primera persona (prueba opcional, publicada el 2026-12-23)
 
 - Se elige en el menú o en Opciones (`meta.settings.view`); de serie, la vista clásica, que no cambia. Pedido por Carlos como modo opcional.
 - `render/FirstPerson.js` (mirada, puntería, cámara y techo) y ajustes en `config.json → firstPerson`. La lógica del juego es la misma: solo cambian la cámara, el movimiento relativo a la mirada y el punto de apuntado.

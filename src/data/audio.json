@@ -225,6 +225,30 @@
       "metal_1",
       "metal_3",
       "metal_5"
+    ],
+    "overheat": [
+      "laser_over"
+    ],
+    "cooled": [
+      "laser_ready"
+    ],
+    "laser_locked": [
+      "laser_lock"
+    ],
+    "swing_sable": [
+      "saber_swing_1",
+      "saber_swing_2",
+      "saber_swing_3",
+      "saber_swing_4"
+    ],
+    "deflect": [
+      "saber_deflect_1",
+      "saber_deflect_2"
+    ],
+    "saber_hit": [
+      "saber_hit_1",
+      "saber_hit_2",
+      "saber_hit_3"
     ]
   },
   "sounds": {
@@ -292,11 +316,12 @@
       "echo": 0.02
     },
     "shot_laser": {
-      "vol": 0.45,
-      "rate": 0.06,
-      "min": 0.05,
+      "vol": 0.62,
+      "rate": 0.02,
+      "min": 0.04,
       "max": 3,
-      "pri": 2
+      "pri": 2,
+      "echo": 0.03
     },
     "shot_lanzallamas": {
       "vol": 0.4,
@@ -323,22 +348,27 @@
       "max": 1
     },
     "swing_sable": {
-      "vol": 0.5,
-      "rate": 0.08,
+      "vol": 0.6,
+      "rate": 0.05,
       "min": 0.1,
-      "max": 2
+      "max": 2,
+      "pri": 2,
+      "echo": 0.03
     },
     "saber_on": {
-      "vol": 0.5,
+      "vol": 0.6,
       "rate": 0,
       "min": 0.2,
-      "max": 1
+      "max": 1,
+      "pri": 2
     },
     "deflect": {
-      "vol": 0.55,
+      "vol": 0.6,
       "rate": 0.06,
       "min": 0.1,
-      "max": 3
+      "max": 3,
+      "pri": 2,
+      "echo": 0.05
     },
     "swing": {
       "vol": 0.4,
@@ -950,6 +980,21 @@
       "max": 1,
       "pri": 0,
       "echo": 0.5
+    },
+    "saber_hit": {
+      "vol": 0.65,
+      "rate": 0.06,
+      "min": 0.06,
+      "max": 2,
+      "pri": 2,
+      "echo": 0.03
+    },
+    "saber_off": {
+      "vol": 0.45,
+      "rate": 0,
+      "min": 0.2,
+      "max": 1,
+      "pri": 2
     }
   },
   "ambient": {
@@ -1098,7 +1143,6 @@
     "gun_subfusil_3": "audio/hq/gun_subfusil_3.ogg",
     "gun_torreta_1": "audio/hq/gun_torreta_1.ogg",
     "gun_torreta_2": "audio/hq/gun_torreta_2.ogg",
-    "laser_1": "audio/hq/laser_1.ogg",
     "laser_2": "audio/hq/laser_2.ogg",
     "laser_3": "audio/hq/laser_3.ogg",
     "rel_bolt": "audio/hq/rel_bolt.ogg",
@@ -1122,7 +1166,23 @@
     "zdeath_2": "audio/hq/zdeath_2.ogg",
     "zdeath_3": "audio/hq/zdeath_3.ogg",
     "zdeath_4": "audio/hq/zdeath_4.ogg",
-    "zdeath_5": "audio/hq/zdeath_5.ogg"
+    "zdeath_5": "audio/hq/zdeath_5.ogg",
+    "laser_1": "audio/hq/laser_1.ogg",
+    "laser_over": "audio/hq/laser_over.ogg",
+    "laser_ready": "audio/hq/laser_ready.ogg",
+    "laser_lock": "audio/hq/laser_lock.ogg",
+    "saber_on": "audio/hq/saber_on.ogg",
+    "saber_off": "audio/hq/saber_off.ogg",
+    "amb_saber": "audio/hq/amb_saber.ogg",
+    "saber_deflect_1": "audio/hq/saber_deflect_1.ogg",
+    "saber_deflect_2": "audio/hq/saber_deflect_2.ogg",
+    "saber_swing_1": "audio/hq/saber_swing_1.ogg",
+    "saber_swing_2": "audio/hq/saber_swing_2.ogg",
+    "saber_swing_3": "audio/hq/saber_swing_3.ogg",
+    "saber_swing_4": "audio/hq/saber_swing_4.ogg",
+    "saber_hit_1": "audio/hq/saber_hit_1.ogg",
+    "saber_hit_2": "audio/hq/saber_hit_2.ogg",
+    "saber_hit_3": "audio/hq/saber_hit_3.ogg"
   },
   "normalizePeak": 0.9,
   "fallbacks": {
@@ -1463,5 +1523,13 @@
         "vol": 0.045
       }
     }
+  },
+  "saber": {
+    "_comment": "Zumbido del sable mientras se lleva en la mano: volumen, duración del bucle (s) y cuánto sube el tono al girar o correr.",
+    "vol": 0.13,
+    "length": 4.0,
+    "sound": "amb_saber",
+    "sway": 0.1,
+    "maxSway": 0.22
   }
 }

@@ -238,7 +238,6 @@ def hits(src):
     r["crash"] = [norm(fade(sat(norm(body(mix(1.0, (norm(combat(src, b)), 1, 0), (norm(pitch(combat(src, c), k)), 0.5, 0.02), (thump(0.4, 110, 48, 0.1), 0.6, 0)), 0.3, 0.2)), 1.6), 0.4)) for b, c, k in [("Break_01", "BlastImpact_01", 0.8), ("Break_02", "BlastImpact_02", 0.8), ("Break_01", "BlastImpact_03", 0.7)]]
     low = norm(combat(src, "low_frequency_explosion_001"))
     r["stomp"] = [norm(fade(body(mix(0.5, (pitch(low, 0.75 + 0.1 * i), 0.7, 0), (thump(0.45, 80, 38, 0.09), 1, 0), (eq(norm(combat(src, f"impact_punch_heavy_00{i}")), [(20, 0), (900, -4), (4000, -20)]), 0.5, 0)), 0.45, 0.03, 160), 0.1)) for i in range(3)]
-    r["laser"] = [norm(fade(body(mix(0.45, (norm(combat(src, f"Laser Rifle {i}_")), 1, 0), (thump(0.2, 220, 80, 0.05), 0.35, 0)), 0.2, 0.35), 0.15)) for i in (1, 2, 3)]
     r["taser"] = [norm(fade(cut(norm(combat(src, n)), 0, 0.6), 0.2)) for n in ("ElectroZap", "HeavyZap")]
     r["blackout"] = [norm(fade(body(mix(1.8, (norm(combat(src, "ElectricExplosion")), 1, 0), (pitch(norm(combat(src, "explosion_crunch_001")), 0.7), 0.5, 0.03)), 0.35, 0.2), 0.8))]
     return r
@@ -255,6 +254,134 @@ def zombies(audio):
         out.append(norm(fade(y, 0.35)))
     fall = [norm(fade(body(mix(0.4, (thump(0.35, 95, 44, 0.07), 1, 0), (eq(noise(0.35), [(20, -6), (300, 0), (1200, -12), (5000, -34)]) * 0.12 * np.exp(-np.arange(int(0.35 * SR)) / SR / 0.05), 1, 0.012 + 0.02 * i), (thump(0.2, 80, 50, 0.04), 0.5, 0.1 + 0.03 * i)), 0.45, 0.02, 160), 0.06)) for i in range(3)]
     return {"zdeath": out, "fall": fall}
+
+
+# ---------------------------------------------------------------------- armas de energía
+# opción → (grabación, segundo en que dispara: antes va la carga, que aquí sobra; tono)
+LASERS = {"A": ("Laser Pistol 1", 0.11, 1.0), "B": ("Laser Rifle 3", 0.45, 1.0), "C": ("Laser Rifle 5", 0.46, 1.05)}
+# opción → (nota del zumbido [Hz], brillo 0..1, chisporroteo 0..1)
+SABERS = {"A": (110, 0.35, 0.0), "B": (165, 0.75, 0.0), "C": (98, 0.5, 1.0)}
+
+
+def laser(src, o):
+    name, t0, k = LASERS[o]
+    x = combat(src, name + "_")
+    a = int((t0 - 0.06) * SR)
+    w = np.abs(x[a:a + int(0.16 * SR)])
+    t = (a + int(np.argmax(w > 0.5 * w.max()))) / SR - 0.004
+    out = []
+    for q in (1, 0.95, 1.06):
+        y = norm(pitch(cut(x, t, 0.42 * k * q), k * q))
+        y = mix(0.36, (y, 1, 0), (eq(noise(0.03), [(20, -40), (1500, -8), (4000, 0), (12000, -4)]) * np.exp(-np.arange(int(0.03 * SR)) / SR / 0.005), 0.12, 0))
+        out.append(norm(fade(sat(norm(body(y, 0.22, 0.26, har_k=0.05, low_max=2)), 1.4), 0.07)))
+    return out
+
+
+def laser_fx():
+    """Sobrecalentado (válvula de vapor y bajón), listo otra vez (carga que sube) y gatillo bloqueado."""
+    T = lambda d: np.arange(int(d * SR)) / SR
+    t = T(1.1)
+    steam = norm(eq(noise(1.1), [(20, -60), (900, -14), (3500, 0), (9000, -2), (15000, -12)])) * np.minimum(1, t * 60) * np.exp(-t / 0.33)
+    f = 90 + 620 * np.exp(-t * 4.5)
+    down = np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t / 0.4)
+    over = norm(fade(mix(1.1, (steam, 0.8, 0.03), (eq(down, [(20, 0), (1500, 0), (5000, -20)]), 0.5, 0)), 0.4))
+    t = T(0.55)
+    f = 300 + 900 * (t / 0.55) ** 1.6
+    up = np.sin(2 * np.pi * np.cumsum(f) / SR + 0.8 * np.sin(2 * np.pi * np.cumsum(f * 2) / SR)) * (t / 0.55) ** 1.2 * np.minimum(1, (0.55 - t) * 40)
+    bell = sum(a * np.sin(2 * np.pi * h * T(0.4)) for h, a in ((1318, 1), (1976, 0.6), (2637, 0.3))) * np.exp(-T(0.4) / 0.1)
+    ready = norm(mix(0.9, (up, 0.5, 0), (bell, 0.5, 0.5)))
+    t = T(0.16)
+    buzz = eq(np.tanh(3 * np.sin(2 * np.pi * 420 * t)) * (np.sin(2 * np.pi * 27 * t) > -0.2), [(20, -30), (300, 0), (1800, 0), (6000, -18)])
+    lock = norm(fade(norm(buzz) * 0.6 + norm(eq(noise(0.16), [(20, -40), (1200, 0), (5000, -10)])) * np.exp(-t / 0.012), 0.05))
+    return {"laser_over": [over], "laser_ready": [ready], "laser_lock": [lock]}
+
+
+def blade(f, o, seed=1):
+    """Hoja de energía a la frecuencia instantánea `f` (Hz por muestra): dos osciladores ricos casi
+    afinados que baten entre sí, con un cuerpo medio (300-900 Hz) que sí se oye en un móvil."""
+    f0, bright, _ = SABERS[o]
+    x = np.zeros(len(f))
+    g = np.random.default_rng(seed)
+    for det in (1, 1.0091, 0.4977):
+        ph = 2 * np.pi * np.cumsum(f * det) / SR
+        for h in range(1, 26):
+            fh = f0 * det * h
+            if fh > 6500:
+                break
+            form = 1 + 2.4 * np.exp(-((fh - 520) / 260) ** 2) + 1.6 * bright * np.exp(-((fh - 1900) / 700) ** 2)
+            x += np.sin(ph * h + g.uniform(0, 6.28)) * form / h ** (1.25 - 0.45 * bright)
+    return x
+
+
+def crackle(dur, rate, seed=3):
+    g = np.random.default_rng(seed)
+    x = np.zeros(int(dur * SR))
+    for _ in range(int(dur * rate)):
+        a, m = g.integers(0, len(x)), g.integers(60, 420)
+        b = g.standard_normal(m) * np.exp(-np.arange(m) / (m / 5)) * g.uniform(0.2, 1)
+        x[a:a + m] += b[:len(x) - a]
+    return eq(x, [(20, -40), (900, -10), (3000, 0), (11000, -3)])
+
+
+def saber(src, o):
+    f0, bright, spit = SABERS[o]
+    n = lambda d: int(d * SR)
+    T = lambda d: np.arange(n(d)) / SR
+    r = {}
+    # Barridos: la hoja pasa por delante (tono y volumen suben y caen) y corta el aire.
+    r["saber_swing"] = []
+    for q, (d, up, c) in enumerate(((0.42, 0.62, 0.38), (0.36, 0.8, 0.42), (0.48, 0.5, 0.34), (0.40, 0.7, 0.5))):
+        t = T(d)
+        b = np.exp(-((t / d - c) / 0.2) ** 2)
+        f = f0 * (1 + up * b - 0.14 * np.clip((t / d - c) * 2, 0, 1))
+        air = norm(eq(noise(d), [(20, -40), (350, -6), (1100, 0), (2600, -6), (9000, -18)])) * b ** 1.4
+        y = mix(d, (norm(blade(f, o, q)) * (0.18 + b), 1, 0), (air, 0.4, 0), (crackle(d, 90, q), 0.35 * spit, 0))
+        r["saber_swing"].append(norm(fade(sat(norm(y), 1.5) * np.minimum(1, t * 70), d * 0.7, 0.02)))
+    # Encendido: chasquido, descarga y la hoja que sube hasta su nota.
+    d = 0.85
+    t = T(d)
+    f = f0 * (0.35 + 0.65 * (1 - np.exp(-t * 13)) + 0.35 * np.exp(-((t - 0.13) / 0.06) ** 2))
+    rush = norm(eq(noise(d), [(20, -40), (500, -8), (2200, 0), (8000, -6)])) * np.minimum(1, t * 25) * np.exp(-np.maximum(0, t - 0.1) / 0.09)
+    zap = norm(combat(src, "EnergyZap"))
+    r["saber_on"] = [norm(fade(sat(norm(mix(d, (norm(blade(f, o)) * np.minimum(1, t * 14), 1, 0.02), (rush, 0.75, 0), (zap, 0.4, 0), (crackle(d, 60) * np.exp(-t / 0.2), 0.4, 0))), 1.5), 0.45, 0.03))]
+    d = 0.6
+    t = T(d)
+    f = f0 * (1.15 * np.exp(-t * 3.2) + 0.12)
+    r["saber_off"] = [norm(fade(mix(d, (norm(blade(f, o)) * np.clip(1 - t / d, 0, 1) ** 1.3, 1, 0), (norm(eq(noise(d), [(20, -40), (700, 0), (4000, -10)])) * np.exp(-t / 0.12), 0.3, 0)), 0.2))]
+    # Impacto: descarga eléctrica sobre un golpe seco, con la hoja frenándose.
+    r["saber_hit"] = []
+    for q in range(3):
+        d = 0.42
+        t = T(d)
+        f = f0 * (1.5 - 0.6 * np.minimum(1, t * 9)) * (1 + 0.05 * np.sin(2 * np.pi * 47 * t))
+        burst = norm(eq(noise(d), [(20, -40), (700, -4), (2400, 0), (7000, -3)])) * np.exp(-t / 0.045) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * (95 + 9 * q) * t)))
+        y = mix(d, (norm(blade(f, o, 9 + q)) * np.exp(-t / 0.13), 0.8, 0), (burst, 0.85, 0), (crackle(d, 150, 20 + q) * np.exp(-t / 0.15), 0.6, 0), (norm(combat(src, f"impact_punch_heavy_00{q}")), 0.5, 0))
+        r["saber_hit"].append(norm(fade(sat(norm(body(y, 0.25, 0.25)), 1.8), 0.08)))
+    # Desvío: latigazo agudo que rebota.
+    d = 0.4
+    t = T(d)
+    f = 420 + 2300 * np.exp(-t * 16)
+    r["saber_deflect"] = [norm(fade(sat(norm(mix(d, (np.sin(2 * np.pi * np.cumsum(f * k) / SR + 1.4 * np.sin(2 * np.pi * np.cumsum(f * k * 1.5) / SR)) * np.exp(-t / 0.09), 0.8, 0), (norm(blade(np.full(len(t), f0 * 1.3), o)) * np.exp(-t / 0.12), 0.5, 0), (crackle(d, 120, 31 + int(k * 9)) * np.exp(-t / 0.1), 0.5, 0))), 1.4), 0.06)) for k in (1, 1.12)]
+    # Zumbido en bucle de 4 s: todas las frecuencias se ajustan a múltiplos de 0,25 Hz para que cierre.
+    L = 4.0
+    m = n(L)
+    t = np.arange(m) / SR
+    g = np.random.default_rng(5)
+    hum = np.zeros(m)
+    for det in (1, 1.0091, 0.4977):
+        for h in range(1, 26):
+            fh = round(f0 * det * h / 0.25) * 0.25
+            if fh > 6500:
+                break
+            form = 1 + 2.4 * np.exp(-((fh - 520) / 260) ** 2) + 1.6 * bright * np.exp(-((fh - 1900) / 700) ** 2)
+            hum += np.sin(2 * np.pi * fh * t + g.uniform(0, 6.28)) * form / h ** (1.35 - 0.45 * bright)
+    hum = norm(hum) * (1 + 0.08 * np.sin(2 * np.pi * 0.5 * t) + 0.05 * np.sin(2 * np.pi * 6.25 * t))
+    if spit:
+        hum = hum + crackle(L, 14, 40) * 0.5
+    p = n(PAD)
+    hum = norm(hum, 0.8)
+    r["amb_saber"] = [np.concatenate([hum[-p:], hum, hum[:p]])]
+    return r
 
 
 # ---------------------------------------------------------------------- bucles
@@ -354,6 +481,15 @@ def main():
                 jobs.update({f"gun_{g}_{o}{i + 1}": x for i, x in enumerate(gun(src, spec))})
             elif o == opt.get(g, "A"):
                 jobs.update({f"gun_{g}_{i + 1}": x for i, x in enumerate(gun(src, spec))})
+    for o in LASERS:
+        fam = {"laser": laser(src, o), **saber(src, o)}
+        for k, v in fam.items():
+            if "--all-guns" in sys.argv:
+                jobs.update({f"{k}_{o}{i + 1}": x for i, x in enumerate(v)})
+            elif o == opt.get("laser", "B") if k == "laser" else o == opt.get("sable", "A"):
+                jobs.update({f"{k}_{i + 1}" if len(v) > 1 else k: x for i, x in enumerate(v)})
+    if "--all-guns" not in sys.argv:
+        jobs.update({k: v[0] for k, v in laser_fx().items()})
     if "--guns-only" not in sys.argv:
         many = {"boom": explosions(src), "thunder": thunders(src), **reloads(src), **hits(src), **zombies(audio)}
         for k, v in many.items():

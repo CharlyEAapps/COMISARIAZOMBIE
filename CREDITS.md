@@ -21,7 +21,7 @@ Todos los assets de terceros son **CC0** (dominio público). Aunque no es obliga
 | Rain (loopable) — lluvia | Ylmir | https://opengameart.org/content/rain-loopable | CC0 | `public/audio/hq/amb_rain` |
 | wind whoosh loop — viento | SketchMan3 | https://opengameart.org/content/wind-whoosh-loop | CC0 | `public/audio/hq/amb_wind` |
 
-`public/audio/hq` (44,1 kHz) se fabrica con `tools/audio/build_sfx.py`; licencias comprobadas el 2026-12-23. `zdeath_*` y `amb_horde` salen de los gemidos de Darsycho; `amb_crickets`, `amb_hum` y `fall_*` son sintéticos.
+`public/audio/hq` (44,1 kHz) se fabrica con `tools/audio/build_sfx.py`; licencias comprobadas el 2026-12-23. `zdeath_*` y `amb_horde` salen de los gemidos de Darsycho; `amb_crickets`, `amb_hum`, `fall_*`, `laser_over`, `laser_ready`, `laser_lock` y el sable (`saber_*`, `amb_saber`) son sintéticos; el encendido y los impactos del sable llevan además capas de «100 Combat Sound Effects».
 
 El resto de efectos (trampas, interfaz, radio, casquillos, melodías cortas…) se sintetizan por código en `src/audio/Synth.js`. El arte del juego es todo procedural.
 

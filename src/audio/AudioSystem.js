@@ -115,6 +115,8 @@ export class AudioSystem {
     this.sfxBus = this.mixer.sfxBus;
     this.musicBus = this.mixer.musicBus;
     this.applyQuality(game.qualityName);
+    this.blade = new Ambience(ctx, this.sfxBus, { ...cfg.ambience, beds: { saber: cfg.saber } });
+    this.bladeT = 0; this.bladeYaw = 0; this.lastWeapon = '';
     this.ambience = new Ambience(ctx, this.mixer.ambBus, cfg.ambience);
     this.applyVolumes();
 
@@ -370,7 +372,7 @@ export class AudioSystem {
       const a = cfg.afterShot[id];
       if (a) this.later(a[1], a[0]);
     });
-    bus.on('weapon:melee', ({ hits, id }) => { this.playAt(id === 'sable' ? 'swing_sable' : 'swing', P()); if (hits) this.playAt('melee_hit', P()); });
+    bus.on('weapon:melee', ({ hits, id }) => { this.playAt(id === 'sable' ? 'swing_sable' : 'swing', P()); if (hits) this.playAt(id === 'sable' ? 'saber_hit' : 'melee_hit', P()); });
     bus.on('weapon:overheat', () => this.play('overheat'));
     bus.on('weapon:locked', () => this.play('laser_locked'));
     bus.on('weapon:cooled', () => this.play('cooled'));
@@ -384,7 +386,11 @@ export class AudioSystem {
       if (this.reload?.w === w) { this.stepReload(1); this.reload = null; } else this.play('reloaded');
     });
     bus.on('weapon:acquired', () => this.play('acquire'));
-    bus.on('weapon:switched', ({ id }) => this.play(id === 'sable' ? 'saber_on' : 'switch'));
+    bus.on('weapon:switched', ({ id }) => {
+      if (this.lastWeapon === 'sable' && id !== 'sable') this.play('saber_off');
+      this.lastWeapon = id;
+      this.play(id === 'sable' ? 'saber_on' : 'switch');
+    });
     bus.on('weapon:empty', () => this.play('empty'));
     bus.on('grenade:thrown', () => this.playAt('grenade_throw', P()));
     bus.on('zombie:hit', ({ zombie }) => this.playAt('hit_flesh', zombie.pos, HIT_OPTS));
@@ -467,6 +473,7 @@ export class AudioSystem {
     this.mixer.update(dt, w.inside, game.state === 'paused' ? M.paused : p.alive && p.hp < p.maxHp * A.heartbeatBelow && game.state === 'playing' ? M.hurt : tense ? M.calm * (M.open / M.calm) ** danger : M.open);
     this.music.swell(tense ? M.calmLevel + (1 - M.calmLevel) * danger : 1);
     this.ambience.update(dt, w, this.buffers, this._playExtra ??= (n) => this.playAround(n));
+    this.updateBlade(dt);
     if (game.state !== 'playing') return;
     this.stepReload();
 
@@ -536,6 +543,18 @@ export class AudioSystem {
     if (!this.world.inside && this.world.rain > 0.3) this.play('step_wet', x, z);
   }
 
+  /** Zumbido del sable en la mano: sube de tono al girar o correr y calla en pausa o al guardarlo. */
+  updateBlade(dt) {
+    if ((this.bladeT -= dt) > 0) return;
+    this.bladeT = cfg.ambience.every;
+    const { game } = this, p = game.player, on = game.state === 'playing' && p.alive && game.weapons.weapon.id === 'sable';
+    this.blade.set('saber', on ? 1 : 0, 0, 0, this.buffers);
+    const turn = Math.abs(Math.atan2(Math.sin(p.facing - this.bladeYaw), Math.cos(p.facing - this.bladeYaw)));
+    this.bladeYaw = p.facing;
+    const src = this.blade.beds.saber.source;
+    if (src) src.playbackRate.setTargetAtTime(1 + Math.min(cfg.saber.maxSway, cfg.saber.sway * (turn + p.velocity.length() * 0.06)), this.ctx.currentTime, 0.12);
+  }
+
   /** Detalle de ambiente en un punto cualquiera, lejos. */
   playAround(name) {
     const a = Math.random() * Math.PI * 2, p = this.game.player.position, r = cfg.ambience.extraDistance;
@@ -563,6 +582,7 @@ export class AudioSystem {
     for (const off of this._unsub) off();
     this.music.dispose();
     this.ambience.dispose();
+    this.blade.dispose();
     for (const v of [...this.positional, ...this.flat]) {
       if (v.isPlaying) v.stop();
       this.game.scene.remove(v);

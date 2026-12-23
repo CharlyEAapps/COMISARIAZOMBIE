@@ -1,7 +1,7 @@
-import data from '../data/despacho.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import interactionsData from '../data/interactions.json';
 import { PHASE } from './DayNight.js';
-import { ROOMS_LIST, ROOM_BY_ID, roomLevel, globalLevel, inRoom } from './Station.js';
+import { STATION, ROOMS_LIST, ROOM_BY_ID, roomLevel, globalLevel, inRoom } from './Station.js';
 import { YardBarrels } from './Barrels.js';
 import { Luigi } from '../entities/Luigi.js';
 import { Drone, droneAvailable } from '../entities/Drone.js';
@@ -13,6 +13,7 @@ import { Drone, droneAvailable } from '../entities/Drone.js';
 // apply() reaplica todos los efectos de forma idempotente. Lo que se ve lo dibujan PropRenderer
 // (cada sala se reconstruye al cambiar su nivel) y render/DespachoRenderer.js (exterior y tejado).
 
+const data = SCENARIO_DATA.despacho;
 export const DESPACHO = data;
 export const UPGRADES = data.upgrades;
 export const UPGRADE_IDS = Object.keys(UPGRADES);
@@ -63,6 +64,7 @@ export function sideOf(dx, dz) {
 export function exteriorDoorGroups(grid) {
   const isD = (i, j) => grid.inBounds(i, j) && grid.chars[grid.index(i, j)] === 'D';
   const outside = (i, j) => grid.inBounds(i, j) && grid.tiles[grid.chars[grid.index(i, j)]]?.floor !== 'interior';
+  const areas = STATION.shutterAreas ?? [STATION.building];
   const seen = new Set();
   const groups = [];
   for (let j = 0; j < grid.h; j++) {
@@ -84,7 +86,7 @@ export function exteriorDoorGroups(grid) {
           stack.push([ni, nj]);
         }
       }
-      if (ext) groups.push(cells.sort((a, b) => a - b));
+      if (ext && areas.some((r) => i >= r[0] && i <= r[2] && j >= r[1] && j <= r[3])) groups.push(cells.sort((a, b) => a - b));
     }
   }
   return groups;

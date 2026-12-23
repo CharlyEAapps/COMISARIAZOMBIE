@@ -1,0 +1,148 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import tiles from '../src/data/tiles.json';
+import { mergeData } from '../src/core/Scenario.js';
+import { migrate } from '../src/save/SaveStore.js';
+
+// El escenario se elige al cargar los módulos: aquí se fuerza el colegio y se importan de nuevo.
+let S, NavGrid, Station, D, WideFlowField, PF, Builder, Mis, Barrels, grid, dist, vi;
+beforeAll(async () => {
+  ({ vi } = await import('vitest'));
+  globalThis.__ESCENARIO = 'colegio';
+  vi.resetModules();
+  S = await import('../src/core/Scenario.js');
+  ({ NavGrid } = await import('../src/systems/NavGrid.js'));
+  Station = await import('../src/systems/Station.js');
+  D = await import('../src/systems/Despacho.js');
+  ({ WideFlowField } = await import('../src/systems/FlowField.js'));
+  PF = await import('../src/render/props/PropFactory.js');
+  Builder = await import('../src/render/props/Builder.js');
+  Mis = await import('../src/systems/MissionTypes.js');
+  Barrels = await import('../src/systems/Barrels.js');
+  delete globalThis.__ESCENARIO;
+  grid = new NavGrid(S.SCENARIO_DATA.map.rows, tiles, 1);
+  dist = grid.bfs(grid.playerStart.i, grid.playerStart.j);
+});
+const ch = (i, j) => grid.chars[grid.index(i, j)];
+const reach = (i, j) => dist[grid.index(i, j)] >= 0;
+
+describe('Escenarios', () => {
+  it('mergeData mezcla objetos, sustituye listas y no toca el original', () => {
+    const a = { x: 1, o: { l: [1, 2], k: 3 } };
+    expect(mergeData(a, { o: { l: [9] } })).toEqual({ x: 1, o: { l: [9], k: 3 } });
+    expect(a.o.l).toEqual([1, 2]);
+  });
+  it('el colegio comparte precios y equilibrado con la comisaría', async () => {
+    const base = (await import('../src/data/despacho.json')).default.upgrades;
+    for (const [id, u] of Object.entries(S.SCENARIO_DATA.despacho.upgrades)) expect(u.prices, id).toEqual(base[id].prices);
+    expect(new Set(S.SCENARIOS.map((s) => s.runKey)).size).toBe(S.SCENARIOS.length);
+  });
+  it('los récords antiguos, sin escenario, cuentan como de la comisaría', () => {
+    const r = migrate({ records: [{ points: 5 }, { points: 3, scenario: 'colegio' }] }).records;
+    expect(r.map((x) => x.scenario)).toEqual(['comisaria', 'colegio']);
+  });
+  it('ningún texto del colegio habla del parking', () => {
+    const t = JSON.stringify([S.SCENARIO_DATA.missions, S.SCENARIO_DATA.despacho.upgrades, Station.STATION]);
+    expect(t).not.toMatch(/parking/i);
+  });
+});
+
+describe('Mapa del colegio', () => {
+  it('un inicio en conserjería, las 4 tiendas en su sala y todo alcanzable', () => {
+    expect([grid.w, grid.h]).toEqual([96, 104]);
+    expect(S.SCENARIO_DATA.map.rows.join('').split('P').length - 1).toBe(1);
+    expect(Station.roomAt(grid.playerStart.i, grid.playerStart.j)).toBe('recepcion');
+    for (const s of ['armeria', 'enfermeria', 'almacen', 'despacho']) {
+      const [{ i, j }] = grid.shops[s];
+      expect(Station.roomAt(i, j)).toBe(s);
+      expect(reach(i, j), s).toBe(true);
+    }
+    const isolated = [];
+    for (let j = 0; j < grid.h; j++) for (let i = 0; i < grid.w; i++) if (grid.isWalkable(i, j) && !reach(i, j)) isolated.push(`${i},${j}`);
+    expect(isolated).toEqual([]);
+  });
+
+  it('las apariciones quedan a una distancia parecida a la de la comisaría', () => {
+    for (const s of grid.spawns) {
+      const d = dist[grid.index(s.i, s.j)];
+      expect(d, `${s.i},${s.j}`).toBeGreaterThanOrEqual(45);
+      expect(d, `${s.i},${s.j}`).toBeLessThanOrEqual(80);
+    }
+  });
+
+  it('salas, puertas y muebles cuadran con station.json', () => {
+    for (const r of Station.ROOMS_LIST) {
+      if (!r.rect) { expect(r.sign, r.id).toBeTruthy(); continue; }
+      const [x0, y0, x1, y1] = r.rect;
+      if (!r.shape) {
+        for (let i = x0 - 1; i <= x1 + 1; i++) for (const j of [y0 - 1, y1 + 1]) expect('#D', `${r.id} ${i},${j}`).toContain(ch(i, j));
+        for (let j = y0 - 1; j <= y1 + 1; j++) for (const i of [x0 - 1, x1 + 1]) expect('#D', `${r.id} ${i},${j}`).toContain(ch(i, j));
+      }
+      for (const f of r.furniture ?? []) for (const [i, j] of PF.furnitureGroup(r, f).cells) expect(ch(i, j), `${r.id} ${f.type} ${i},${j}`).toBe('o');
+      for (const t of r.tiles ?? []) expect(ch(x0 + t.x, y0 + t.y)).toBe(t.ch);
+      expect(Station.roomSigns(r).length > 0 || !!r.noSign, `${r.id} sin cartel`).toBe(true);
+    }
+    const all = Station.ROOMS_LIST.flatMap((r) => r.upgrades ?? []);
+    expect([...all].sort()).toEqual([...D.UPGRADE_IDS].sort());
+  });
+
+  it('los zombis grandes (2×2) llegan desde cada aparición a conserjería y a todas las salas', () => {
+    const ff = new WideFlowField(grid);
+    ff.compute(grid.playerStart.i, grid.playerStart.j);
+    for (const s of grid.spawns) expect(ff.dist[grid.index(s.i, s.j)], `${s.i},${s.j}`).toBeLessThan(Infinity);
+    const sp = grid.spawns[0];
+    for (const [id, r] of Object.entries(Station.ROOM_RECTS)) {
+      let best = null, bd = Infinity;
+      const cx = (r.x0 + r.x1) / 2, cz = (r.y0 + r.y1) / 2;
+      for (let j = r.y0; j <= r.y1; j++) for (let i = r.x0; i <= r.x1; i++) {
+        const d = (i - cx) ** 2 + (j - cz) ** 2;
+        if (grid.isWalkable(i, j) && d < bd) { bd = d; best = [i, j]; }
+      }
+      ff.compute(...best);
+      expect(ff.dist[grid.index(sp.i, sp.j)], id).toBeLessThan(Infinity);
+    }
+  });
+
+  it('se entra al refugio por 5 accesos y a la parcela de las aulas por 3 huecos de la valla', () => {
+    expect(D.exteriorDoorGroups(grid).length).toBe(5);
+    const gates = D.UPGRADES.portones.gates;
+    expect(gates.length).toBe(3);
+    const rows = S.SCENARIO_DATA.map.rows.map((r) => r.split(''));
+    for (const [x0, y0, x1, y1] of gates) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { expect(grid.isWalkable(x, y)).toBe(true); rows[y][x] = '#'; }
+    const g2 = new NavGrid(rows.map((r) => r.join('')), tiles, 1);
+    const d2 = g2.bfs(g2.playerStart.i, g2.playerStart.j);
+    for (const s of g2.spawns) expect(d2[g2.index(s.i, s.j)]).toBe(-1); // cerrados los 3, no entra nadie
+  });
+
+  it('todo lo que se coloca por coordenadas cae en sitio libre y alcanzable', () => {
+    const U = D.UPGRADES, bad = [];
+    const free = (x, z, what) => { if (!grid.isWalkable(Math.floor(x), Math.floor(z)) || !reach(Math.floor(x), Math.floor(z))) bad.push(`${what} ${x},${z} = '${ch(Math.floor(x), Math.floor(z))}'`); };
+    for (const k of Barrels.barrelCells(grid, 2)) free(k % grid.w, (k / grid.w) | 0, 'barril');
+    for (const cells of D.gateTowerCells(grid)) for (const k of cells) free(k % grid.w, (k / grid.w) | 0, 'torre');
+    for (const [x, z] of U.focos.positions) free(x, z, 'foco');
+    free(U.generador_emergencia.x, U.generador_emergencia.z, 'generador');
+    free(U.dron.base.x, U.dron.base.z, 'dron');
+    free(U.luigi.bed.x, U.luigi.bed.z + 0.4, 'cama');
+    const M = S.SCENARIO_DATA.missions.missions, p = { x: 0, z: 0 };
+    for (const id of ['pruebas', 'gato']) for (const s of M[id].sites) free(s[0], s[1], id);
+    for (const s of M.patrulla.sites) for (const dx of [-2, -1, 0, 1, 1.9]) for (const dz of [-0.9, 0.9]) free(s.x + dx, s.z + dz, 'coche');
+    for (const s of M.concejal.sites) { Mis.sitePos(grid, s, p); expect('ck', `${s.x},${s.z}`).toContain(ch(grid.cellX(p.x), grid.cellZ(p.z))); }
+    const f = Mis.frontDoor(grid);
+    expect(ch(grid.cellX(f.x), grid.cellZ(f.z))).toBe('D');
+    expect(bad).toEqual([]);
+  });
+
+  it('todas las piezas existen y se construyen a nivel 0 y al máximo dentro de sus celdas', () => {
+    const { instances, interacts } = PF.buildProps(grid, S.SCENARIO_DATA.props);
+    expect(instances.filter((i) => i.type === 'generador').length).toBe(1);
+    expect(instances.some((i) => i.type === 'mueble_generico')).toBe(false);
+    for (const t of ['taquilla', 'archivador', 'cafetera', 'botiquin_pared', 'telefono', 'radio', 'cuadro_electrico', 'alarma', 'pizarra_casos', 'ordenador_camaras', 'generador', 'cama']) expect(interacts.some((a) => a.type === t), t).toBe(true);
+    for (const a of interacts) expect(reach(grid.cellX(a.x), grid.cellZ(a.z)), a.id).toBe(true);
+    for (const room of Station.ROOMS_LIST) for (const level of [0, Station.roomMaxLevel(room)]) {
+      for (const it of PF.buildRoom(new Builder.PropBuilder(), grid, room, level, Station.GLOBAL_MAX)) {
+        if (!it.blocking) continue;
+        const { i0, j0, i1, j1 } = it.bbox, m = 0.05, b = it.bounds;
+        expect(b.minX >= grid.originX + i0 - m && b.maxX <= grid.originX + i1 + 1 + m && b.minZ >= grid.originZ + j0 - m && b.maxZ <= grid.originZ + j1 + 1 + m, `${room.id} L${level} ${it.type}`).toBe(true);
+      }
+    }
+  });
+});

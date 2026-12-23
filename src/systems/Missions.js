@@ -1,4 +1,4 @@
-import data from '../data/missions.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 import { PHASE } from './DayNight.js';
 import { Bag } from './Humor.js';
 import { weightedPick } from './InteractionSystem.js';
@@ -7,6 +7,7 @@ import {
   resolveParams, fillText, missionReward, forcedChance, carBox, pushOutOfRect, zombiesNear,
 } from './missionUtils.js';
 
+const data = SCENARIO_DATA.missions;
 export const MISSION_IDS = Object.keys(data.missions);
 
 /** ¿Puede ofrecerse esta misión? (modo, noche, requisitos y conflictos con las ya activas). Función pura. */

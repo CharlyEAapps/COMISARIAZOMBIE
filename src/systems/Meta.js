@@ -1,6 +1,7 @@
 import metaData from '../data/meta.json';
 import zombieData from '../data/zombies.json';
 import weaponsData from '../data/weapons.json';
+import { SCENARIO } from '../core/Scenario.js';
 import { SaveStore, addRecord, defaultSave, cleanInitials } from '../save/SaveStore.js';
 
 /**
@@ -102,7 +103,7 @@ export class Meta {
     // Los récords usan lo ganado en el turno (no el saldo: invertir en defensas no penaliza).
     const entry = {
       points: run.score, nights: run.nights, kills: run.kills, time: Math.round(run.time),
-      date: new Date().toISOString().slice(0, 10), weapon: fav ? weaponsData[fav].name : '',
+      date: new Date().toISOString().slice(0, 10), scenario: SCENARIO.id, weapon: fav ? weaponsData[fav].name : '',
       initials: cleanInitials(this.data.settings.initials), // se pueden cambiar en la pantalla de fin
     };
     // Un turno sin puntos ni noches no es un récord.

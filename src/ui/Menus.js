@@ -1,7 +1,9 @@
 import config from '../data/config.json';
 import weaponsData from '../data/weapons.json';
-import { describeSave } from '../save/RunSave.js';
+import { describeSave, RunSaveStore } from '../save/RunSave.js';
+import { SCENARIOS, SCENARIO, changeScenario } from '../core/Scenario.js';
 
+const TRAVEL_MS = 120;
 const STATE_MENU = 'menu'; // Game.STATE.MENU (sin importar Game para evitar el ciclo)
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -128,6 +130,18 @@ export class Menus {
     return `<span class="medals-chip" title="Medallas para el tablón">🎖️ ${this.game.meta.medals}</span>`;
   }
 
+  /** Tarjetas para elegir escenario (cambiar guarda la elección y recarga la página). */
+  scenarioPicker() {
+    const cards = SCENARIOS.map((s) => {
+      const save = describeSave(new RunSaveStore(s.runKey).load());
+      const on = s.id === SCENARIO.id, loading = this.travelling === s.id;
+      const sub = loading ? 'Abriendo…' : save ? `Día ${save.night} guardado` : s.place;
+      return `<button class="scenario${on ? ' on' : ''}" data-scenario="${s.id}" aria-pressed="${on}" ${this.travelling ? 'disabled' : ''}>
+        <span class="sc-icon">${s.icon}</span><span class="sc-text"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span></button>`;
+    }).join('');
+    return `<div class="scenarios" role="group" aria-label="Escenario">${cards}</div>`;
+  }
+
   screen_main() {
     const m = this.game.meta;
     const best = m.records[0];
@@ -136,13 +150,14 @@ export class Menus {
     return `
       <div class="menu-title"><h1>Turno de noche</h1><p>${esc(tag)}</p></div>
       <div class="panel menu-box">
+        ${this.scenarioPicker()}
         ${save ? `<button class="btn big" data-act="continue">▶ Continuar turno <span class="key">Enter</span><small class="btn-sub">Día ${save.night} · ${save.points} puntos · ${save.nights} ${save.nights === 1 ? 'noche superada' : 'noches superadas'}</small></button>
         <button class="btn ghost" data-act="new">${this.newArmed ? '¿Seguro? Se pierde el turno guardado' : 'Turno nuevo'}</button>`
     : '<button class="btn big" data-act="play">Empezar el turno <span class="key">Enter</span></button>'}
         <button class="btn ghost" data-go="tablon">Tablón de la comisaría ${this.medalsChip()}</button>
-        <button class="btn ghost" data-go="records">Récords</button>
+        <div class="menu-links"><button class="btn ghost" data-go="records">Récords</button>
         <button class="btn ghost" data-go="options">Opciones</button>
-        <button class="btn ghost" data-go="controls">Controles</button>
+        <button class="btn ghost" data-go="controls">Controles</button></div>
         ${best ? `<p class="menu-note">Mejor turno: <b>${best.points}</b> puntos · ${best.nights} ${best.nights === 1 ? 'noche' : 'noches'}</p>` : ''}
         ${m.store.ok ? '' : '<p class="menu-note warn">⚠ No se puede guardar el progreso en este navegador.</p>'}
       </div>`;
@@ -171,7 +186,7 @@ export class Menus {
     const rows = this.game.meta.records;
     const last = this.game.meta.lastRun;
     const body = rows.length ? rows.map((r, k) => `<tr class="${last && last.rank === k ? 'me' : ''}">
-        <td>${k + 1}</td><td class="ini">${esc(r.initials || '???')}</td><td><b>${r.points}</b></td><td>${r.nights}</td><td>${r.kills}</td><td>${fmtTime(r.time)}</td><td class="opt">${esc(r.weapon || '—')}</td><td class="opt">${esc(r.date)}</td></tr>`).join('')
+        <td>${k + 1}</td><td class="ini">${esc(r.initials || '???')}</td><td title="${esc(SCENARIOS.find((s) => s.id === r.scenario)?.name ?? '')}">${SCENARIOS.find((s) => s.id === r.scenario)?.icon ?? ''} <b>${r.points}</b></td><td>${r.nights}</td><td>${r.kills}</td><td>${fmtTime(r.time)}</td><td class="opt">${esc(r.weapon || '—')}</td><td class="opt">${esc(r.date)}</td></tr>`).join('')
       : '<tr><td colspan="8" class="empty">Todavía no hay turnos registrados. El expediente está limpio. Sospechosamente limpio.</td></tr>';
     const st = this.game.meta.data.stats;
     return `
@@ -290,9 +305,17 @@ export class Menus {
 
   // ------------------------------------------------------------------ interacción
   onClick(e) {
-    const el = e.target.closest('[data-act],[data-go],[data-buy]');
+    const el = e.target.closest('[data-act],[data-go],[data-buy],[data-scenario]');
     if (!el || el.disabled) return;
     const g = this.game;
+    if (el.dataset.scenario) {
+      if (this.travelling || el.dataset.scenario === SCENARIO.id) return;
+      this.travelling = el.dataset.scenario;
+      g.audio?.play('ui_click');
+      this.render();
+      setTimeout(() => changeScenario(this.travelling), TRAVEL_MS); // deja pintar «Abriendo…» y oír el clic
+      return;
+    }
     if (el.dataset.go) { this.show(el.dataset.go); return; }
     if (el.dataset.buy) {
       // En el móvil, doble toque: el primero pide confirmación (las medallas no se recuperan).

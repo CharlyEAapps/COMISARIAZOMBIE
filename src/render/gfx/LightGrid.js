@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { worldUniforms } from './WorldShading.js';
+import { STATION, roomAt } from '../../systems/Station.js';
 
 // Rejilla de luz horneada: un plano cenital del mapa (4 texeles por metro) con la irradiancia
 // de las lámparas de las salas, las farolas y los focos construidos, calculada con rayos contra
@@ -27,10 +28,35 @@ export class LightGrid {
       return t;
     };
     this.texA = tex(this.a); this.texB = tex(this.b);
+    this.indoor = STATION.indoorMask ? this.indoorMask() : null;
     this.buildOccluders();
     worldUniforms.uLgA.value = this.texA;
     worldUniforms.uLgB.value = this.texB;
     worldUniforms.uLgMap.value.set(grid.originX, grid.originZ, 1 / this.sx, 1 / this.sz);
+  }
+
+  /**
+   * Texeles bajo techo (255) con varios edificios. Muros y puertas exteriores se parten por la
+   * mitad: el lado de la calle cuenta como fuera.
+   */
+  indoorMask() {
+    const g = this.grid, out = new Uint8Array(this.w * this.h);
+    const kind = (i, j) => { // 0 fuera, 1 dentro, 2 muro o puerta
+      if (!g.inBounds(i, j)) return 0;
+      const ch = g.chars[g.index(i, j)];
+      if (ch === '#' || ch === 'D') return 2;
+      return g.tiles[ch].floor === 'interior' && roomAt(i, j) ? 1 : 0;
+    };
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      const i = (x / RES) | 0, j = (y / RES) | 0, k = kind(i, j);
+      let inside = k > 0;
+      if (k === 2) {
+        const a = i + (x % RES < RES / 2 ? -1 : 1), b = j + (y % RES < RES / 2 ? -1 : 1);
+        inside = kind(a, j) > 0 && kind(i, b) > 0 && kind(a, b) > 0;
+      }
+      out[y * this.w + x] = inside ? 255 : 0;
+    }
+    return out;
   }
 
   /** Mapa de bits (OCC por metro) con los muros altos, a su grosor real. */
@@ -127,7 +153,7 @@ export class LightGrid {
       const dx = this.dx[k] + this.fdx[k], dz = this.dz[k] + this.fdz[k];
       const s = (this.inR[k] + this.inG[k] + this.inB[k]) / 3 + this.lamp[k] + this.foco[k] + 1e-4;
       b[o] = 127.5 + 127 * Math.max(-1, Math.min(1, dx / s)); b[o + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, dz / s));
-      b[o + 2] = q(this.foco[k]); b[o + 3] = 255;
+      b[o + 2] = q(this.foco[k]); b[o + 3] = this.indoor ? this.indoor[k] : 255;
     }
     this.texA.needsUpdate = this.texB.needsUpdate = true;
   }

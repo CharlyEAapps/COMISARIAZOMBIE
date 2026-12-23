@@ -26,6 +26,7 @@ Desde diciembre de 2026 (petición de Carlos) el juego busca un aspecto "AAA", y
 ## Convenciones
 - La lógica avanza en pasos fijos de 1/60 s (`core/FixedStepLoop.js`); el render va por frame.
 - La entrada pasa siempre por acciones abstractas (`input/Input.js`): `consume()` para pulsaciones e `isHeld()` para teclas mantenidas.
+- Hay dos escenarios (comisaría y colegio). Los datos de mapa, salas, despacho, misiones y atrezo se leen de `SCENARIO_DATA` (`core/Scenario.js`), nunca importando el JSON de la comisaría. El colegio está en `src/data/colegio/` y se prueba con `?escenario=colegio`.
 - Todo el equilibrado va en `src/data/*.json`. Nada de números mágicos en la lógica.
 - Colisiones: `NavGrid.buildCollisionBoxes()` es la fuente única de las cajas de colisión. Los muros, vallas y rejas son barras finas (`collisionInset`), y `MapRenderer` dibuja esas mismas cajas. Como el centro de una entidad puede caer sobre una celda de muro, para todo lo que trabaja por celdas hay que usar `grid.walkableCellAt(x, z)`.
 - Sin asignaciones por frame en los bucles calientes: reutilizar vectores temporales y pools.

@@ -1,4 +1,4 @@
-import data from '../data/despacho.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 
 // Barriles explosivos del parking (mejora "Barriles explosivos" del despacho, en el patio).
 // Son piezas 'barril' automáticas de BuildSystem (placeAuto): bloquean el paso, las balas y las
@@ -6,7 +6,7 @@ import data from '../data/despacho.json';
 // estallido es el de Explosions.js con los datos de build.json → pieces.barril. No se guardan:
 // se vuelven a poner cada anochecer (y al continuar un turno).
 
-const B = data.upgrades.barriles;
+const B = SCENARIO_DATA.despacho.upgrades.barriles;
 
 /** Número de barriles del nivel `level` (0 sin la mejora). */
 export function barrelCount(level) {

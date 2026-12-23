@@ -1,11 +1,15 @@
 import * as THREE from 'three';
-import { SURFACE_INDEX, SURF_PARS, surfaceUniforms } from './Surfaces.js';
-import { STATION, roomAt, ROOM_BY_ID } from '../../systems/Station.js';
+import { SURFACES, SURFACE_INDEX, SURF_PARS, surfaceUniforms } from './Surfaces.js';
+import { STATION, ROOMS_LIST, roomAt, ROOM_BY_ID } from '../../systems/Station.js';
 
 // Suelo de todo el mapa en un solo draw call: un plano cuyo shader busca el material de cada
 // punto en un mapa de ids (8 px por celda) y lo saca de la texture array con relieve. Una
 // máscara suave aporta la hierba, la oclusión de contacto de muros y muebles y los charcos.
 const RES = 8, MRES = 4;
+// Suelos exteriores propios del escenario (pistas, césped artificial, agua…): una capa de siempre
+// teñida. En el mapa de ids van detrás de las capas normales.
+const PAVE = Object.entries(STATION.pavimentos ?? {});
+const PAVE_INDEX = Object.fromEntries(PAVE.map(([id], k) => [id, SURFACES.length + k]));
 
 /** Capa de material de un píxel: devuelve fn(x, y) en píxeles de la textura de ids. */
 export function surfaceLookup(grid) {
@@ -21,18 +25,22 @@ export function surfaceLookup(grid) {
     if (grid.inBounds(hi, vj) && !isSeam(hi, vj)) return [hi, vj];
     return [i, j];
   };
-  const [bx0, by0, bx1, by1] = STATION.building;
+  // Farola en mitad de una pista o de una acera: su celda lleva el suelo de al lado, no asfalto.
+  const lampSource = (i, j) => [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => [i + a, j + b]).find(([a, b]) => grid.inBounds(a, b) && PAVE_INDEX[tileAt(a, b).floor] !== undefined) ?? [i, j];
+  const houses = STATION.buildings ? [...STATION.buildings, ...ROOMS_LIST.filter((r) => r.shape).map((r) => r.shape.outer)] : [STATION.building];
   return (x, y) => {
     let i = (x / RES) | 0, j = (y / RES) | 0;
     if (isSeam(i, j)) [i, j] = seamSource(i, j, (x % RES) < RES / 2, (y % RES) < RES / 2);
+    if (PAVE.length && tileAt(i, j).light) [i, j] = lampSource(i, j);
     const t = tileAt(i, j);
     if (t.floor === 'interior') {
       const room = roomAt(i, j);
       return SURFACE_INDEX[room ? ROOM_BY_ID[room].floor : 'damero'];
     }
-    // Acera alrededor del edificio (1 celda y media).
+    if (PAVE_INDEX[t.floor] !== undefined) return PAVE_INDEX[t.floor];
+    // Acera alrededor de cada edificio (1 celda y media).
     const cx = (x + 0.5) / RES, cy = (y + 0.5) / RES, W = 1.5;
-    if (cx > bx0 - W && cx < bx1 + 1 + W && cy > by0 - W && cy < by1 + 1 + W) return SURFACE_INDEX.acera;
+    for (const [bx0, by0, bx1, by1] of houses) if (cx > bx0 - W && cx < bx1 + 1 + W && cy > by0 - W && cy < by1 + 1 + W) return SURFACE_INDEX.acera;
     return SURFACE_INDEX.asfalto;
   };
 }
@@ -55,7 +63,7 @@ function maskTexture(grid) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (x / MRES) | 0, j = (y / MRES) | 0, k = grid.index(i, j), ch = grid.chars[k];
     const f = grid.tiles[ch].floor;
-    grass[y * w + x] = f === 'hierba' || (ch === 'o' && !roomAt(i, j) && nearGrass(i, j)) ? 1 : 0;
+    grass[y * w + x] = f === 'hierba' || ((ch === 'o' || (ch === 'L' && PAVE.length)) && !roomAt(i, j) && nearGrass(i, j)) ? 1 : 0;
     if (ch === 'c' || ch === 'k') occ[y * w + x] = 1;
     else if (ch === 'o' || ch === '#' || ch === '=') {
       const wx = grid.originX + (x + 0.5) / MRES * grid.cellSize, wz = grid.originZ + (y + 0.5) / MRES * grid.cellSize;
@@ -88,21 +96,28 @@ export function buildGround(grid) {
     uIds: { value: idTexture(grid) }, uMask: { value: maskTexture(grid) },
     uGrMap: { value: new THREE.Vector4(grid.originX, grid.originZ, 1 / (grid.w * grid.cellSize), 1 / (grid.h * grid.cellSize)) },
   };
+  if (PAVE.length) {
+    uniforms.uPavL = { value: PAVE.map(([, p]) => SURFACE_INDEX[p.layer]) };
+    uniforms.uPavT = { value: PAVE.map(([, p]) => new THREE.Vector4(...p.tint, p.rough)) };
+  }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   mat.userData.fx = {
     key: 'suelo', grime: 0.55, foot: 0, wet: 0, uniforms,
     pars: `${SURF_PARS}
-uniform sampler2D uIds; uniform sampler2D uMask; uniform vec4 uGrMap;`,
+uniform sampler2D uIds; uniform sampler2D uMask; uniform vec4 uGrMap;
+${PAVE.length ? `uniform int uPavL[${PAVE.length}]; uniform vec4 uPavT[${PAVE.length}];` : ''}`,
     pre: /* glsl */`
       float gPud = 0.; float gAo = 1.;
       {
         vec2 q = (wPos.xz - uGrMap.xy) * uGrMap.zw;
         int id = int(texture2D(uIds, q).r * 255. + .5);
+        ${PAVE.length ? `vec4 pav = vec4(1., 1., 1., -1.); if (id >= ${SURFACES.length}) { pav = uPavT[id - ${SURFACES.length}]; id = uPavL[id - ${SURFACES.length}]; }` : ''}
         vec4 mk = texture2D(uMask, q);
         vec4 nz = texture2D(uNoiseT, wPos.xz * .31), nl = mix(texture2D(uNoiseT, wPos.xz * .021 + .4), texture2D(uNoiseT, wPos.zx * .0137 + .71), .5);
         vec2 g; vec4 s = surf(id, wPos.xz, g);
         float rough = uSurfRough[id] + (.5 - s.a) * .22;
         metalnessFactor = uSurfMetal[id];
+        ${PAVE.length ? 'if (pav.a > 0.) { s.rgb *= pav.rgb; rough = pav.a + (.5 - s.a) * .1; }' : ''}
         float out0 = 1. - wIndoor(wPos.xz);
         // Hierba con borde irregular sobre el asfalto.
         float gr = smoothstep(.42, .62, mk.r + (nz.r - .5) * .55) * out0;

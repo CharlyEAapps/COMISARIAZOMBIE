@@ -12,6 +12,13 @@
 | 7. Meta-progresión y menús | ✅ Hecha (pendiente del visto bueno de Carlos) |
 | 8. Controles y pulido | ⏳ Pendiente |
 
+## Segundo escenario: el colegio (diciembre de 2026, sin publicar)
+
+- **Fase 1, hecha, a falta del visto bueno de Carlos:** mapa jugable «Colegio El Último Recreo» (96×104), 9 apariciones, selección de escenario en el menú con partida guardada propia para cada uno. Medallas y mejoras permanentes, compartidas; los récords indican el escenario.
+- El escenario se elige al cargar la página (`src/core/Scenario.js`, lista en `src/data/escenarios.json`); cambiarlo en el menú recarga. En pruebas: `?escenario=colegio`.
+- Datos en `src/data/colegio/`: `station.json` (salas), `ajustes.json` (lo que cambia de despacho y misiones), `props.json` y `map.json` (generado con `node tools/genmap-colegio.cjs`; no editar a mano).
+- Pendiente: fase 2 (aspecto), fase 3 (jefe, misiones, zombis adultos, tiendas y textos: aún hay frases que dicen «comisaría»), fase 4 (dificultad y rendimiento en móvil).
+
 ## Fase 0: qué hay
 - Proyecto Vite 8 + Three.js 0.186 + Vitest 5 + lil-gui, con versiones exactas en `package.json`.
 - Bucle de paso fijo a 60 Hz con límite de subpasos, máquina de estados (jugando/pausa) y bus de eventos.

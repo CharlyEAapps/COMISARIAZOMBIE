@@ -15,5 +15,14 @@
   "c": { "name": "coche",       "walk": false, "blocksShot": true,  "height": 1.4, "floor": "asfalto" },
   "k": { "name": "contenedor",  "walk": false, "blocksShot": true,  "height": 1.7, "floor": "asfalto" },
   "o": { "name": "mobiliario",  "walk": false, "blocksShot": false, "height": 0.9, "floor": "interior" },
-  "L": { "name": "farola",      "walk": false, "blocksShot": false, "height": 4.5, "floor": "asfalto", "light": true }
+  "L": { "name": "farola",      "walk": false, "blocksShot": false, "height": 4.5, "floor": "asfalto", "light": true },
+  "1": { "name": "cesped_pista", "walk": true,  "blocksShot": false, "height": 0,   "floor": "cesped_pista" },
+  "2": { "name": "tierra_pista", "walk": true,  "blocksShot": false, "height": 0,   "floor": "tierra_pista" },
+  "3": { "name": "pista_verde", "walk": true,  "blocksShot": false, "height": 0,   "floor": "pista_verde" },
+  "4": { "name": "pista_azul", "walk": true,  "blocksShot": false, "height": 0,   "floor": "pista_azul" },
+  "5": { "name": "pista_roja", "walk": true,  "blocksShot": false, "height": 0,   "floor": "pista_roja" },
+  "6": { "name": "pista_lila", "walk": true,  "blocksShot": false, "height": 0,   "floor": "pista_lila" },
+  "7": { "name": "losa", "walk": true,  "blocksShot": false, "height": 0,   "floor": "losa" },
+  "8": { "name": "caucho", "walk": true,  "blocksShot": false, "height": 0,   "floor": "caucho" },
+  "~": { "name": "agua",        "walk": false, "blocksShot": false, "height": 0,   "floor": "agua" }
 }

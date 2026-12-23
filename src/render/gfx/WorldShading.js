@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fbm, voronoi, clamp01 } from './Noise.js';
+import { SCENARIO_DATA } from '../../core/Scenario.js';
 
 // Sombreado de mundo: un parche común para TODOS los MeshStandardMaterial del juego que añade,
 // sin coste de luces extra:
@@ -58,15 +59,21 @@ export function makeNoiseTexture(size = 256) {
   return t;
 }
 
+// Con varios edificios, «bajo techo» se lee del alfa de la rejilla de luz (LightGrid.indoorMask);
+// con uno solo basta su rectángulo.
+const INDOOR = SCENARIO_DATA.station.indoorMask
+  ? 'float wIndoor(vec2 p) { return smoothstep(.4, .6, texture2D(uLgB, (p - uLgMap.xy) * uLgMap.zw).a); }'
+  : `float wIndoor(vec2 p) {
+  vec2 a = smoothstep(uInRect.xy - .05, uInRect.xy + .05, p) * (1. - smoothstep(uInRect.zw - .05, uInRect.zw + .05, p));
+  return a.x * a.y;
+}`;
+
 export const WORLD_PARS = /* glsl */`
 uniform sampler2D uLgA; uniform sampler2D uLgB; uniform vec4 uLgMap;
 uniform vec3 uLgIn; uniform vec3 uLgLamp; uniform vec3 uLgFoco;
 uniform sampler2D uNoiseT; uniform vec4 uInRect; uniform float uWet; uniform float uTimeW;
 /** 1 dentro del edificio, 0 fuera (borde de 10 cm). */
-float wIndoor(vec2 p) {
-  vec2 a = smoothstep(uInRect.xy - .05, uInRect.xy + .05, p) * (1. - smoothstep(uInRect.zw - .05, uInRect.zw + .05, p));
-  return a.x * a.y;
-}
+${INDOOR}
 /** Luz horneada en el punto p con normal n: irradiancia (rgb) y dirección dominante. */
 vec3 wGrid(vec3 p, vec3 n, out vec3 dir) {
   vec2 uv = (p.xz + n.xz * .22 - uLgMap.xy) * uLgMap.zw;

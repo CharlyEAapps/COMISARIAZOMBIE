@@ -5,7 +5,7 @@ import { PropBuilder } from './props/Builder.js';
 import { ROOM_BY_ID } from '../systems/Station.js';
 import { createAtlasTexture } from './props/Atlas.js';
 import { COLOR_LAYERS, UV_LAYERS } from './props/Builder.js';
-import propsData from '../data/props.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 
 /**
  * Funde cada capa del PropBuilder en una malla (una por material) y las añade a `target`.
@@ -68,7 +68,7 @@ export class PropRenderer {
     this.group = new THREE.Group();
     this.group.name = 'props';
 
-    const { builder, instances, rooms, facade, interacts } = buildProps(grid, opts.overrides ?? propsData, { bevel: true });
+    const { builder, instances, rooms, facade, interacts } = buildProps(grid, opts.overrides ?? SCENARIO_DATA.props, { bevel: true });
     this.instances = instances;
     /** @type {{type:string,x:number,y:number,z:number,color:number}[]} */
     this.lightAnchors = builder.lights;

@@ -1,0 +1,8 @@
+{
+  "_comment": "Escenarios jugables. El orden es el del menú; el primero es el de serie. runKey: clave del turno guardado de cada uno (la de la comisaría no cambia para no perder los guardados existentes).",
+  "storageKey": "turno-de-noche.escenario",
+  "list": [
+    { "id": "comisaria", "icon": "🚓", "name": "La comisaría", "place": "Distrito 13", "full": "Comisaría del Distrito 13", "runKey": "turno-de-noche.run" },
+    { "id": "colegio", "icon": "🏫", "name": "El colegio", "place": "El Último Recreo", "full": "Colegio El Último Recreo", "runKey": "turno-de-noche.run.colegio" }
+  ]
+}

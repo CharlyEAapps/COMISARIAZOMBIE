@@ -1,3 +1,4 @@
+import { SCENARIO } from '../core/Scenario.js';
 import { PHASE } from '../systems/DayNight.js';
 import { PIECE_PAGES } from '../systems/BuildSystem.js';
 import { WEAPON_IDS } from '../systems/WeaponSystem.js';
@@ -102,7 +103,7 @@ export class Hud {
       const parte = game.humor.dawnLine(game.score.nightStats.kills);
       this.banner(`${boss}¡Noche ${night} superada!`, `<i>${parte}</i><br>${lines.join(' · ')}<br><b>+${total}</b>`, 6);
     });
-    bus.on('run:start', () => this.banner('Turno de noche', 'Agente Carlos · Comisaría del Distrito 13 · Día 1', 3));
+    bus.on('run:start', () => this.banner('Turno de noche', `Agente Carlos · ${SCENARIO.full} · Día 1`, 3));
     bus.on('boss:killed', () => {
       this.bossKilledAt = game.time;
       this.banner('¡Jefe abatido!', game.humor.pick('events.bossKilled'), 3.5);

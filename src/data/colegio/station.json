@@ -1,0 +1,541 @@
+{
+  "_comment": "Colegio por salas: mismas claves que ../station.json (los id son la función de cada sala en el código; el nombre es el del colegio). building: el aulario, que es el refugio. buildings: todos los rectángulos de muro. indoorMask: hay varios edificios, así que «bajo techo» se mira en un mapa y no en un rectángulo. shutterAreas: edificios cuyos accesos cubren las persianas. shape: residencias de planta casi redonda. pavimentos: suelos exteriores (nombre en tiles.json) = capa de Surfaces.js teñida. Tras cambiar algo: node tools/genmap-colegio.cjs",
+  "building": [16, 57, 70, 69],
+  "buildings": [[16, 57, 70, 69], [25, 69, 35, 83], [40, 69, 50, 83], [20, 87, 42, 94], [64, 87, 78, 94], [28, 26, 41, 42], [10, 36, 25, 43], [43, 35, 50, 43]],
+  "indoorMask": true,
+  "shutterAreas": [[16, 57, 70, 69], [25, 69, 35, 83], [40, 69, 50, 83]],
+  "frontDoor": {"x": 40, "z": 57.5},
+  "rotulo": ["COLEGIO", "EL ÚLTIMO RECREO"],
+  "signs": {"w": 1.5, "y": 2.2, "hangZ": 0.4, "hangY": 2.05, "star": 0.15, "starGap": 0.03},
+  "facade": {
+    "z": 69.65,
+    "thresholds": {"pintura": 3, "rotulo": 9, "placas": 18},
+    "sign": {"x": 57.6, "y": 1.95, "w": 3.2},
+    "level": {"x": 57.6, "y": 1.25, "w": 1.2},
+    "x0": 16.0,
+    "x1": 71.0,
+    "doorGaps": [[25, 36], [40, 51]],
+    "colors": {"pintura": "#c77f55", "zocalo": "#6e3a24", "placas": "#8d97a1", "remaches": "#4f5862"}
+  },
+  "pavimentos": {
+    "cesped_pista": {"layer": "moqueta", "tint": [0.38, 0.82, 0.3], "rough": 0.95},
+    "tierra_pista": {"layer": "hormigon", "tint": [1.45, 0.78, 0.42], "rough": 0.95},
+    "pista_verde": {"layer": "hormigon", "tint": [0.72, 1.08, 0.7], "rough": 0.8},
+    "pista_azul": {"layer": "moqueta", "tint": [0.5, 0.85, 1.3], "rough": 0.9},
+    "pista_roja": {"layer": "hormigon", "tint": [1.28, 0.52, 0.42], "rough": 0.8},
+    "pista_lila": {"layer": "hormigon", "tint": [1.1, 0.98, 1.42], "rough": 0.8},
+    "losa": {"layer": "acera", "tint": [1.36, 1.28, 1.14], "rough": 0.75},
+    "caucho": {"layer": "hormigon", "tint": [1.5, 1.12, 0.42], "rough": 0.92},
+    "agua": {"layer": "baldosa_azul", "tint": [0.34, 0.98, 1.12], "rough": 0.05}
+  },
+  "rooms": [
+    {
+      "id": "armeria",
+      "name": "Laboratorio",
+      "sub": "No mezclar. No lamer. No morder.",
+      "bg": "#2f6b48",
+      "fg": "#f2f6e8",
+      "rect": [17, 58, 24, 63],
+      "floor": "baldosa_blanca",
+      "doors": [{"wall": "S", "at": 3}],
+      "upgrades": ["armeria"],
+      "signAt": 4.5,
+      "tiles": [{"ch": "A", "x": 3, "y": 3}],
+      "furniture": [
+        {"type": "armero", "x": 0, "y": 0, "w": 4, "h": 1},
+        {"type": "trastos", "x": 5, "y": 0, "w": 3, "h": 1, "byLevel": ["trastos", "armero_cortas", "armero_cortas", "armero_cortas"]},
+        {"type": "mostrador_armeria", "x": 2, "y": 2, "w": 3, "h": 1, "rot": 0},
+        {"type": "estanteria_municion", "x": 7, "y": 2, "w": 1, "h": 2},
+        {"type": "banco_trabajo", "x": 0, "y": 3, "w": 1, "h": 2, "rot": 90}
+      ],
+      "decor": [
+        {"type": "fluorescente", "wall": "E", "at": 4.6},
+        {"type": "extintor", "wall": "W", "at": 2.4},
+        {"type": "camara_seguridad", "wall": "N", "at": 4.5, "y": 2.38},
+        {"type": "panel_armas", "wall": "W", "at": 1.6, "w": 1.2, "y": 1.45},
+        {"type": "cajas_suelo", "x": 6.4, "z": 5.2, "maxLevel": 0},
+        {"type": "linea", "x": 3.5, "z": 2.0, "w": 3.4, "d": 0.1, "color": 15382588}
+      ]
+    },
+    {
+      "id": "enfermeria",
+      "name": "Enfermería",
+      "sub": "Agua y reposo. Lo cura todo.",
+      "bg": "#f4f1ea",
+      "fg": "#2f7d55",
+      "rect": [26, 58, 33, 63],
+      "floor": "baldosa_blanca",
+      "doors": [{"wall": "S", "at": 4}],
+      "upgrades": ["enfermeria"],
+      "signAt": 4.2,
+      "tiles": [{"ch": "M", "x": 3, "y": 3}],
+      "furniture": [
+        {"type": "armario_medicinas", "x": 0, "y": 0, "w": 2, "h": 1},
+        {"type": "mostrador_enfermeria", "x": 2, "y": 2, "w": 1, "h": 3},
+        {"type": "camillas", "x": 7, "y": 0, "w": 1, "h": 4},
+        {"type": "trastos", "x": 5, "y": 0, "w": 2, "h": 1, "byLevel": ["trastos", "camillas", "camillas", "camillas"]}
+      ],
+      "decor": [
+        {"type": "botiquin_pared", "wall": "N", "at": 2.9, "y": 1.3},
+        {"type": "cruz_roja", "wall": "N", "at": 5.9, "w": 0.7, "y": 1.7, "maxLevel": 2},
+        {"type": "cruz_luminosa", "wall": "N", "at": 5.9, "minLevel": 3},
+        {"type": "fluorescente", "wall": "W", "at": 4.4},
+        {"type": "silla_ruedas", "x": 1.0, "z": 5.2, "rot": 30},
+        {"type": "cartel", "wall": "W", "at": 2.6, "sprite": "lavese_manos", "w": 0.45, "y": 1.6},
+        {"type": "alfombra", "x": 5.6, "z": 3.4, "w": 1.4, "d": 3.2, "color": 7913626, "minLevel": 1}
+      ]
+    },
+    {
+      "id": "recepcion",
+      "name": "Conserjería",
+      "sub": "El conserje lo sabe todo. Lo sabía.",
+      "bg": "#1f3260",
+      "fg": "#ffffff",
+      "rect": [35, 58, 44, 63],
+      "floor": "terrazo",
+      "doors": [{"wall": "S", "at": 4}, {"wall": "N", "at": 4}],
+      "upgrades": ["persianas"],
+      "signAt": 8.0,
+      "tiles": [{"ch": "P", "x": 5, "y": 3}],
+      "furniture": [
+        {"type": "mostrador_recepcion", "variant": "denuncias", "x": 0, "y": 1, "w": 3, "h": 1, "rot": 0},
+        {"type": "centralita_radio", "x": 0, "y": 3, "w": 1, "h": 2},
+        {"type": "sillas_espera", "x": 7, "y": 5, "w": 3, "h": 1, "rot": 180},
+        {"type": "planta", "x": 9, "y": 0, "w": 1, "h": 1},
+        {"type": "planta", "x": 0, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "reloj", "wall": "N", "at": 3.3, "y": 2.15, "w": 0.36},
+        {"type": "alarma", "wall": "N", "at": 6.6, "y": 1.35},
+        {"type": "fluorescente", "wall": "N", "at": 1.6, "flicker": true, "maxLevel": 0},
+        {"type": "fluorescente", "wall": "N", "at": 1.6, "minLevel": 1},
+        {"type": "fluorescente", "wall": "E", "at": 2.5},
+        {"type": "tablon_se_busca", "wall": "N", "at": 8.0, "w": 1.2, "y": 1.55},
+        {"type": "alfombra", "x": 5.0, "z": 0.8, "w": 2.6, "d": 1.2, "color": 4156072},
+        {"type": "papeles_suelo", "x": 6.6, "z": 3.4, "n": 3, "maxLevel": 0},
+        {"type": "papelera", "x": 3.4, "z": 5.6},
+        {"type": "camara_seguridad", "wall": "N", "at": 9.6, "y": 2.38}
+      ]
+    },
+    {
+      "id": "despacho",
+      "name": "Dirección",
+      "sub": "Llamar antes de entrar (o de morder)",
+      "bg": "#5e3d26",
+      "fg": "#eab43c",
+      "rect": [46, 58, 53, 63],
+      "floor": "madera",
+      "doors": [{"wall": "S", "at": 3}],
+      "upgrades": ["camaras"],
+      "signAt": 6.6,
+      "globalLevel": true,
+      "tiles": [{"ch": "J", "x": 3, "y": 2}],
+      "furniture": [
+        {"type": "escritorio", "x": 2, "y": 1, "w": 3, "h": 1, "variant": "comisario", "rot": 0},
+        {"type": "consola_camaras", "x": 6, "y": 0, "w": 2, "h": 1},
+        {"type": "maqueta", "x": 0, "y": 3, "w": 1, "h": 2, "rot": 90},
+        {"type": "planta", "x": 0, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "monitores_pared", "wall": "N", "at": 3.6},
+        {"type": "calendario", "wall": "N", "at": 1.6, "maxLevel": 0},
+        {"type": "escudo_pared", "wall": "N", "at": 1.6, "y": 1.55, "minLevel": 1},
+        {"type": "fluorescente", "wall": "E", "at": 3.2},
+        {"type": "alfombra", "x": 3.5, "z": 2.6, "w": 3.4, "d": 1.8, "color": 11680819, "minLevel": 1},
+        {"type": "cartel", "wall": "W", "at": 1.8, "sprite": "diploma", "w": 0.6, "y": 1.65, "minLevel": 1},
+        {"type": "perchero", "x": 7.5, "z": 5.5},
+        {"type": "papeles_suelo", "x": 5.6, "z": 4.4, "n": 3, "maxLevel": 0}
+      ]
+    },
+    {
+      "id": "almacen",
+      "name": "Almacén de material",
+      "sub": "Tizas, balones y balas",
+      "bg": "#c89c62",
+      "fg": "#3a2412",
+      "rect": [55, 58, 62, 63],
+      "floor": "hormigon_lineas",
+      "doors": [{"wall": "S", "at": 3}],
+      "upgrades": ["muros", "dron"],
+      "signAt": 2.0,
+      "tiles": [{"ch": "W", "x": 3, "y": 3}],
+      "furniture": [
+        {"type": "mostrador_pruebas", "x": 2, "y": 2, "w": 3, "h": 1, "rot": 0},
+        {"type": "estanterias", "x": 0, "y": 1, "w": 1, "h": 4},
+        {"type": "estanterias", "x": 7, "y": 2, "w": 1, "h": 4},
+        {"type": "cajas_apiladas", "x": 0, "y": 0, "w": 1, "h": 1},
+        {"type": "cajas_apiladas", "x": 0, "y": 5, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "fluorescente", "wall": "W", "at": 3.0},
+        {"type": "extintor", "wall": "N", "at": 3.6},
+        {"type": "camara_seguridad", "wall": "N", "at": 4.4, "y": 2.38},
+        {"type": "cajas_suelo", "x": 6.2, "z": 4.6, "maxLevel": 0},
+        {"type": "papeles_suelo", "x": 2.0, "z": 4.6, "n": 2, "maxLevel": 0},
+        {"type": "palet", "x": 2.4, "z": 0.9}
+      ]
+    },
+    {
+      "id": "calabozos",
+      "name": "Aula de castigo",
+      "sub": "Cien veces: «no se muerde»",
+      "bg": "#3a3d42",
+      "fg": "#f0a04b",
+      "rect": [64, 58, 69, 63],
+      "floor": "hormigon",
+      "doors": [{"wall": "S", "at": 2}],
+      "upgrades": ["calabozos"],
+      "signAt": 2.0,
+      "barColors": ["#8a5232", "#2f5fa8", "#c9a227"],
+      "furniture": [
+        {"type": "mesa_guardia", "x": 2, "y": 1, "w": 2, "h": 1},
+        {"type": "banco_madera", "x": 0, "y": 2, "w": 1, "h": 3},
+        {"type": "banco_madera", "x": 5, "y": 2, "w": 1, "h": 3}
+      ],
+      "decor": [
+        {"type": "cartel", "wall": "N", "at": 4.6, "sprite": "palotes", "w": 0.8, "y": 1.35, "plain": true},
+        {"type": "lampara_jaula", "wall": "N", "at": 0.9},
+        {"type": "lampara_jaula", "wall": "E", "at": 4.6},
+        {"type": "papeles_suelo", "x": 3.0, "z": 4.2, "n": 4, "maxLevel": 0},
+        {"type": "extintor", "wall": "N", "at": 5.6, "minLevel": 1}
+      ]
+    },
+    {
+      "id": "pasillo",
+      "name": "Pasillo de las aulas",
+      "sub": "No correr (salvo que le persigan)",
+      "bg": "#2f5fa8",
+      "fg": "#ffffff",
+      "rect": [17, 65, 69, 68],
+      "floor": "damero",
+      "doors": [{"wall": "W", "at": 1}, {"wall": "E", "at": 1}, {"wall": "S", "at": 12}, {"wall": "S", "at": 27}],
+      "upgrades": ["suelo_electrico"],
+      "noSign": true,
+      "furniture": [],
+      "decor": [
+        {"type": "tablon_corcho", "wall": "N", "at": 1.4, "w": 1.4, "y": 1.4},
+        {"type": "cuadro_electrico", "wall": "N", "at": 10, "y": 1.3},
+        {"type": "reloj", "wall": "N", "at": 11.4, "y": 2.2, "w": 0.38},
+        {"type": "extintor", "wall": "N", "at": 18.4},
+        {"type": "botiquin_pared", "wall": "N", "at": 20, "y": 1.3},
+        {"type": "mapa_pared", "wall": "N", "at": 28, "w": 1.2, "y": 1.6},
+        {"type": "tablon_corcho", "wall": "N", "at": 38.3, "w": 1.4, "y": 1.4},
+        {"type": "extintor", "wall": "N", "at": 45.6},
+        {"type": "botiquin_pared", "wall": "N", "at": 47.4, "y": 1.3},
+        {"type": "camara_seguridad", "wall": "N", "at": 0.4, "y": 2.38},
+        {"type": "camara_seguridad", "wall": "N", "at": 52.4, "y": 2.38},
+        {"type": "salida", "wall": "E", "at": 0.4, "y": 2.15},
+        {"type": "salida", "wall": "W", "at": 3.6, "y": 2.15},
+        {"type": "fluorescente", "wall": "N", "at": 8.4},
+        {"type": "fluorescente", "wall": "N", "at": 17.4},
+        {"type": "fluorescente", "wall": "N", "at": 26.6},
+        {"type": "fluorescente", "wall": "N", "at": 37},
+        {"type": "suelo_electrico", "x": 26.5, "z": 2.0, "w": 52.4, "d": 3.4, "minLevel": 1},
+        {"type": "chispas", "x": 26.5, "z": 2.0, "w": 52, "d": 3.0, "n": 50, "minLevel": 2},
+        {"type": "cartel", "wall": "N", "at": 9, "sprite": "alta_tension", "w": 0.6, "y": 2.15, "minLevel": 1},
+        {"type": "cartel", "wall": "N", "at": 29.4, "sprite": "alta_tension", "w": 0.6, "y": 2.15, "minLevel": 1},
+        {"type": "cartel", "wall": "N", "at": 40, "sprite": "alta_tension", "w": 0.6, "y": 2.15, "minLevel": 1},
+        {"type": "papelera", "x": 8.6, "z": 0.35},
+        {"type": "papelera", "x": 36.6, "z": 0.35},
+        {"type": "planta_deco", "x": 0.5, "z": 0.45, "s": 0.9},
+        {"type": "planta_deco", "x": 52.4, "z": 0.45, "s": 0.9}
+      ]
+    },
+    {
+      "id": "archivos",
+      "name": "Secretaría",
+      "sub": "Vuelva usted mañana (si sigue vivo)",
+      "bg": "#5e3d26",
+      "fg": "#f4d77a",
+      "rect": [26, 70, 34, 75],
+      "floor": "moqueta",
+      "doors": [{"wall": "N", "at": 3}, {"wall": "S", "at": 3}],
+      "upgrades": ["archivo"],
+      "furniture": [
+        {"type": "archivador", "x": 0, "y": 0, "w": 2, "h": 1},
+        {"type": "escritorio", "x": 0, "y": 3, "w": 1, "h": 2, "rot": 90},
+        {"type": "estanteria_archivo", "x": 8, "y": 1, "w": 1, "h": 2},
+        {"type": "cajas_apiladas", "x": 8, "y": 3, "w": 1, "h": 1, "byLevel": ["cajas_apiladas", "cajas_apiladas", "servidor"]},
+        {"type": "fotocopiadora", "x": 8, "y": 5, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "pizarra_casos", "wall": "N", "at": 6.9, "w": 1.9, "y": 1.45},
+        {"type": "fluorescente", "wall": "W", "at": 1.8},
+        {"type": "papeles_suelo", "x": 3.0, "z": 4.2, "n": 5, "maxLevel": 0},
+        {"type": "papeles_suelo", "x": 5.6, "z": 2.6, "n": 4, "maxLevel": 0},
+        {"type": "reloj", "wall": "E", "at": 4.6, "y": 2.1, "w": 0.34},
+        {"type": "planta_deco", "x": 0.45, "z": 5.5, "s": 0.9, "minLevel": 1}
+      ]
+    },
+    {
+      "id": "aula1",
+      "name": "Aula de 1.º",
+      "sub": "La letra con sangre entra",
+      "bg": "#2f6b8a",
+      "fg": "#ffffff",
+      "rect": [26, 77, 34, 82],
+      "floor": "linoleo",
+      "doors": [{"wall": "N", "at": 3}, {"wall": "S", "at": 3}],
+      "furniture": [
+        {"type": "escritorio", "x": 0, "y": 1, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 7, "y": 1, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 0, "y": 4, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 7, "y": 4, "w": 2, "h": 1, "rot": 0}
+      ],
+      "decor": [
+        {"type": "mapa_pared", "wall": "N", "at": 7.0, "w": 1.4, "y": 1.6},
+        {"type": "tablon_corcho", "wall": "N", "at": 1.3, "w": 1.4, "y": 1.5},
+        {"type": "fluorescente", "wall": "W", "at": 3},
+        {"type": "fluorescente", "wall": "E", "at": 3},
+        {"type": "papelera", "x": 5.6, "z": 0.4}
+      ]
+    },
+    {
+      "id": "descanso",
+      "name": "Sala de profesores",
+      "sub": "Aquí nadie corrige nada",
+      "bg": "#3b7a55",
+      "fg": "#ffffff",
+      "rect": [41, 70, 49, 75],
+      "floor": "linoleo",
+      "doors": [{"wall": "N", "at": 3}, {"wall": "S", "at": 3}],
+      "upgrades": ["luigi"],
+      "furniture": [
+        {"type": "cafetera", "x": 0, "y": 0, "w": 1, "h": 1},
+        {"type": "fuente", "x": 1, "y": 0, "w": 1, "h": 1},
+        {"type": "vending", "x": 8, "y": 0, "w": 1, "h": 1},
+        {"type": "mesa_comedor", "x": 1, "y": 3, "w": 2, "h": 2, "rot": 0},
+        {"type": "sofa", "x": 8, "y": 2, "w": 1, "h": 3}
+      ],
+      "decor": [
+        {"type": "cartel", "wall": "W", "at": 2.5, "sprite": "turnos_tazas", "w": 0.55, "y": 1.75},
+        {"type": "fluorescente", "wall": "E", "at": 4.6},
+        {"type": "fluorescente", "wall": "W", "at": 1.4},
+        {"type": "tele_pared", "wall": "E", "at": 3.4, "y": 1.95},
+        {"type": "papelera", "x": 5.6, "z": 5.6, "color": 3893845}
+      ]
+    },
+    {
+      "id": "aula2",
+      "name": "Aula de 6.º",
+      "sub": "Prohibido mascar (chicle o compañeros)",
+      "bg": "#2f6b8a",
+      "fg": "#ffffff",
+      "rect": [41, 77, 49, 82],
+      "floor": "linoleo",
+      "doors": [{"wall": "N", "at": 3}, {"wall": "S", "at": 3}],
+      "furniture": [
+        {"type": "escritorio", "x": 0, "y": 1, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 7, "y": 1, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 0, "y": 4, "w": 2, "h": 1, "rot": 0},
+        {"type": "escritorio", "x": 7, "y": 4, "w": 2, "h": 1, "rot": 0}
+      ],
+      "decor": [
+        {"type": "mapa_pared", "wall": "N", "at": 7.0, "w": 1.4, "y": 1.6},
+        {"type": "calendario", "wall": "N", "at": 1.3},
+        {"type": "fluorescente", "wall": "W", "at": 3},
+        {"type": "fluorescente", "wall": "E", "at": 3},
+        {"type": "papelera", "x": 5.6, "z": 0.4}
+      ]
+    },
+    {
+      "id": "guarderia",
+      "name": "Guardería",
+      "sub": "Siesta eterna",
+      "bg": "#c77f55",
+      "fg": "#ffffff",
+      "rect": [21, 88, 30, 93],
+      "floor": "moqueta",
+      "doors": [{"wall": "N", "at": 4}, {"wall": "E", "at": 2}],
+      "furniture": [{"type": "sofa", "x": 0, "y": 1, "w": 1, "h": 3}, {"type": "trastos", "x": 7, "y": 0, "w": 3, "h": 1}],
+      "decor": [
+        {"type": "fluorescente", "wall": "W", "at": 4.5},
+        {"type": "fluorescente", "wall": "N", "at": 2.6},
+        {"type": "alfombra", "x": 5, "z": 3.4, "w": 3.6, "d": 2.4, "color": 14725194},
+        {"type": "botiquin_pared", "wall": "N", "at": 1.2, "y": 1.3}
+      ]
+    },
+    {
+      "id": "guarderia2",
+      "name": "Ludoteca",
+      "sub": "Hoy se juega a sobrevivir",
+      "bg": "#c77f55",
+      "fg": "#ffffff",
+      "rect": [32, 88, 41, 93],
+      "floor": "moqueta",
+      "doors": [{"wall": "E", "at": 2}],
+      "noSign": true,
+      "furniture": [{"type": "trastos", "x": 0, "y": 0, "w": 3, "h": 1}, {"type": "mesa_comedor", "x": 4, "y": 2, "w": 2, "h": 2, "rot": 0}],
+      "decor": [{"type": "fluorescente", "wall": "N", "at": 5}, {"type": "fluorescente", "wall": "W", "at": 4.6}, {"type": "cajas_suelo", "x": 8.6, "z": 5.2}]
+    },
+    {
+      "id": "infantil",
+      "name": "Infantil",
+      "sub": "De 3 a 6 años. Muerden desde siempre.",
+      "bg": "#d8a13a",
+      "fg": "#3a2412",
+      "rect": [65, 88, 77, 93],
+      "floor": "linoleo",
+      "doors": [{"wall": "N", "at": 6}, {"wall": "W", "at": 2}],
+      "furniture": [
+        {"type": "taquillas", "x": 0, "y": 0, "w": 3, "h": 1},
+        {"type": "mesa_comedor", "x": 3, "y": 3, "w": 2, "h": 2, "rot": 0},
+        {"type": "mesa_comedor", "x": 9, "y": 3, "w": 2, "h": 2, "rot": 0},
+        {"type": "fuente", "x": 12, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "fluorescente", "wall": "E", "at": 3},
+        {"type": "fluorescente", "wall": "N", "at": 4.6},
+        {"type": "fluorescente", "wall": "W", "at": 4.8},
+        {"type": "alfombra", "x": 7, "z": 3.6, "w": 2.6, "d": 2.2, "color": 5939400}
+      ]
+    },
+    {
+      "id": "gimnasio",
+      "name": "Pabellón",
+      "sub": "Educación física. Y mucha.",
+      "bg": "#a5262a",
+      "fg": "#ffffff",
+      "rect": [29, 27, 40, 35],
+      "floor": "madera",
+      "doors": [{"wall": "W", "at": 3}, {"wall": "E", "at": 3}, {"wall": "S", "at": 5}],
+      "sign": {"x": 43.2, "z": 25.700000000000003, "rot": 0, "post": true},
+      "furniture": [{"type": "banco_madera", "x": 0, "y": 0, "w": 3, "h": 1}, {"type": "banco_madera", "x": 9, "y": 0, "w": 3, "h": 1}],
+      "decor": [
+        {"type": "fluorescente", "wall": "N", "at": 4},
+        {"type": "fluorescente", "wall": "N", "at": 8},
+        {"type": "fluorescente", "wall": "W", "at": 6.6},
+        {"type": "fluorescente", "wall": "E", "at": 6.6},
+        {"type": "linea", "x": 6, "z": 1.6, "w": 10, "d": 0.08, "color": 15987178},
+        {"type": "linea", "x": 6, "z": 8.0, "w": 10, "d": 0.08, "color": 15987178},
+        {"type": "linea", "x": 1, "z": 4.8, "w": 0.08, "d": 6.4, "color": 15987178},
+        {"type": "linea", "x": 6, "z": 4.8, "w": 0.08, "d": 6.4, "color": 15987178},
+        {"type": "linea", "x": 11, "z": 4.8, "w": 0.08, "d": 6.4, "color": 15987178},
+        {"type": "botiquin_pared", "wall": "N", "at": 6.0, "y": 1.3}
+      ]
+    },
+    {
+      "id": "vestuarios",
+      "name": "Vestuarios",
+      "sub": "Dúchese antes de volver al patio",
+      "bg": "#2f6b8a",
+      "fg": "#ffffff",
+      "rect": [29, 37, 40, 41],
+      "floor": "baldosa_azul",
+      "doors": [{"wall": "N", "at": 5}, {"wall": "W", "at": 1}],
+      "upgrades": ["vestuarios"],
+      "furniture": [
+        {"type": "taquillas", "x": 1, "y": 0, "w": 3, "h": 1},
+        {"type": "taquillas", "x": 9, "y": 0, "w": 3, "h": 1},
+        {"type": "banco_vestuario", "x": 2, "y": 3, "w": 3, "h": 1, "rot": 0},
+        {"type": "lavabos", "x": 11, "y": 1, "w": 1, "h": 3}
+      ],
+      "decor": [
+        {"type": "perchero_chalecos", "wall": "N", "at": 7.6000000000000005, "minLevel": 1},
+        {"type": "fluorescente", "wall": "W", "at": 4.4},
+        {"type": "fluorescente", "wall": "E", "at": 4.4},
+        {"type": "gotera", "x": 6.6, "z": 3.6, "maxLevel": 0},
+        {"type": "toallas_suelo", "x": 8.4, "z": 3.4, "maxLevel": 0}
+      ]
+    },
+    {
+      "id": "comedor",
+      "name": "Comedor",
+      "sub": "Los viernes, pescado. Hoy, usted.",
+      "bg": "#3f6f9a",
+      "fg": "#ffffff",
+      "rect": [11, 37, 24, 42],
+      "floor": "baldosa_blanca",
+      "doors": [{"wall": "N", "at": 6}, {"wall": "E", "at": 2}],
+      "furniture": [
+        {"type": "mesa_comedor", "x": 2, "y": 1, "w": 2, "h": 2, "rot": 0},
+        {"type": "mesa_comedor", "x": 10, "y": 1, "w": 2, "h": 2, "rot": 0},
+        {"type": "mesa_comedor", "x": 2, "y": 4, "w": 2, "h": 2, "rot": 0},
+        {"type": "mesa_comedor", "x": 10, "y": 4, "w": 2, "h": 2, "rot": 0},
+        {"type": "fuente", "x": 0, "y": 0, "w": 1, "h": 1},
+        {"type": "vending", "x": 13, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [
+        {"type": "fluorescente", "wall": "N", "at": 3.4},
+        {"type": "fluorescente", "wall": "N", "at": 11},
+        {"type": "fluorescente", "wall": "W", "at": 4.6},
+        {"type": "botiquin_pared", "wall": "N", "at": 4.6, "y": 1.3},
+        {"type": "papelera", "x": 6.4, "z": 5.6}
+      ]
+    },
+    {
+      "id": "cafeteria",
+      "name": "Cafetería",
+      "sub": "Menú del día: usted",
+      "bg": "#6d5a4a",
+      "fg": "#f4d77a",
+      "rect": [44, 36, 49, 42],
+      "floor": "terrazo",
+      "doors": [{"wall": "N", "at": 2}, {"wall": "E", "at": 3}],
+      "furniture": [
+        {"type": "cafetera", "x": 0, "y": 0, "w": 1, "h": 1},
+        {"type": "fuente", "x": 1, "y": 0, "w": 1, "h": 1},
+        {"type": "vending", "x": 5, "y": 0, "w": 1, "h": 1},
+        {"type": "mesa_comedor", "x": 1, "y": 3, "w": 2, "h": 2, "rot": 0}
+      ],
+      "decor": [{"type": "fluorescente", "wall": "W", "at": 2}, {"type": "fluorescente", "wall": "W", "at": 5.4}, {"type": "papelera", "x": 5.6, "z": 6.4}]
+    },
+    {
+      "id": "residencia1",
+      "name": "Residencia A",
+      "sub": "Silencio a partir de las 22:00",
+      "bg": "#4a5a7a",
+      "fg": "#ffffff",
+      "rect": [64, 27, 72, 39],
+      "floor": "madera",
+      "doors": [],
+      "shape": {"outer": [63, 26, 73, 40], "cut": 3, "doors": [[67, 40, 68, 40], [63, 32, 63, 33]]},
+      "sign": {"x": 70.4, "z": 41.4, "rot": 0, "post": true},
+      "furniture": [
+        {"type": "sofa", "x": 3, "y": 4, "w": 1, "h": 3},
+        {"type": "mesa_comedor", "x": 5, "y": 5, "w": 2, "h": 2, "rot": 0},
+        {"type": "camillas", "x": 3, "y": 0, "w": 2, "h": 1},
+        {"type": "planta", "x": 5, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [{"type": "alfombra", "x": 4.5, "z": 6.4, "w": 3.4, "d": 3, "color": 8010570}]
+    },
+    {
+      "id": "residencia2",
+      "name": "Residencia B",
+      "sub": "Visitas: no, gracias",
+      "bg": "#4a5a7a",
+      "fg": "#ffffff",
+      "rect": [76, 29, 83, 36],
+      "floor": "madera",
+      "doors": [],
+      "shape": {"outer": [75, 28, 84, 37], "cut": 3, "doors": [[79, 37, 80, 37], [84, 32, 84, 33]]},
+      "sign": {"x": 82.4, "z": 38.6, "rot": 0, "post": true},
+      "furniture": [
+        {"type": "sofa", "x": 0, "y": 3, "w": 1, "h": 3},
+        {"type": "mesa_comedor", "x": 3, "y": 2, "w": 2, "h": 2, "rot": 0},
+        {"type": "planta", "x": 4, "y": 0, "w": 1, "h": 1}
+      ],
+      "decor": [{"type": "alfombra", "x": 4, "z": 4, "w": 3, "d": 3, "color": 3889786}]
+    },
+    {
+      "id": "patio",
+      "name": "Patio delantero",
+      "sub": "Alta tensión, baja paciencia",
+      "bg": "#2b2b30",
+      "fg": "#f2c230",
+      "kind": "exterior",
+      "upgrades": ["portones", "transformador", "generador_emergencia", "focos", "torreta_tejado", "barriles"],
+      "sign": {"x": 63.2, "z": 53.800000000000004, "rot": 0, "post": true}
+    },
+    {
+      "id": "azotea",
+      "name": "Azotea",
+      "sub": "Vistas privilegiadas a la horda",
+      "bg": "#46201f",
+      "fg": "#ffffff",
+      "kind": "exterior",
+      "upgrades": ["alarma"],
+      "sign": {"x": 67.4, "z": 69.65, "rot": 0, "ladder": true}
+    }
+  ]
+}

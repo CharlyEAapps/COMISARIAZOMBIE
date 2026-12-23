@@ -1,11 +1,11 @@
-import station from '../data/station.json';
-import despacho from '../data/despacho.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 
 // Comisaría por salas: datos de src/data/station.json (rectángulos, puertas, muebles, piezas por
 // nivel y mejoras de cada sala) y funciones puras sobre ellos. El nivel de una sala es la suma
 // de los niveles de sus mejoras (despacho.json); el nivel global, la suma de todas.
 // Coordenadas en CELDAS: la celda i ocupa [i, i + 1) (como src/render/props/layout.js).
 
+const { station, despacho } = SCENARIO_DATA;
 export const STATION = station;
 export const ROOMS_LIST = station.rooms;
 export const ROOM_BY_ID = Object.fromEntries(station.rooms.map((r) => [r.id, r]));

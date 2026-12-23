@@ -243,7 +243,7 @@ export function buildRoom(b, grid, room, level = 0, global = 0) {
     }
     companionDecor(companions, decor);
     // Acabado común de las paredes (zócalo con el color de la sala, rodapié y enchufes).
-    if (!room.kind) decor.push({ type: 'acabado_sala', x: x0, z: y0, room: room.id });
+    if (!room.kind && !room.shape) decor.push({ type: 'acabado_sala', x: x0, z: y0, room: room.id });
     for (const e of room.decor ?? []) {
       if (!visibleAt(e, level)) continue;
       if (e.wall) {
@@ -293,7 +293,7 @@ export function buildProps(grid, overrides = {}, opts = {}) {
     placeGroup(place, g, cls, {}, instances, companions);
   }
   // Decoración exterior (layout.js + props.json) y acompañantes de los muebles.
-  const decor = [...defaultDecor(), ...(overrides.decor ?? [])];
+  const decor = [...(overrides.exterior ?? defaultDecor()), ...(overrides.decor ?? [])];
   companionDecor(companions, decor);
   placeDecor(place, decor, instances);
 

@@ -43,6 +43,7 @@ export function migrate(raw, limits = {}) {
         points: num(r.points), nights: num(r.nights), kills: num(r.kills), time: Math.max(0, num(r.time)),
         date: typeof r.date === 'string' ? r.date : '', weapon: typeof r.weapon === 'string' ? r.weapon : '',
         initials: cleanInitials(r.initials),
+        scenario: typeof r.scenario === 'string' ? r.scenario : 'comisaria', // antes solo había comisaría
       }))
       .sort((a, b) => b.points - a.points || b.nights - a.nights)
       .slice(0, limits.maxRecords ?? 10);

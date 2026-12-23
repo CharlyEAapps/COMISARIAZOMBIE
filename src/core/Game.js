@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import config from '../data/config.json';
 import tiles from '../data/tiles.json';
-import map from '../data/map.json';
+import { SCENARIO, SCENARIO_DATA } from './Scenario.js';
 import daynightData from '../data/daynight.json';
 import { EventBus } from './EventBus.js';
 import { FixedStepLoop } from './FixedStepLoop.js';
@@ -76,7 +76,7 @@ export class Game {
     this.state = STATE.MENU;
     this.time = 0; // tiempo de simulación total (para cooldowns)
 
-    this.grid = new NavGrid(map.rows, tiles, config.world.cellSize);
+    this.grid = new NavGrid(SCENARIO_DATA.map.rows, tiles, config.world.cellSize);
     this.mapRenderer = new MapRenderer(this.scene, this.grid, { skip: PROP_TILES });
     this.props = new PropRenderer(this.scene, this.grid);
     this.foliage = new Foliage(this.scene, this.grid, this.props.instances);
@@ -121,7 +121,7 @@ export class Game {
     this.shopPanel = new ShopPanel(this);
     this.audio = new AudioSystem(this);
     this.meta = new Meta(this);
-    this.runSave = new RunSaveStore('turno-de-noche.run');
+    this.runSave = new RunSaveStore(SCENARIO.runKey);
     this.menus = new Menus(this);
     this.touch = new TouchControls(this);
     this.threats = new ThreatIndicators(this);

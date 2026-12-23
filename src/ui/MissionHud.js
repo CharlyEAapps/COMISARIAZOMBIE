@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PHASE } from '../systems/DayNight.js';
 import { edgePosition } from './ThreatIndicators.js';
-import missionData from '../data/missions.json';
+import { SCENARIO_DATA } from '../core/Scenario.js';
 
 // HUD de las misiones y del caso de la pizarra (sustituye al panel "Caso de la noche"):
 //  - Escritorio: panel a la izquierda con descripción, estado en vivo y recompensa.
@@ -66,7 +66,7 @@ export class MissionHud {
     if (!M) return;
     this.timer -= dt;
     if (this.timer <= 0) {
-      this.timer = missionData.common.hudRefresh;
+      this.timer = SCENARIO_DATA.missions.common.hudRefresh;
       this.refreshText();
     }
     const live = g.state === 'playing' && g.player.alive && !g.uiRoot.classList.contains('in-menu');

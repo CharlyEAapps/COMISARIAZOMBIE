@@ -45,6 +45,8 @@ export function findDropoff(grid, dist) {
 
 /** Puerta principal de la comisaría (por donde se mete al gato): el hueco de la fachada sur. */
 export function frontDoor(grid) {
+  const F = STATION.frontDoor;
+  if (F) return { x: grid.originX + F.x * grid.cellSize, z: grid.originZ + F.z * grid.cellSize };
   const g = STATION.facade?.doorGaps?.[0];
   if (!g) return { x: 0, z: 0 };
   return { x: grid.originX + ((g[0] + g[1]) / 2) * grid.cellSize, z: grid.originZ + (STATION.building[3] + 0.5) * grid.cellSize };

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import station from '../../data/station.json';
+import { SCENARIO_DATA } from '../../core/Scenario.js';
+
+const { station } = SCENARIO_DATA; // salas y rótulo del escenario activo
 
 // Atlas de sprites dibujado por código (Canvas 2D): rótulos, carteles, pantallas, banderas…
 // Un único material con esta textura sirve a todos los rótulos del mapa (1 draw call).
@@ -87,7 +89,7 @@ const HAIRS = ['#2a1e16', '#5a3a22', '#161616', '#8a5a2b', '#b7a58c'];
 
 // ---------- rótulos ----------
 plate('policia', 512, 160, '#1f3260', '#ffffff', 'POLICÍA', { icon: (c, x, y, r) => star(c, x, y, r, '#eab43c') });
-plate('comisaria', 768, 256, '#1f3260', '#ffffff', ['COMISARÍA', 'DISTRITO 13'], {
+plate('comisaria', 768, 256, '#1f3260', '#ffffff', station.rotulo ?? ['COMISARÍA', 'DISTRITO 13'], {
   fg2: '#eab43c',
   icon: (c, x, y, r) => {
     c.fillStyle = '#eab43c';
@@ -319,8 +321,10 @@ def('cafe_panel', 128, 96, (ctx, w, h) => {
 // ---------- comisaría por salas (station.json) ----------
 // Cartel de cada sala: nombre arriba y una franja oscura abajo donde van las estrellas de nivel
 // (quads aparte, para no tener un sprite por nivel). Las salas sin nivel llevan su lema.
+// Con muchas salas (colegio) los carteles van algo más pequeños para que quepan en el atlas.
+const SIGN_W = station.rooms.length > 14 ? 240 : 320;
 for (const r of station.rooms) {
-  def(`sala_${r.id}`, 320, 125, (ctx, w, h) => {
+  def(`sala_${r.id}`, SIGN_W, Math.round(SIGN_W * 0.39), (ctx, w, h) => {
     rr(ctx, 0, 0, w, h, 12); ctx.fillStyle = r.bg; ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = r.fg; rr(ctx, 7, 7, w - 14, h - 14, 8); ctx.stroke();
     fitText(ctx, r.name.toUpperCase(), w / 2, h * 0.36, w - 40, h * 0.34, r.fg);

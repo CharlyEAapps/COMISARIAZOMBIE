@@ -48,7 +48,7 @@ export function makePropMaterials(atlas) {
 }
 
 /** Tiles que dibuja PropRenderer (MapRenderer los omite con `skip`). */
-export const PROP_TILES = ['o', 'c', 'k', 'L'];
+export const PROP_TILES = ['o', 'c', 'k', 'L', 'n'];
 
 /**
  * Mobiliario, vehículos y decoración del mapa, horneados en muy pocas mallas:

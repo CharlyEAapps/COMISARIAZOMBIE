@@ -19,7 +19,7 @@ const REQUIRED_INTERACTS = [
 
 describe('PropRenderer', () => {
   it('se construye en Node sin WebGL con el mapa real', () => {
-    expect(PROP_TILES).toEqual(['o', 'c', 'k', 'L']);
+    expect(PROP_TILES).toEqual(['o', 'c', 'k', 'L', 'n']);
     expect(props.group.children.length).toBeGreaterThan(0);
     expect(props.triangles).toBeGreaterThan(1000);
   });

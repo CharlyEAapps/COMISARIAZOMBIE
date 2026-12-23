@@ -673,7 +673,7 @@ addD('acabado_sala', {
     const room = STATION.rooms.find((r) => r.id === fp.p.room);
     if (!room?.rect) return;
     const [x0, y0, x1, y1] = room.rect, W = x1 - x0 + 1, H = y1 - y0 + 1;
-    const [paint, skirt] = ROOM_PAINT[room.id] ?? [0xd8cfb8, 0x5e5a52];
+    const [paint, skirt] = room.pintura?.map((c) => parseInt(c.slice(1), 16)) ?? ROOM_PAINT[room.id] ?? [0xd8cfb8, 0x5e5a52];
     const lvl = fp.level ?? 0, rnd = fp.rnd, doors = doorCells();
     const F = 0.35, ZH = 0.9;
     // Cada pared: celda de muro k (la k-ésima, desde la esquina), si corre en X, posición fija y normal hacia dentro.

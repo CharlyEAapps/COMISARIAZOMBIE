@@ -24,5 +24,6 @@
   "6": { "name": "pista_lila", "walk": true,  "blocksShot": false, "height": 0,   "floor": "pista_lila" },
   "7": { "name": "losa", "walk": true,  "blocksShot": false, "height": 0,   "floor": "losa" },
   "8": { "name": "caucho", "walk": true,  "blocksShot": false, "height": 0,   "floor": "caucho" },
+  "n": { "name": "red",         "walk": false, "blocksShot": false, "height": 0.9, "floor": "interior" },
   "~": { "name": "agua",        "walk": false, "blocksShot": false, "height": 0,   "floor": "agua" }
 }

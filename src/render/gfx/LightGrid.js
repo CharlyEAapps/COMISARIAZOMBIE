@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { worldUniforms } from './WorldShading.js';
-import { STATION, roomAt } from '../../systems/Station.js';
+import { STATION, roomAt, SHAPES, shapeDist } from '../../systems/Station.js';
 
 // Rejilla de luz horneada: un plano cenital del mapa (4 texeles por metro) con la irradiancia
 // de las lámparas de las salas, las farolas y los focos construidos, calculada con rayos contra
@@ -48,6 +48,8 @@ export class LightGrid {
       return g.tiles[ch].floor === 'interior' && roomAt(i, j) ? 1 : 0;
     };
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      const sd = SHAPES.length ? shapeDist((x + 0.5) / RES, (y + 0.5) / RES) : null;
+      if (sd !== null) { out[y * this.w + x] = sd > 0 ? 255 : 0; continue; }
       const i = (x / RES) | 0, j = (y / RES) | 0, k = kind(i, j);
       let inside = k > 0;
       if (k === 2) {

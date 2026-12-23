@@ -4,6 +4,8 @@ import { buildGround, wallFx } from './gfx/Ground.js';
 import { SURFACE_INDEX } from './gfx/Surfaces.js';
 import { worldUniforms } from './gfx/WorldShading.js';
 import { PropBuilder } from './props/Builder.js';
+import { STATION, SHAPES, shapeDist } from '../systems/Station.js';
+import { EDIFICIOS, edificioAt, shapeSegments } from './props/buildings.js';
 
 // Mapa a partir de la rejilla: el suelo (gfx/Ground.js, 1 draw call) y un InstancedMesh por tipo
 // de obstáculo; los muros llevan yeso por dentro y ladrillo por fuera.
@@ -69,7 +71,7 @@ export class MapRenderer {
     const q = new THREE.Quaternion();
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3();
-    const tint = new THREE.Color();
+    const tint = new THREE.Color(), turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
     for (const [ch, cells] of byChar) {
       const style = BLOCK_STYLE[ch];
@@ -80,13 +82,18 @@ export class MapRenderer {
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
       if (ch === '#') mat.userData.fx = wallFx();
       if (style.cutaway) withCutaway(mat);
-      const mesh = new THREE.InstancedMesh(style.pole ? pole : box, mat, pieces.length);
+      let geo = style.pole ? pole : box;
+      if (ch === '#' && EDIFICIOS.length) { // acabado de cada edificio
+        geo = box.clone();
+        geo.setAttribute('aFach', new THREE.InstancedBufferAttribute(new Float32Array(pieces.map((p) => (edificioAt(p.i, p.j)?.index ?? 0))), 1));
+      }
+      const mesh = new THREE.InstancedMesh(geo, mat, pieces.length);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       pieces.forEach((p, n) => {
         pos.set(p.x, 0, p.z);
         scl.set(p.sx, t.height, p.sz);
-        m.compose(pos, q, scl);
+        m.compose(pos, p.ry ? turn.setFromAxisAngle(UP, p.ry) : q, scl);
         mesh.setMatrixAt(n, m);
         const v = 0.95 + (((p.i * 31 + p.j * 17) % 9) / 9) * 0.1;
         tint.setHex(style.color).multiplyScalar(v);
@@ -98,13 +105,14 @@ export class MapRenderer {
 
       // Remate oscuro sobre los muros (estilo maqueta con muros cortados).
       if (style.cap) {
-        const capMat = withCutaway(new THREE.MeshStandardMaterial({ color: style.cap, roughness: 0.6 }));
+        const capMat = withCutaway(new THREE.MeshStandardMaterial({ color: EDIFICIOS.length ? 0xffffff : style.cap, roughness: 0.6 }));
         const caps = new THREE.InstancedMesh(box, capMat, pieces.length);
         pieces.forEach((p, n) => {
           pos.set(p.x, t.height, p.z);
           scl.set(p.sx + 0.04, 0.07, p.sz + 0.04);
-          m.compose(pos, q, scl);
+          m.compose(pos, p.ry ? turn.setFromAxisAngle(UP, p.ry) : q, scl);
           caps.setMatrixAt(n, m);
+          if (EDIFICIOS.length) caps.setColorAt(n, tint.set(edificioAt(p.i, p.j)?.remate ?? '#2b2b30'));
         });
         caps.castShadow = true;
         this.group.add(caps);
@@ -122,7 +130,10 @@ export class MapRenderer {
     const { grid } = this;
     const cs = grid.cellSize;
     const pieces = [];
+    // Edificios achaflanados: tramos rectos y diagonales en vez de la escalera de celdas (que sí choca).
+    if (ch === '#') for (const s of SHAPES) for (const g of shapeSegments(s)) pieces.push({ i: s.x0, j: s.y0, x: grid.originX + g.x * cs, z: grid.originZ + g.z * cs, sx: g.len, sz: 0.3, ry: g.ry });
     for (const [i, j] of cells) {
+      if (ch === '#' && SHAPES.length && shapeDist(i + 0.5, j + 0.5) !== null) continue;
       const k = grid.index(i, j);
       if (grid.collisionInset[k] > 0) {
         for (let b = grid.boxStart[k], end = b + grid.boxCount[k]; b < end; b++) {
@@ -174,11 +185,11 @@ export class MapRenderer {
 
   /** Valla del recinto: murete de hormigón, pilares y reja de lanzas (se ve a través). */
   buildFence(pieces, height) {
-    const b = new PropBuilder({ bevel: true, round: false }), BASE = 0.42, IRON = 0x2f363e;
+    const b = new PropBuilder({ bevel: true, round: false }), BASE = 0.42, V = STATION.valla, IRON = V ? parseInt(V.reja.slice(1), 16) : 0x2f363e, STONE = V ? parseInt(V.murete.slice(1), 16) : 0x8f8b82;
     pieces.forEach((p, n) => {
       const ax = p.sx >= p.sz, len = ax ? p.sx : p.sz;
       b.root(p.x, 0, p.z, ax ? 0 : Math.PI / 2);
-      b.box(0, 0, 0, len + 0.01, BASE, 0.2, 0x8f8b82, { mat: 'mate', bevel: 0.015 }); b.box(0, BASE, 0, len + 0.01, 0.05, 0.25, 0xa8a399, { mat: 'mate' });
+      b.box(0, 0, 0, len + 0.01, BASE, 0.2, STONE, { mat: 'mate', bevel: 0.015 }); b.box(0, BASE, 0, len + 0.01, 0.05, 0.25, 0xa8a399, { mat: 'mate' });
       if (len > 0.6 && n % 3 === 0) { b.box(0, BASE, 0, 0.11, height - BASE + 0.04, 0.11, IRON, { mat: 'hierro' }); b.box(0, height + 0.02, 0, 0.15, 0.05, 0.15, IRON, { mat: 'hierro' }); }
       for (const y of [BASE + 0.14, height - 0.22]) b.box(0, y, 0, len + 0.01, 0.035, 0.045, IRON, { mat: 'hierro', bevel: 0 });
       const k = Math.max(1, Math.round(len / 0.2));

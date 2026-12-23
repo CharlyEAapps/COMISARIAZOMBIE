@@ -14,7 +14,9 @@
 
 ## Segundo escenario: el colegio (diciembre de 2026, sin publicar)
 
-- **Fase 1, hecha, a falta del visto bueno de Carlos:** mapa jugable «Colegio El Último Recreo» (96×104), 9 apariciones, selección de escenario en el menú con partida guardada propia para cada uno. Medallas y mejoras permanentes, compartidas; los récords indican el escenario.
+- **Fase 1, aprobada:** mapa jugable «Colegio El Último Recreo» (96×104), 9 apariciones, selección de escenario en el menú con partida guardada propia para cada uno. Medallas y mejoras permanentes, compartidas; los récords indican el escenario.
+- **Fase 2, hecha, a falta del visto bueno de Carlos:** aspecto. Acabado propio por edificio (`station.json → acabados`: muro, zócalo, franja, chapa, alero de teja, ventanas), residencias con muros en diagonal (`shapeSegments`; la colisión sigue por celdas), césped a franjas, agua animada y caucho (`pavimentos.modo`), pistas con porterías, canastas y redes (casilla `n`: frena el paso, no las balas), piscina, juegos, porche, autobús, arco de entrada, pinos y muebles de colegio (`render/props/school.js`, `buildings.js`). El exterior se dibuja por cuadros de 24 celdas (`props.json → zonas`).
+- Carga medida en PC (sin horda): de 74-128 a 102-199 llamadas de dibujo y de ~950.000 a ~1.010.000 triángulos según el punto. Falta medir en iPhone (fase 4).
 - El escenario se elige al cargar la página (`src/core/Scenario.js`, lista en `src/data/escenarios.json`); cambiarlo en el menú recarga. En pruebas: `?escenario=colegio`.
 - Datos en `src/data/colegio/`: `station.json` (salas), `ajustes.json` (lo que cambia de despacho y misiones), `props.json` y `map.json` (generado con `node tools/genmap-colegio.cjs`; no editar a mano).
 - Pendiente: fase 2 (aspecto), fase 3 (jefe, misiones, zombis adultos, tiendas y textos: aún hay frases que dicen «comisaría»), fase 4 (dificultad y rendimiento en móvil).

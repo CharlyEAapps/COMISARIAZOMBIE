@@ -9,6 +9,8 @@ const { station } = SCENARIO_DATA; // salas y rótulo del escenario activo
 // solo se omite la textura.
 
 export const ATLAS_SIZE = 2048;
+/** Alto del atlas: el colegio tiene más carteles (pizarras, murales…) y necesita algo más. */
+export const ATLAS_H = station.acabados ? 3072 : ATLAS_SIZE;
 const PAD = 4;
 const FONT = '"Arial Black", "Segoe UI", Arial, sans-serif';
 
@@ -484,6 +486,43 @@ for (const n of DETAIL_SPRITES) {
   SPRITES[n] = { w: Math.round(w / 2), h: Math.round(h / 2), draw: (ctx) => { ctx.scale(0.5, 0.5); draw(ctx, w, h); } };
 }
 
+// ---------- colegio ----------
+if (station.acabados) {
+  plate('denuncias', 640, 128, '#3b7a55', '#ffffff', ['OBJETOS PERDIDOS', '(Y GENTE PERDIDA)'], { fg2: '#f2c14e' });
+  plate('comisario', 512, 160, '#5e3d26', '#eab43c', 'DIRECCIÓN', { icon: (c, x, y, r) => star(c, x, y, r, '#eab43c') });
+  plate('bus_escolar', 640, 50, '#f2b01e', '#20242a', 'TRANSPORTE ESCOLAR', { border: 0, radius: 2 });
+  plate('normas_piscina', 420, 260, '#f4f8fa', '#1f5f8a', ['PROHIBIDO CORRER,', 'BUCEAR Y MORDER'], { fg2: '#b0271d' });
+  plate('menu_comedor', 420, 260, '#2b2b30', '#f4ead0', ['HOY: LENTEJAS', 'MAÑANA: TÚ'], { fg2: '#f2c14e' });
+  const board = (name, draw) => def(name, 600, 252, (ctx, w, h) => {
+    ctx.fillStyle = '#24503f'; ctx.fillRect(0, 0, w, h);
+    for (let k = 0; k < 26; k++) { ctx.fillStyle = `rgba(230,240,230,${0.012 + (k % 4) * 0.008})`; ctx.fillRect((k * 97) % w - 60, (k * 53) % h - 20, 190, 34); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; draw(ctx, w, h);
+  });
+  const chalk = (ctx, t, x, y, px, col = '#eef3ec') => { ctx.font = `${px}px "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive`; ctx.fillStyle = col; ctx.fillText(t, x, y); };
+  board('pizarra_mates', (c, w, h) => { chalk(c, '2 zombis + 3 zombis =', 28, 50, 38); chalk(c, '5 problemas', 60, 108, 44, '#f4d77a'); chalk(c, 'Deberes: sobrevivir', 28, 200, 32, '#e8a3a8'); c.strokeStyle = '#eef3ec'; c.lineWidth = 4; c.beginPath(); c.arc(w - 110, 130, 52, 0, 7); c.moveTo(w - 110, 130); c.lineTo(w - 58, 130); c.stroke(); });
+  board('pizarra_lengua', (c) => { chalk(c, 'Yo muerdo', 34, 46, 38); chalk(c, 'Tú muerdes', 34, 98, 38); chalk(c, 'Él ya no muerde', 34, 150, 38, '#f4d77a'); chalk(c, 'Verbo de la 2.ª (mandíbula)', 34, 212, 30, '#e8a3a8'); });
+  board('pizarra_castigo', (c) => { for (let k = 0; k < 6; k++) chalk(c, k === 5 ? 'no se muer' : 'no se muerde al conserje', 30, 28 + k * 39, 31, k % 2 ? '#dfe8dd' : '#f3f6ef'); });
+  def('tabla_periodica', 420, 260, (c, w, h) => {
+    c.fillStyle = '#fbf9f1'; c.fillRect(0, 0, w, h); fitText(c, 'TABLA PERIÓDICA', w / 2, 24, w - 40, 26, '#2b3340');
+    const K = ['#e8a3a8', '#f4d77a', '#a8d5ba', '#8fc0e8', '#c9b2e0'];
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) { if ((y < 1 && x > 0 && x < 15) || (y < 3 && y > 0 && x > 1 && x < 10)) continue; c.fillStyle = K[(x + (y >> 1)) % 5]; c.fillRect(18 + x * 24, 46 + y * 34, 22, 31); }
+  });
+  def('dibujos', 480, 200, (c, w, h) => { // folios con dibujos y ceras
+    c.fillStyle = '#c79a64'; c.fillRect(0, 0, w, h);
+    const P = ['#d24a3e', '#eab43c', '#4f9a68', '#2f7fc0', '#8a6fb0'];
+    for (let k = 0; k < 6; k++) { const x = 16 + (k % 3) * 154, y = 12 + (k > 2 ? 94 : 0); c.save(); c.translate(x + 70, y + 40); c.rotate(((k * 37) % 9 - 4) * 0.018); c.fillStyle = '#fbf9f1'; c.fillRect(-68, -40, 136, 80); c.fillStyle = P[k % 5]; c.beginPath(); c.arc(-34, -8, 15, 0, 7); c.fill(); c.fillStyle = P[(k + 2) % 5]; c.fillRect(6, -10, 40, 32); c.beginPath(); c.moveTo(0, -10); c.lineTo(26, -32); c.lineTo(52, -10); c.fill(); c.fillStyle = '#7fc08a'; c.fillRect(-64, 26, 128, 8); c.restore(); }
+  });
+  def('mural', 800, 380, (c, w, h) => { // mural del patio: arcoíris, sol y manos
+    c.fillStyle = '#8fc8e6'; c.fillRect(0, 0, w, h); const P = ['#d24a3e', '#e58a3a', '#eab43c', '#4f9a68', '#2f7fc0', '#8a6fb0'];
+    P.forEach((q, k) => { c.strokeStyle = q; c.lineWidth = 21; c.beginPath(); c.arc(w * 0.52, h * 0.86, 285 - k * 21, Math.PI, 0); c.stroke(); });
+    c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(84, 80, 44, 0, 7); c.fill(); c.fillStyle = '#5fae5c'; c.fillRect(0, h * 0.84, w, h); c.fillStyle = '#ffffff'; for (const [x, y] of [[660, 70], [700, 58], [736, 74]]) { c.beginPath(); c.arc(x, y, 30, 0, 7); c.fill(); }
+    for (let k = 0; k < 12; k++) { c.save(); c.translate(38 + k * 66, h * 0.92); c.fillStyle = P[(k * 5) % 6]; c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); for (let q = 0; q < 5; q++) { c.rotate(q ? 0.42 : -0.84); c.fillRect(-3, -27, 6, 20); } c.restore(); }
+    fitText(c, 'BIENVENIDOS (A VUESTRO RIESGO)', w * 0.52, h * 0.72, 330, 34, '#1f3260');
+  });
+  def('huellas', 640, 200, (c, w, h) => { c.fillStyle = '#f7efe0'; c.fillRect(0, 0, w, h); const P = ['#d24a3e', '#eab43c', '#4f9a68', '#2f7fc0', '#8a6fb0']; for (let k = 0; k < 24; k++) { c.save(); c.translate(36 + (k % 12) * 52, k > 11 ? 144 : 62); c.rotate(((k * 29) % 11 - 5) * 0.07); c.fillStyle = P[(k * 3) % 5]; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); for (let q = 0; q < 5; q++) { c.rotate(q ? 0.42 : -0.84); c.fillRect(-3.5, -31, 7, 22); } c.restore(); } });
+  def('marcador', 420, 200, (c, w, h) => { c.fillStyle = '#17191d'; c.fillRect(0, 0, w, h); fitText(c, 'LOCAL', 105, 34, 150, 30, '#f3f1ea'); fitText(c, 'ZOMBIS', 315, 34, 150, 30, '#f3f1ea'); fitText(c, '01', 105, 118, 150, 100, '#ff5a3a'); fitText(c, '99', 315, 118, 150, 100, '#ff5a3a'); fitText(c, 'PRÓRROGA', w / 2, 184, 200, 22, '#f2c14e'); });
+}
+
 // ---------- API ----------
 const names = Object.keys(SPRITES).sort((a, b) => SPRITES[b].h - SPRITES[a].h || SPRITES[b].w - SPRITES[a].w);
 {
@@ -520,7 +559,7 @@ const names = Object.keys(SPRITES).sort((a, b) => SPRITES[b].h - SPRITES[a].h ||
       if (last && last.y === seg.y && last.x + last.w === seg.x) last.w += seg.w; else sky.push({ ...seg });
     }
   }
-  if (maxY + PAD > ATLAS_SIZE) throw new Error(`El atlas de props no cabe en 2048×2048 (${maxY + PAD} px)`);
+  if (maxY + PAD > ATLAS_H) throw new Error(`El atlas de props no cabe en ${ATLAS_SIZE}×${ATLAS_H} (${maxY + PAD} px)`);
 }
 
 export const SPRITE_NAMES = names;
@@ -532,14 +571,14 @@ export function spriteUV(name) {
   const s = SPRITES[name];
   if (!s) throw new Error(`Sprite desconocido: ${name}`);
   const m = 0.75; // margen en píxeles para no sangrar con el sprite vecino
-  return [(s.x + m) / ATLAS_SIZE, 1 - (s.y + s.h - m) / ATLAS_SIZE, (s.x + s.w - m) / ATLAS_SIZE, 1 - (s.y + m) / ATLAS_SIZE];
+  return [(s.x + m) / ATLAS_SIZE, 1 - (s.y + s.h - m) / ATLAS_H, (s.x + s.w - m) / ATLAS_SIZE, 1 - (s.y + m) / ATLAS_H];
 }
 
 /** Textura del atlas, o null si no hay DOM (tests en Node). */
 export function createAtlasTexture() {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ATLAS_SIZE;
+  canvas.width = ATLAS_SIZE; canvas.height = ATLAS_H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   for (const n of names) {

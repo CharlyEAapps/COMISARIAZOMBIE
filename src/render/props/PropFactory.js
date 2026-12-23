@@ -2,6 +2,8 @@ import { PropBuilder, rng } from './Builder.js';
 import { FURNITURE } from './furniture.js';
 import { OUTDOOR } from './outdoor.js';
 import { DECOR } from './decor.js';
+import { SCHOOL } from './school.js';
+import { EDIFICIOS, buildBuilding } from './buildings.js';
 import { ROOM_FURNITURE, ROOM_DECOR } from './rooms.js';
 import { defaultDecor } from './layout.js';
 import { VEHICLES } from './vehicles.js';
@@ -13,7 +15,7 @@ import { ROOMS_LIST, ROOM_RECTS, roomAt, roomSigns, wallPoint, roomMaxLevel, STA
 // 'L') y se clasifica por forma (con posibilidad de forzarlo desde props.json). Todo se acumula
 // en PropBuilders (capas): uno para lo fijo y uno por cada sala con nivel (se rehace al subirla).
 
-export const TYPES = { ...FURNITURE, ...OUTDOOR, ...VEHICLES, ...DECOR, ...ROOM_FURNITURE, ...ROOM_DECOR };
+export const TYPES = { ...FURNITURE, ...OUTDOOR, ...VEHICLES, ...DECOR, ...ROOM_FURNITURE, ...ROOM_DECOR, ...SCHOOL };
 
 /** Salas del edificio (coordenadas de celda, inclusivas), sacadas de station.json. */
 export const ROOMS = ROOM_RECTS;
@@ -125,7 +127,9 @@ export function classifyGroup(grid, g, overrides = {}) {
   if (g.ch === 'o') res = room ? { type: 'mueble_generico' } : classifyO(g);
   else if (g.ch === 'c') res = { type: 'patrulla', rot: 0 };
   else if (g.ch === 'k') res = { type: 'contenedor' };
+  else if (g.ch === 'n') res = { type: 'red_pista' };
   else res = { type: 'farola' };
+  if (res.type === 'arbol' && overrides.arbol) res.type = overrides.arbol;
   if (forced) res = { ...res, ...forced };
   const def = TYPES[res.type];
   if (!def) throw new Error(`Tipo de prop desconocido: ${res.type} (grupo ${g.key})`);
@@ -286,22 +290,31 @@ export function buildProps(grid, overrides = {}, opts = {}) {
   const companions = [];
   const claimed = stationCells(grid);
 
+  // Mapas grandes (props.json → zonas): el exterior se reparte en cuadros de esas celdas, cada uno
+  // con su malla, para no dibujar lo que queda lejos de la cámara.
+  const zones = new Map(), Z = overrides.zonas ?? 0;
+  const placeAt = (u, v) => {
+    if (!Z) return place;
+    const id = `zona-${Math.floor(u / Z)}-${Math.floor(v / Z)}`;
+    if (!zones.has(id)) { const zb = new PropBuilder(opts); zones.set(id, { builder: zb, instances: [], place: makePlacer(zb, grid) }); }
+    return zones.get(id).place;
+  };
   const groupsAll = [];
-  for (const ch of ['o', 'c', 'k', 'L']) groupsAll.push(...findGroups(grid, ch, claimed));
+  for (const ch of ['o', 'c', 'k', 'L', 'n']) groupsAll.push(...findGroups(grid, ch, claimed));
   for (const g of groupsAll) {
     const cls = classifyGroup(grid, g, overrides);
-    placeGroup(place, g, cls, {}, instances, companions);
+    placeGroup(placeAt(g.i0, g.j0), g, cls, {}, instances, companions);
   }
   // Decoración exterior (layout.js + props.json) y acompañantes de los muebles.
   const decor = [...(overrides.exterior ?? defaultDecor()), ...(overrides.decor ?? [])];
   companionDecor(companions, decor);
-  placeDecor(place, decor, instances);
+  if (Z) for (const e of decor) placeDecor(placeAt(e.x, e.z), [e], instances); else placeDecor(place, decor, instances);
 
   // Salas: las de nivel fijo van al builder común; las demás, cada una al suyo.
   const rooms = new Map();
   const anchors = [b.interacts];
   for (const room of ROOMS_LIST) {
-    if (LEVEL_ROOMS.includes(room.id)) {
+    if (LEVEL_ROOMS.includes(room.id) || Z) {
       const rb = new PropBuilder(opts);
       const inst = buildRoom(rb, grid, room, 0, 0);
       rooms.set(room.id, { builder: rb, instances: inst });
@@ -312,6 +325,8 @@ export function buildProps(grid, overrides = {}, opts = {}) {
       instances.push(...buildRoom(b, grid, room, 0, 0));
     }
   }
+  for (const [id, z] of zones) { rooms.set(id, z); b.lights.push(...z.builder.lights); anchors.push(z.builder.interacts); }
+  for (const e of EDIFICIOS) { const eb = new PropBuilder(opts); buildBuilding(eb, grid, e); rooms.set(`edificio-${e.index}`, { builder: eb, instances: [] }); }
   const fb = new PropBuilder(opts);
   const facade = { builder: fb, instances: buildFacade(fb, grid, 0) };
   instances.push(...facade.instances);

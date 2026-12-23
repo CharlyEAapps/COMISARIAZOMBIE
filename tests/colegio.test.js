@@ -146,3 +146,36 @@ describe('Mapa del colegio', () => {
     }
   });
 });
+
+describe('Aspecto del colegio (fase 2)', () => {
+  it('cada edificio tiene su acabado y todo muro pertenece a uno', async () => {
+    const st = S.SCENARIO_DATA.station, { edificioAt } = await import('../src/render/props/buildings.js');
+    expect(st.acabados.length).toBe(st.buildings.length);
+    let walls = 0;
+    for (let j = 0; j < grid.h; j++) for (let i = 0; i < grid.w; i++) if (ch(i, j) === '#') { walls++; expect(edificioAt(i, j), `${i},${j}`).not.toBeNull(); }
+    expect(walls).toBeGreaterThan(300);
+  });
+  it('las residencias en diagonal no se separan de sus colisiones y dejan libres las puertas', async () => {
+    const { shapeSegments } = await import('../src/render/props/buildings.js');
+    expect(Station.SHAPES.length).toBe(2);
+    for (const s of Station.SHAPES) {
+      expect(Station.shapeDist((s.x0 + s.x1 + 1) / 2, (s.y0 + s.y1 + 1) / 2)).toBeGreaterThan(2);
+      for (const g of shapeSegments(s)) for (let t = -0.45; t <= 0.45; t += 0.05) { // cada punto del muro dibujado cae junto a un muro real
+        const x = g.x + Math.cos(g.ry) * g.len * t, z = g.z - Math.sin(g.ry) * g.len * t;
+        let near = false;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near ||= ch(Math.floor(x + a * 0.5), Math.floor(z + b * 0.5)) === '#';
+        expect(near, `${x},${z}`).toBe(true); expect(ch(Math.floor(x), Math.floor(z))).not.toBe('D');
+      }
+    }
+  });
+  it('las redes y porterías estorban el paso pero no las balas, y el agua no se pisa', () => {
+    expect(tiles.n).toMatchObject({ walk: false, blocksShot: false });
+    expect(tiles['~'].walk).toBe(false);
+  });
+  it('las piezas del exterior son del tipo pedido y se reparten en cuadros', () => {
+    const P = S.SCENARIO_DATA.props, built = PF.buildProps(grid, P), all = built.instances;
+    for (const t of ['porteria', 'canasta', 'red_pista', 'autobus', 'tobogan', 'columpio', 'pino', 'vaso_piscina', 'arco_entrada']) expect(all.some((i) => i.type === t), t).toBe(true);
+    expect([...built.rooms.keys()].filter((k) => k.startsWith('zona-')).length).toBeGreaterThan(8);
+    expect([...built.rooms.keys()].filter((k) => k.startsWith('edificio-')).length).toBe(10);
+  });
+});

@@ -24,6 +24,24 @@ export function roomAt(i, j) {
   return null;
 }
 
+/** Edificios de esquinas achaflanadas (sala con `shape`): rectángulo exterior y corte de la esquina, en celdas. */
+export const SHAPES = station.rooms.filter((r) => r.shape).map((room) => {
+  const [x0, y0, x1, y1] = room.shape.outer;
+  return { room, x0, y0, x1, y1, c: room.shape.cut + 0.5 };
+});
+/**
+ * Distancia con signo (celdas; positiva = dentro) de un punto al eje del muro del edificio
+ * achaflanado en cuyo rectángulo cae, o null si no cae en ninguno.
+ */
+export function shapeDist(x, y) {
+  for (const s of SHAPES) {
+    if (x < s.x0 || x > s.x1 + 1 || y < s.y0 || y > s.y1 + 1) continue;
+    const dx = Math.min(x - s.x0 - 0.5, s.x1 + 0.5 - x), dy = Math.min(y - s.y0 - 0.5, s.y1 + 0.5 - y);
+    return Math.min(dx, dy, (dx + dy - s.c) * Math.SQRT1_2);
+  }
+  return null;
+}
+
 /** ¿Está la celda (i, j) dentro de la sala `id`? (sin asignaciones: para bucles calientes) */
 export function inRoom(id, i, j) {
   const r = ROOM_RECTS[id];

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng } from '../props/Builder.js';
 import { worldUniforms } from './WorldShading.js';
+import { withCutaway } from '../Cutaway.js';
 
 // Vegetación con viento: briznas de hierba (instanciadas por parcelas para recortar las que no
 // se ven) y copas de árbol y arbustos hechas de racimos de hojas. El balanceo va en el vertex shader.
@@ -13,9 +14,10 @@ const SWAY = (k) => /* glsl */`
     transformed.x += s * a * WEIGHT; transformed.z += s * a * .5 * WEIGHT; }`;
 
 function foliageMaterial(k, weight, opts = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, ...opts });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   m.userData.fx = { key: `hoja${k}`, grime: 0, foot: 0, wet: 0.4 };
-  const base = THREE.MeshStandardMaterial.prototype.onBeforeCompile;
+  // Las copas altas (pinos) se recortan cuando tapan al jugador, como los muros.
+  const base = opts.cut ? withCutaway(m).onBeforeCompile : THREE.MeshStandardMaterial.prototype.onBeforeCompile;
   m.onBeforeCompile = function compile(sh) {
     base.call(this, sh);
     sh.vertexShader = sh.vertexShader
@@ -25,7 +27,7 @@ function foliageMaterial(k, weight, opts = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       normal = normalize(vNormal);`);
   };
-  m.customProgramCacheKey = () => `follaje${k}`;
+  m.customProgramCacheKey = () => `follaje${k}${opts.cut ? 'c' : ''}`;
   return m;
 }
 
@@ -53,14 +55,14 @@ function make(pos, nor, col) {
 }
 
 /** Copa: racimos de hojas en varias esferas; normales hacia fuera para un sombreado suave. */
-function canopyGeometry(blobs, leaves, size, tint, seed) {
+function canopyGeometry(blobs, leaves, size, tint, seed, flat = 0.85) {
   const r = rng(seed), pos = [], nor = [], col = [];
   for (const [bx, by, bz, R] of blobs) {
     const n = Math.round(leaves * R * R);
     for (let k = 0; k < n; k++) {
       const u = r() * 2 - 1, a = r() * 6.283, s = Math.sqrt(1 - u * u), rad = R * (0.72 + 0.32 * r());
       const nx = Math.cos(a) * s, ny = u, nz = Math.sin(a) * s;
-      const c = [bx + nx * rad, by + ny * rad * 0.85, bz + nz * rad];
+      const c = [bx + nx * rad, by + ny * rad * flat, bz + nz * rad];
       const t1 = new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).cross(new THREE.Vector3(nx, ny, nz)).normalize(), N = new THREE.Vector3(nx, ny, nz);
       const t2 = N.clone().cross(t1).addScaledVector(N, 0.5).normalize(), w = size * (0.7 + r() * 0.7);
       // Hoja rómbica doblada (2 triángulos).
@@ -118,11 +120,12 @@ export class Foliage {
     const at = (t) => instances.filter((i) => i.type === t).map((i) => [(i.bounds.minX + i.bounds.maxX) / 2, (i.bounds.minZ + i.bounds.maxZ) / 2]);
     const kinds = [
       { list: at('arbol'), geo: canopyGeometry([[0, 1.9, 0, 0.72], [0.38, 1.72, 0.2, 0.5], [-0.36, 1.75, -0.18, 0.52], [0.05, 2.4, -0.05, 0.5], [-0.12, 1.62, 0.42, 0.42], [0.2, 1.7, -0.42, 0.42]], 620, 0.085, [0.075, 0.17, 0.035], 5), k: 0.045 },
+      { list: at('pino'), geo: canopyGeometry([[0, 3.3, 0, 0.85], [0.8, 3.2, 0.1, 0.62], [-0.78, 3.22, -0.12, 0.6], [0.2, 3.18, 0.8, 0.62], [-0.22, 3.2, -0.78, 0.6], [0.55, 3.34, -0.55, 0.5], [-0.55, 3.32, 0.55, 0.5]], 400, 0.12, [0.05, 0.135, 0.04], 21, 0.55), k: 0.02, cut: true },
       { list: at('arbusto'), geo: canopyGeometry([[0, 0.3, 0, 0.34], [0.2, 0.24, 0.1, 0.24], [-0.2, 0.25, -0.05, 0.25]], 900, 0.06, [0.06, 0.15, 0.04], 9), k: 0.02 },
     ];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), r = rng(4);
-    for (const { list, geo, k } of kinds) {
-      const mat = foliageMaterial(k, 'position.y');
+    for (const { list, geo, k, cut } of kinds) {
+      const mat = foliageMaterial(k, 'position.y', { cut });
       this.trash.push(geo, mat);
       if (!list.length) continue;
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);

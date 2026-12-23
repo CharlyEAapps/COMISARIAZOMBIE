@@ -96,6 +96,10 @@ export function patchWorld(shader, fx = {}) {
       .replace('#include <common>', '#include <common>\nattribute vec2 aPbr; varying vec2 vPbr;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr = aPbr;');
   }
+  if (fx.vert) {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${fx.vert.pars}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${fx.vert.pre}`);
+  }
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${WORLD_PARS}${fx.pbr ? 'varying vec2 vPbr;' : ''}${fx.pars ?? ''}`)
     .replace('#include <lights_physical_fragment>', /* glsl */`

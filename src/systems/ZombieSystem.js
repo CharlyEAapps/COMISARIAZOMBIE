@@ -496,6 +496,7 @@ export class ZombieSystem {
       } else if (inRange && zb.cooldown <= 0 && zb.castT <= 0) {
         zb.windup = zb.data.attackWindup;
         zb.attackTarget = playerInRange ? 0 : zb.targetCell >= 0 ? 1 : 2;
+        game.bus.emit('zombie:attack', { zombie: zb });
       }
 
       const turn = 1 - Math.exp(-zb.turn * dt);

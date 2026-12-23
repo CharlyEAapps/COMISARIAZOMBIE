@@ -19,6 +19,9 @@ export class Music {
     this.ctx = ctx;
     this.cfg = cfg;
     this.out = out;
+    this.master = ctx.createGain(); // crece con el peligro (swell)
+    this.master.connect(out);
+    this._swell = 1;
     this.mode = null;       // 'dia' | 'noche' | 'jefe' | null
     this.intensity = 0;     // 0..1 (zombis vivos)
     this.tracks = {};       // modo → AudioBuffer (archivos, si existen)
@@ -26,7 +29,7 @@ export class Music {
     for (const m of ['dia', 'noche', 'jefe']) {
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.connect(out);
+      gain.connect(this.master);
       this.layers[m] = { gain, source: null };
     }
     this.nextBeat = 0;
@@ -65,6 +68,13 @@ export class Music {
       this.nextBeat = now + 0.1;
       this._timer = setInterval(() => this.schedule(), TICK_MS);
     }
+  }
+
+  /** Volumen general según el peligro (0..1), con cambios lentos. */
+  swell(v) {
+    if (Math.abs(v - this._swell) < 0.03) return;
+    this._swell = v;
+    this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 1.2);
   }
 
   // ------------------------------------------------------------------ música generativa

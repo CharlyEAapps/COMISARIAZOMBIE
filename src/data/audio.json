@@ -3,7 +3,8 @@
   "volumes": {
     "master": 0.9,
     "music": 0.5,
-    "sfx": 0.85
+    "sfx": 0.85,
+    "ambient": 0.7
   },
   "voices": {
     "positional": 28,
@@ -17,43 +18,27 @@
   "sourceHeight": 1,
   "groups": {
     "groan": [
-      "zombie_01",
       "zombie_02",
       "zombie_03",
       "zombie_04",
       "zombie_05",
       "zombie_06",
       "zombie_07",
-      "zombie_08",
       "zombie_09",
       "zombie_10",
-      "zombie_11",
-      "zombie_12",
-      "zombie_13",
-      "zombie_14",
-      "zombie_15",
       "zombie_16",
-      "zombie_17",
       "zombie_18",
-      "zombie_19",
-      "zombie_20",
       "zombie_21",
-      "zombie_22",
-      "zombie_23",
-      "zombie_24",
-      "zombie_25",
-      "zombie_26",
       "zombie_27",
       "zombie_28",
-      "zombie_29",
-      "zombie_30",
-      "zombie_31",
-      "zombie_32",
       "zombie_33"
     ],
     "zombie_death": [
-      "zombie_death",
-      "death_1"
+      "zdeath_1",
+      "zdeath_2",
+      "zdeath_3",
+      "zdeath_4",
+      "zdeath_5"
     ],
     "step": [
       "step_1",
@@ -91,11 +76,11 @@
       "concrete_5"
     ],
     "melee_hit": [
-      "punch_1",
-      "punch_2",
-      "punch_3",
-      "punch_4",
-      "punch_5"
+      "blow_1",
+      "blow_2",
+      "blow_3",
+      "blow_4",
+      "blow_5"
     ],
     "hurt": [
       "hurt",
@@ -114,56 +99,204 @@
     ],
     "boss_death": [
       "boss_roar"
+    ],
+    "shot_pistola": [
+      "gun_pistola_1",
+      "gun_pistola_2"
+    ],
+    "shot_escopeta": [
+      "gun_escopeta_1",
+      "gun_escopeta_2"
+    ],
+    "shot_subfusil": [
+      "gun_subfusil_1",
+      "gun_subfusil_2",
+      "gun_subfusil_3"
+    ],
+    "shot_fusil": [
+      "gun_fusil_1",
+      "gun_fusil_2"
+    ],
+    "shot_francotirador": [
+      "gun_francotirador_1",
+      "gun_francotirador_2"
+    ],
+    "shot_torreta": [
+      "gun_torreta_1",
+      "gun_torreta_2"
+    ],
+    "shot_laser": [
+      "laser_1",
+      "laser_2",
+      "laser_3"
+    ],
+    "shot_taser": [
+      "taser_1",
+      "taser_2"
+    ],
+    "explosion": [
+      "boom_1",
+      "boom_2",
+      "boom_3",
+      "boom_4"
+    ],
+    "thunder": [
+      "thunder_1",
+      "thunder_2",
+      "thunder_3"
+    ],
+    "hit_flesh": [
+      "flesh_1",
+      "flesh_2",
+      "flesh_3",
+      "flesh_4",
+      "flesh_5"
+    ],
+    "break": [
+      "crash_1",
+      "crash_2",
+      "crash_3"
+    ],
+    "body_fall": [
+      "fall_1",
+      "fall_2",
+      "fall_3"
+    ],
+    "stomp": [
+      "stomp_1",
+      "stomp_2",
+      "stomp_3"
+    ],
+    "rel_shell": [
+      "rel_shell_1",
+      "rel_shell_2",
+      "rel_shell_3"
+    ],
+    "step_grass": [
+      "grass_1",
+      "grass_2",
+      "grass_3"
+    ],
+    "step_wet": [
+      "wet_1",
+      "wet_2",
+      "wet_3"
+    ],
+    "casing": [
+      "casing_1",
+      "casing_2",
+      "casing_3"
+    ],
+    "wall_hit": [
+      "wall_1",
+      "wall_2",
+      "wall_3"
+    ],
+    "groan_deep": [
+      "zombie_08",
+      "zombie_11",
+      "zombie_14",
+      "zombie_20",
+      "zombie_22",
+      "zombie_23",
+      "zombie_24",
+      "zombie_29",
+      "zombie_30",
+      "zombie_31",
+      "zombie_32"
+    ],
+    "groan_high": [
+      "zombie_01",
+      "zombie_12",
+      "zombie_13",
+      "zombie_15",
+      "zombie_17",
+      "zombie_19",
+      "zombie_25",
+      "zombie_26"
+    ],
+    "groan_dog": [
+      "zombie_09",
+      "zombie_16",
+      "zombie_17",
+      "zombie_03"
+    ],
+    "step_metal": [
+      "metal_1",
+      "metal_3",
+      "metal_5"
     ]
   },
   "sounds": {
     "shot_pistola": {
-      "vol": 0.55,
-      "rate": 0.06,
+      "vol": 0.85,
+      "rate": 0.035,
       "min": 0.03,
-      "max": 3
+      "max": 3,
+      "pri": 2,
+      "echo": 0.22
     },
     "shot_escopeta": {
-      "vol": 0.7,
-      "rate": 0.05,
+      "vol": 1.1,
+      "rate": 0.035,
       "min": 0.05,
-      "max": 2
+      "max": 2,
+      "pri": 2,
+      "echo": 0.3,
+      "duck": [
+        0.75,
+        0.15
+      ]
     },
     "shot_subfusil": {
-      "vol": 0.42,
-      "rate": 0.07,
+      "vol": 0.66,
+      "rate": 0.035,
       "min": 0.03,
-      "max": 4
+      "max": 4,
+      "pri": 2,
+      "echo": 0.16
     },
     "shot_fusil": {
-      "vol": 0.55,
-      "rate": 0.05,
+      "vol": 0.82,
+      "rate": 0.035,
       "min": 0.03,
-      "max": 4
+      "max": 4,
+      "pri": 2,
+      "echo": 0.2
     },
     "shot_francotirador": {
-      "vol": 0.7,
-      "rate": 0.04,
+      "vol": 1.15,
+      "rate": 0.035,
       "min": 0.1,
-      "max": 2
+      "max": 2,
+      "pri": 2,
+      "echo": 0.42,
+      "duck": [
+        0.65,
+        0.25
+      ]
     },
     "shot_taser": {
-      "vol": 0.45,
+      "vol": 0.5,
       "rate": 0.08,
       "min": 0.1,
-      "max": 2
+      "max": 2,
+      "pri": 2
     },
     "shot_torreta": {
-      "vol": 0.35,
-      "rate": 0.1,
+      "vol": 0.36,
+      "rate": 0.035,
       "min": 0.04,
-      "max": 4
+      "max": 4,
+      "pri": 1,
+      "echo": 0.12
     },
     "shot_laser": {
       "vol": 0.45,
       "rate": 0.06,
       "min": 0.05,
-      "max": 3
+      "max": 3,
+      "pri": 2
     },
     "shot_lanzallamas": {
       "vol": 0.4,
@@ -244,10 +377,11 @@
       "max": 2
     },
     "hit_flesh": {
-      "vol": 0.35,
+      "vol": 0.38,
       "rate": 0.15,
       "min": 0.03,
-      "max": 4
+      "max": 4,
+      "pri": 0
     },
     "hit_shield": {
       "vol": 0.5,
@@ -256,16 +390,22 @@
       "max": 3
     },
     "explosion": {
-      "vol": 0.9,
+      "vol": 1,
       "rate": 0.08,
       "min": 0.06,
-      "max": 4
+      "max": 3,
+      "pri": 3,
+      "echo": 0.35,
+      "duck": [
+        0.35,
+        0.5
+      ]
     },
     "groan": {
       "vol": 0.4,
       "rate": 0.12,
-      "min": 0.25,
-      "max": 3
+      "min": 0.18,
+      "max": 4
     },
     "zombie_death": {
       "vol": 0.4,
@@ -295,7 +435,13 @@
       "vol": 0.85,
       "rate": 0.05,
       "min": 1,
-      "max": 1
+      "max": 1,
+      "pri": 3,
+      "echo": 0.4,
+      "duck": [
+        0.4,
+        1.6
+      ]
     },
     "spit": {
       "vol": 0.45,
@@ -337,7 +483,9 @@
       "vol": 0.7,
       "rate": 0.08,
       "min": 0.1,
-      "max": 3
+      "max": 3,
+      "pri": 2,
+      "echo": 0.25
     },
     "place": {
       "vol": 0.55,
@@ -439,7 +587,9 @@
       "vol": 0.22,
       "rate": 0.15,
       "min": 0.12,
-      "max": 2
+      "max": 2,
+      "echo": 0.1,
+      "pri": 1
     },
     "ui_click": {
       "vol": 0.35,
@@ -475,7 +625,12 @@
       "vol": 0.32,
       "rate": 0,
       "min": 0.3,
-      "max": 1
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.35,
+        1
+      ]
     },
     "combo": {
       "vol": 0.35,
@@ -493,7 +648,12 @@
       "vol": 0.4,
       "rate": 0,
       "min": 0.9,
-      "max": 1
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.5,
+        1
+      ]
     },
     "night_start": {
       "vol": 0.7,
@@ -523,7 +683,12 @@
       "vol": 0.9,
       "rate": 0.03,
       "min": 0.5,
-      "max": 1
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.3,
+        2
+      ]
     },
     "empty": {
       "vol": 0.45,
@@ -535,7 +700,9 @@
       "vol": 0.6,
       "rate": 0.05,
       "min": 0.4,
-      "max": 2
+      "max": 2,
+      "pri": 2,
+      "echo": 0.35
     },
     "heal_pulse": {
       "vol": 0.4,
@@ -571,13 +738,218 @@
       "vol": 0.7,
       "rate": 0.02,
       "min": 1,
-      "max": 1
+      "max": 1,
+      "pri": 3,
+      "echo": 0.4,
+      "duck": [
+        0.5,
+        1.2
+      ]
     },
     "thunder": {
-      "vol": 0.55,
+      "vol": 0.7,
       "rate": 0.15,
       "min": 2,
+      "max": 2,
+      "duck": [
+        0.6,
+        1.5
+      ]
+    },
+    "groan_deep": {
+      "vol": 0.5,
+      "rate": 0.08,
+      "min": 0.25,
+      "max": 3
+    },
+    "groan_high": {
+      "vol": 0.38,
+      "rate": 0.1,
+      "min": 0.2,
+      "max": 3
+    },
+    "groan_dog": {
+      "vol": 0.42,
+      "rate": 0.1,
+      "min": 0.15,
+      "max": 3
+    },
+    "stomp": {
+      "vol": 0.6,
+      "rate": 0.08,
+      "min": 0.08,
+      "max": 4,
+      "echo": 0.25
+    },
+    "body_fall": {
+      "vol": 0.42,
+      "rate": 0.1,
+      "min": 0.06,
+      "max": 3,
+      "pri": 0
+    },
+    "dog_yelp": {
+      "vol": 0.42,
+      "rate": 0.1,
+      "min": 0.08,
       "max": 2
+    },
+    "casing": {
+      "vol": 0.12,
+      "rate": 0.15,
+      "min": 0.05,
+      "max": 3,
+      "pri": 0
+    },
+    "wall_hit": {
+      "vol": 0.22,
+      "rate": 0.15,
+      "min": 0.045,
+      "max": 3,
+      "pri": 0
+    },
+    "step_grass": {
+      "vol": 0.2,
+      "rate": 0.12,
+      "min": 0.12,
+      "max": 2
+    },
+    "step_wet": {
+      "vol": 0.12,
+      "rate": 0.15,
+      "min": 0.12,
+      "max": 2,
+      "pri": 0
+    },
+    "step_metal": {
+      "vol": 0.2,
+      "rate": 0.1,
+      "min": 0.12,
+      "max": 2
+    },
+    "rel_mag_out": {
+      "vol": 0.38,
+      "rate": 0.04,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_mag_in": {
+      "vol": 0.5,
+      "rate": 0.04,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_slide": {
+      "vol": 0.45,
+      "rate": 0.03,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_bolt": {
+      "vol": 0.45,
+      "rate": 0.03,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_bolt_heavy": {
+      "vol": 0.42,
+      "rate": 0.03,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_pump": {
+      "vol": 0.45,
+      "rate": 0.04,
+      "min": 0.05,
+      "max": 1,
+      "pri": 2
+    },
+    "rel_shell": {
+      "vol": 0.42,
+      "rate": 0.03,
+      "min": 0.05,
+      "max": 2,
+      "pri": 2
+    },
+    "blackout": {
+      "vol": 0.8,
+      "rate": 0.02,
+      "min": 1,
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.3,
+        1.5
+      ]
+    },
+    "acquire": {
+      "vol": 0.5,
+      "rate": 0,
+      "min": 0.2,
+      "max": 1,
+      "pri": 3
+    },
+    "plan_open": {
+      "vol": 0.3,
+      "rate": 0,
+      "min": 0.1,
+      "max": 1
+    },
+    "plan_close": {
+      "vol": 0.3,
+      "rate": 0,
+      "min": 0.1,
+      "max": 1
+    },
+    "victory": {
+      "vol": 0.6,
+      "rate": 0,
+      "min": 1,
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.25,
+        2.4
+      ]
+    },
+    "case_solved": {
+      "vol": 0.5,
+      "rate": 0,
+      "min": 0.3,
+      "max": 1,
+      "pri": 3
+    },
+    "death_sting": {
+      "vol": 0.7,
+      "rate": 0,
+      "min": 1,
+      "max": 1,
+      "pri": 3,
+      "duck": [
+        0.2,
+        3
+      ]
+    },
+    "birds": {
+      "vol": 0.35,
+      "rate": 0.15,
+      "min": 1,
+      "max": 1,
+      "pri": 0,
+      "echo": 0.3
+    },
+    "far_dog": {
+      "vol": 0.35,
+      "rate": 0.1,
+      "min": 1,
+      "max": 1,
+      "pri": 0,
+      "echo": 0.5
     }
   },
   "ambient": {
@@ -591,9 +963,10 @@
     "alarmRepeats": 6,
     "hitVolume": 0.8,
     "bossVoiceRate": 0.75,
-    "typeVoiceChance": 0.5,
     "sirenGap": 8,
-    "alarmGap": 1
+    "alarmGap": 1,
+    "attackBoost": 1.2,
+    "fallDelay": 0.5
   },
   "music": {
     "crossfade": 2.5,
@@ -685,7 +1058,71 @@
     "zombie_30": "audio/zombie_30.ogg",
     "zombie_31": "audio/zombie_31.ogg",
     "zombie_32": "audio/zombie_32.ogg",
-    "zombie_33": "audio/zombie_33.ogg"
+    "zombie_33": "audio/zombie_33.ogg",
+    "amb_crickets": "audio/hq/amb_crickets.ogg",
+    "amb_horde": "audio/hq/amb_horde.ogg",
+    "amb_hum": "audio/hq/amb_hum.ogg",
+    "amb_rain": "audio/hq/amb_rain.ogg",
+    "amb_wind": "audio/hq/amb_wind.ogg",
+    "blackout": "audio/hq/blackout.ogg",
+    "blow_1": "audio/hq/blow_1.ogg",
+    "blow_2": "audio/hq/blow_2.ogg",
+    "blow_3": "audio/hq/blow_3.ogg",
+    "blow_4": "audio/hq/blow_4.ogg",
+    "blow_5": "audio/hq/blow_5.ogg",
+    "boom_1": "audio/hq/boom_1.ogg",
+    "boom_2": "audio/hq/boom_2.ogg",
+    "boom_3": "audio/hq/boom_3.ogg",
+    "boom_4": "audio/hq/boom_4.ogg",
+    "crash_1": "audio/hq/crash_1.ogg",
+    "crash_2": "audio/hq/crash_2.ogg",
+    "crash_3": "audio/hq/crash_3.ogg",
+    "fall_1": "audio/hq/fall_1.ogg",
+    "fall_2": "audio/hq/fall_2.ogg",
+    "fall_3": "audio/hq/fall_3.ogg",
+    "flesh_1": "audio/hq/flesh_1.ogg",
+    "flesh_2": "audio/hq/flesh_2.ogg",
+    "flesh_3": "audio/hq/flesh_3.ogg",
+    "flesh_4": "audio/hq/flesh_4.ogg",
+    "flesh_5": "audio/hq/flesh_5.ogg",
+    "gun_escopeta_1": "audio/hq/gun_escopeta_1.ogg",
+    "gun_escopeta_2": "audio/hq/gun_escopeta_2.ogg",
+    "gun_francotirador_1": "audio/hq/gun_francotirador_1.ogg",
+    "gun_francotirador_2": "audio/hq/gun_francotirador_2.ogg",
+    "gun_fusil_1": "audio/hq/gun_fusil_1.ogg",
+    "gun_fusil_2": "audio/hq/gun_fusil_2.ogg",
+    "gun_pistola_1": "audio/hq/gun_pistola_1.ogg",
+    "gun_pistola_2": "audio/hq/gun_pistola_2.ogg",
+    "gun_subfusil_1": "audio/hq/gun_subfusil_1.ogg",
+    "gun_subfusil_2": "audio/hq/gun_subfusil_2.ogg",
+    "gun_subfusil_3": "audio/hq/gun_subfusil_3.ogg",
+    "gun_torreta_1": "audio/hq/gun_torreta_1.ogg",
+    "gun_torreta_2": "audio/hq/gun_torreta_2.ogg",
+    "laser_1": "audio/hq/laser_1.ogg",
+    "laser_2": "audio/hq/laser_2.ogg",
+    "laser_3": "audio/hq/laser_3.ogg",
+    "rel_bolt": "audio/hq/rel_bolt.ogg",
+    "rel_bolt_heavy": "audio/hq/rel_bolt_heavy.ogg",
+    "rel_mag_in": "audio/hq/rel_mag_in.ogg",
+    "rel_mag_out": "audio/hq/rel_mag_out.ogg",
+    "rel_pump": "audio/hq/rel_pump.ogg",
+    "rel_shell_1": "audio/hq/rel_shell_1.ogg",
+    "rel_shell_2": "audio/hq/rel_shell_2.ogg",
+    "rel_shell_3": "audio/hq/rel_shell_3.ogg",
+    "rel_slide": "audio/hq/rel_slide.ogg",
+    "stomp_1": "audio/hq/stomp_1.ogg",
+    "stomp_2": "audio/hq/stomp_2.ogg",
+    "stomp_3": "audio/hq/stomp_3.ogg",
+    "taser_1": "audio/hq/taser_1.ogg",
+    "taser_2": "audio/hq/taser_2.ogg",
+    "thunder_1": "audio/hq/thunder_1.ogg",
+    "thunder_2": "audio/hq/thunder_2.ogg",
+    "thunder_3": "audio/hq/thunder_3.ogg",
+    "zdeath_1": "audio/hq/zdeath_1.ogg",
+    "zdeath_2": "audio/hq/zdeath_2.ogg",
+    "zdeath_3": "audio/hq/zdeath_3.ogg",
+    "zdeath_4": "audio/hq/zdeath_4.ogg",
+    "zdeath_5": "audio/hq/zdeath_5.ogg"
   },
   "normalizePeak": 0.9,
   "fallbacks": {
@@ -694,6 +1131,349 @@
       "groan_2",
       "groan_3",
       "groan_4"
+    ],
+    "groan_deep": [
+      "tank_grunt"
+    ],
+    "groan_high": [
+      "runner_screech"
+    ],
+    "groan_dog": [
+      "dog_snarl"
     ]
+  },
+  "zombieVoices": {
+    "_comment": "Voz de cada tipo: grupo de sonidos, tono (rate), volumen y filtro (lp <1 = apagada por la máscara o el casco).",
+    "caminante": {
+      "sound": "groan"
+    },
+    "corredor": {
+      "sound": "groan_high",
+      "rate": 1.12
+    },
+    "tanque": {
+      "sound": "groan_deep",
+      "rate": 0.72,
+      "vol": 1.25
+    },
+    "explosivo": {
+      "sound": "groan_deep",
+      "rate": 1.05
+    },
+    "escupidor": {
+      "sound": "groan",
+      "rate": 0.88
+    },
+    "antidisturbios": {
+      "sound": "groan_deep",
+      "rate": 0.68,
+      "vol": 1.3,
+      "lp": 0.35
+    },
+    "agente_antidisturbios": {
+      "sound": "groan",
+      "rate": 0.85,
+      "lp": 0.2
+    },
+    "reptador": {
+      "sound": "groan",
+      "rate": 0.78,
+      "vol": 0.9
+    },
+    "perro": {
+      "sound": "groan_dog",
+      "rate": 1.55,
+      "vol": 0.9
+    },
+    "gritona": {
+      "sound": "groan_high",
+      "rate": 1.3
+    },
+    "sanitaria": {
+      "sound": "groan",
+      "rate": 1.18
+    },
+    "bombero": {
+      "sound": "groan_deep",
+      "rate": 0.95,
+      "lp": 0.12,
+      "vol": 1.3
+    },
+    "comisario": {
+      "sound": "groan_deep",
+      "rate": 0.62,
+      "vol": 1.4
+    }
+  },
+  "stomp": {
+    "_comment": "Tipos cuyas pisadas retumban.",
+    "tanque": {
+      "vol": 1,
+      "rate": 1
+    },
+    "antidisturbios": {
+      "vol": 1.1,
+      "rate": 0.9
+    },
+    "comisario": {
+      "vol": 1.1,
+      "rate": 0.85
+    },
+    "bombero": {
+      "vol": 0.6,
+      "rate": 1.2
+    }
+  },
+  "floors": {
+    "_comment": "Paso de Carlos según el suelo (salas de station.json y casillas de tiles.json).",
+    "default": {
+      "sound": "step"
+    },
+    "hierba": {
+      "sound": "step_grass"
+    },
+    "moqueta": {
+      "sound": "step",
+      "vol": 0.75,
+      "rate": 0.85,
+      "lp": 0.07
+    },
+    "madera": {
+      "sound": "step",
+      "vol": 1.15,
+      "rate": 0.8,
+      "lp": 0.35
+    },
+    "chapa": {
+      "sound": "step_metal",
+      "vol": 0.5
+    },
+    "linoleo": {
+      "sound": "step",
+      "vol": 0.9,
+      "rate": 1.1,
+      "lp": 0.4
+    }
+  },
+  "reloads": {
+    "_comment": "Recarga por pasos: [progreso 0..1, sonido]. shells: un cartucho por hueco repartidos en span.",
+    "pistola": {
+      "steps": [
+        [
+          0.14,
+          "rel_mag_out"
+        ],
+        [
+          0.52,
+          "rel_mag_in"
+        ],
+        [
+          0.82,
+          "rel_slide"
+        ]
+      ]
+    },
+    "subfusil": {
+      "steps": [
+        [
+          0.14,
+          "rel_mag_out"
+        ],
+        [
+          0.52,
+          "rel_mag_in"
+        ],
+        [
+          0.84,
+          "rel_bolt"
+        ]
+      ]
+    },
+    "fusil": {
+      "steps": [
+        [
+          0.14,
+          "rel_mag_out"
+        ],
+        [
+          0.52,
+          "rel_mag_in"
+        ],
+        [
+          0.82,
+          "rel_bolt"
+        ]
+      ]
+    },
+    "francotirador": {
+      "steps": [
+        [
+          0.14,
+          "rel_mag_out"
+        ],
+        [
+          0.52,
+          "rel_mag_in"
+        ],
+        [
+          0.8,
+          "rel_bolt_heavy"
+        ]
+      ]
+    },
+    "escopeta": {
+      "shells": {
+        "sound": "rel_shell",
+        "max": 5,
+        "span": [
+          0.14,
+          0.74
+        ]
+      },
+      "steps": [
+        [
+          0.86,
+          "rel_pump"
+        ]
+      ]
+    }
+  },
+  "afterShot": {
+    "_comment": "Mecanismo tras el disparo: [segundos, sonido].",
+    "escopeta": [
+      0.3,
+      "rel_pump"
+    ],
+    "francotirador": [
+      0.42,
+      "rel_bolt_heavy"
+    ]
+  },
+  "mix": {
+    "_comment": "Mezcla. limiter: compresor final. distance: filtro por distancia (Hz) y a través de muros. reverb: eco de interior y exterior (taps = rebotes [s, volumen]). duck: cuánto baja la música. music: filtro de la música en calma/peligro/pausa/herido.",
+    "limiter": {
+      "threshold": -8,
+      "knee": 6,
+      "ratio": 12,
+      "attack": 0.002,
+      "release": 0.18
+    },
+    "distance": {
+      "open": 18000,
+      "near": 5,
+      "falloff": 18,
+      "min": 700,
+      "wall": 1500
+    },
+    "reverb": {
+      "send": 0.16,
+      "farther": 16,
+      "interior": {
+        "time": 0.75,
+        "damp": 0.55,
+        "predelay": 0.006,
+        "tail": 1,
+        "level": 0.9,
+        "taps": [
+          [
+            0.011,
+            0.7
+          ],
+          [
+            0.019,
+            0.5
+          ],
+          [
+            0.031,
+            0.4
+          ]
+        ]
+      },
+      "exterior": {
+        "time": 1.15,
+        "damp": 0.16,
+        "predelay": 0.05,
+        "tail": 0.55,
+        "level": 0.75,
+        "taps": [
+          [
+            0.085,
+            0.8
+          ],
+          [
+            0.16,
+            0.55
+          ],
+          [
+            0.27,
+            0.35
+          ],
+          [
+            0.41,
+            0.2
+          ]
+        ]
+      },
+      "offIn": [
+        "baja"
+      ]
+    },
+    "duck": {
+      "release": 0.45,
+      "range": 20,
+      "call": 0.4,
+      "radio": 0.7
+    },
+    "music": {
+      "open": 18000,
+      "calm": 3200,
+      "calmLevel": 0.86,
+      "paused": 900,
+      "hurt": 1100,
+      "glide": 0.6
+    }
+  },
+  "ambience": {
+    "_comment": "Camas en bucle. length = duración exacta del bucle (tools/audio/build_sfx.py). Volúmenes bajos a propósito: se notan cuando faltan, no cuando están.",
+    "pad": 0.2,
+    "every": 0.25,
+    "stopAfter": 3,
+    "roof": {
+      "level": 0.6,
+      "cutoff": 900
+    },
+    "hordeNear": {
+      "range": 24,
+      "full": 16
+    },
+    "extraEvery": 14,
+    "extraDistance": 22,
+    "beds": {
+      "rain": {
+        "sound": "amb_rain",
+        "length": 14.0,
+        "vol": 0.32
+      },
+      "wind": {
+        "sound": "amb_wind",
+        "length": 16.0,
+        "vol": 0.14
+      },
+      "horde": {
+        "sound": "amb_horde",
+        "length": 12.0,
+        "vol": 0.5
+      },
+      "crickets": {
+        "sound": "amb_crickets",
+        "length": 12.0,
+        "vol": 0.07
+      },
+      "hum": {
+        "sound": "amb_hum",
+        "length": 6.0,
+        "vol": 0.045
+      }
+    }
   }
 }

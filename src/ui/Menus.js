@@ -191,7 +191,7 @@ export class Menus {
     return `
       <div class="menu-header"><h2>Opciones</h2></div>
       <div class="panel menu-box options">
-        ${vol('music', '🎵 Música')}${vol('sfx', '🔊 Efectos')}${vol('master', '🎚️ General')}
+        ${vol('music', '🎵 Música')}${vol('sfx', '🔊 Efectos')}${vol('ambient', '🌧️ Ambiente')}${vol('master', '🎚️ General')}
         <label><span>🖥️ Calidad gráfica</span><select data-set="quality">${q}</select></label>
         <label><span>📳 Temblor de cámara</span><input type="checkbox" data-set="shake" ${s.shake === false ? '' : 'checked'}></label>
         ${this.game.state === STATE_MENU ? `<button class="btn danger small" data-act="reset">${this.resetArmed ? '¿Seguro? Pulsa otra vez para borrar todo' : 'Borrar el progreso (medallas, mejoras y récords)'}</button>` : ''}

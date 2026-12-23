@@ -5,3 +5,6 @@ dist/
 dist-estable/
 
 tools/characters/.cache/
+
+# Opciones de sonido de armas pendientes de elegir (se regeneran con tools/audio/build_sfx.py)
+audio-opciones/

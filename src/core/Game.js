@@ -280,6 +280,7 @@ export class Game {
     this.lighting.applyQuality(preset);
     this.foliage.applyQuality(preset);
     this.atmosphere.applyQuality(preset);
+    this.audio.applyQuality(this.qualityName);
     this.resize();
   }
 

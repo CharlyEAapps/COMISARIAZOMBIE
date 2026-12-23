@@ -311,6 +311,7 @@ export class Effects {
 
   /** Impacto de bala en un muro: chispas, una pizca de polvo y esquirlas. */
   wallImpact(x, y, z, dx, dz) {
+    this.game?.audio?.play('wall_hit', x, z);
     const w = FX.wallSpark;
     this.sparkBurst(x - dx * 0.05, y, z - dz * 0.05, -dx, -dz, w.count, w.speed, w.up, hex(w.color), w.life, w.width);
     this.burst(x - dx * 0.05, y, z - dz * 0.05, w.dustCount, hex(w.dustColor), { speed: 1.6, up: 1.2, size: 0.05, life: 0.45, dirX: -dx, dirZ: -dz });
@@ -334,6 +335,7 @@ export class Effects {
     c.life = CASINGS.life;
     c.scale = scale;
     c.rest = false;
+    c.rung = false;
     c.color.set(color);
   }
 
@@ -625,6 +627,7 @@ export class Effects {
         c.rx += c.wx * dt; c.ry += c.wy * dt; c.rz += c.wz * dt;
         if (c.y < CASINGS.floorY && c.vy < 0) {
           c.y = CASINGS.floorY;
+          if (!c.rung) { c.rung = true; this.game?.audio?.play('casing', c.x, c.z); }
           c.vy = -c.vy * CASINGS.bounce;
           c.vx *= CASINGS.friction; c.vz *= CASINGS.friction;
           c.wx *= 0.55; c.wy *= 0.55; c.wz *= 0.55;

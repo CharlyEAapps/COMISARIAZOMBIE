@@ -282,6 +282,23 @@ export const RECIPES = {
   heartbeat: [0.6, (k) => { k.thump(0, 60, 45, 0.12, 0.9); k.thump(0.22, 55, 42, 0.14, 0.7); }],
   medkit: [0.4, (k) => k.burst(0, 0.35, 'bandpass', 2200, 1, 0.3)],
   coffee: [0.5, (k) => k.burst(0, 0.45, 'bandpass', 600, 2, 0.35, 1500)],
+  // Hierba (roce de hojas) y suelo mojado (chapoteo corto).
+  ...Object.fromEntries([1, 2, 3].map((n) => [`grass_${n}`, [0.16, (k) => { for (let i = 0; i < 5; i++) k.burst(i * 0.014 + Math.random() * 0.012, 0.035, 'bandpass', 2200 + Math.random() * 2600, 0.8, 0.3); k.burst(0, 0.07, 'lowpass', 420, 0.7, 0.5); }]])),
+  ...Object.fromEntries([1, 2, 3].map((n) => [`wet_${n}`, [0.2, (k) => { k.burst(0, 0.1, 'bandpass', 1300 + n * 250, 1.2, 0.5, 3200); for (let i = 0; i < 4; i++) k.thump(0.03 + i * 0.03 + Math.random() * 0.01, 1500 + Math.random() * 900, 2600, 0.018, 0.12); }]])),
+  // Casquillo de latón que rebota dos o tres veces, e impacto de bala en un muro.
+  ...Object.fromEntries([1, 2, 3].map((n) => [`casing_${n}`, [0.4, (k) => { let t = 0; for (let i = 0; i < 3; i++) { k.ping(t, 3300 + n * 420 + i * 160, 0.09 - i * 0.02, 0.3 / (i + 1)); t += (0.11 + n * 0.012) / (i + 1); } }]])),
+  ...Object.fromEntries([1, 2, 3].map((n) => [`wall_${n}`, [0.3, (k) => { k.burst(0, 0.045, 'bandpass', 1500 + n * 500, 0.8, 0.8, 600); k.burst(0.02, 0.2, 'highpass', 2600, 0.6, 0.12); if (n === 3) k.chain(k.osc('sine', 3100, 0.01, 0.24, 1500), k.perc(0.01, 0.004, 0.12, 0.22)); }]])),
+  dog_yelp: [0.5, (k) => { k.groan(0, 0.22, 620, 380, [[1100, 4, 1], [2300, 5, 0.5]], 0.5, 0.5); k.groan(0.2, 0.25, 420, 210, [[900, 4, 1], [1900, 5, 0.4]], 0.3, 0.6); }],
+  // Detalles lejanos: dos o tres trinos y un perro del barrio.
+  birds: [1.6, (k) => { let t = 0.02; for (let i = 0; i < 6; i++) { const f = 2600 + Math.random() * 1500; k.chain(k.osc('sine', f, t, 0.09, f * (0.8 + Math.random() * 0.5)), k.perc(t, 0.012, 0.22, 0.075)); t += 0.1 + Math.random() * (i === 2 ? 0.5 : 0.12); } }],
+  far_dog: [1.6, (k) => { for (const t of [0, 0.34, 1.0]) k.groan(t, 0.17, 300, 200, [[800, 4, 1], [1700, 5, 0.5]], 0.6, 0.6); }],
+  // Momentos: arma nueva, plano de obra, victoria, caso resuelto y muerte.
+  acquire: [0.9, (k) => { k.click(0, 0.6, 1800); k.burst(0.09, 0.07, 'bandpass', 1500, 1.5, 0.6); k.click(0.17, 0.5); [392, 587, 784].forEach((f, i) => k.chain(k.osc('triangle', f, 0.2 + i * 0.07, 0.5), k.filter('lowpass', 2600), k.perc(0.2 + i * 0.07, 0.006, 0.26, 0.42))); }],
+  plan_open: [0.3, (k) => { k.burst(0, 0.2, 'bandpass', 1400, 0.7, 0.3, 3400); k.chain(k.osc('sine', 520, 0.05, 0.16, 780), k.perc(0.05, 0.006, 0.2, 0.14)); }],
+  plan_close: [0.28, (k) => { k.burst(0, 0.18, 'bandpass', 3000, 0.7, 0.28, 1200); k.chain(k.osc('sine', 720, 0.03, 0.15, 480), k.perc(0.03, 0.006, 0.18, 0.13)); }],
+  victory: [2.8, (k) => { k.thump(0, 90, 40, 0.9, 0.7); [[0, 196], [0, 294], [0, 392], [0.32, 233], [0.32, 349], [0.32, 466], [0.64, 262], [0.64, 392], [0.64, 523], [0.64, 659]].forEach(([t, f]) => k.chain(k.osc('sawtooth', f, t, t < 0.6 ? 0.34 : 2), k.filter('lowpass', 2300, 0.7), k.env([[t, 1e-4], [t + 0.02, 0.13], [t + (t < 0.6 ? 0.3 : 1.9), 1e-4]]))); }],
+  case_solved: [1.1, (k) => { k.thump(0, 170, 80, 0.12, 0.8); k.burst(0, 0.05, 'lowpass', 1500, 0.8, 0.6); [659, 880, 1109].forEach((f, i) => k.chain(k.osc('triangle', f, 0.16 + i * 0.09, 0.6), k.perc(0.16 + i * 0.09, 0.008, 0.25, 0.55))); }],
+  death_sting: [3.2, (k) => { k.thump(0, 75, 30, 1.6, 0.8); for (const [f, g] of [[220, 98], [233, 104], [330, 139]]) k.chain(k.osc('sawtooth', f, 0, 3, g), k.filter('lowpass', 1500, 0.8, 240, 0, 3), k.env([[0, 1e-4], [0.05, 0.22], [1.2, 0.16], [3, 1e-4]])); k.burst(0, 2.6, 'lowpass', 500, 0.6, 0.25, 90); }],
   step_1: [0.08, (k) => k.burst(0, 0.05, 'lowpass', 900, 0.7, 0.35)],
   step_2: [0.08, (k) => k.burst(0, 0.05, 'lowpass', 750, 0.7, 0.35)],
 

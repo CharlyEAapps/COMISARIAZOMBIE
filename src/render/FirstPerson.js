@@ -32,7 +32,7 @@ export function pickTarget(list, px, pz, yaw, range, angle, seen) {
     if (d > range || d < 1e-3) continue;
     const off = Math.max(0, Math.abs(wrapAngle(Math.atan2(dx, dz) - yaw)) - Math.atan2(z.radius, d));
     // A igual puntería (dos en el centro), el de delante tapa al de detrás.
-    if ((off < bestOff || (off === bestOff && best && d < best.d)) && seen(z, d)) { bestOff = off; best = { z, d }; }
+    if ((off < bestOff || (off === bestOff && best && d < best.d)) && seen(z, d)) { bestOff = off; best = { z, d, off }; }
   }
   return best;
 }
@@ -46,6 +46,8 @@ export class FirstPerson {
     this.pitch = 0;
     this.eye = new THREE.Vector3();
     this.target = null;      // zombi en la mira
+    this.onTarget = 0;       // segundos con alguien en la mira
+    this.autoFire = false;
     this.turning = 0;        // media vuelta pendiente (radianes)
     this.padTurn = 0;        // joystick derecho del mando
     this.eyeY = P.eyeHeight / config.world.characterScale; // en el espacio del personaje
@@ -65,7 +67,7 @@ export class FirstPerson {
     this._click = () => { if (this.live && !this.locked && !game.input.analog) this.capture(); };
     document.addEventListener('pointerlockchange', this._lock);
     game.canvas.addEventListener('mousedown', this._click);
-    this._off = game.bus.on('run:start', () => { this.yaw = P.startYawDeg * RAD; this.pitch = this.turning = 0; this.eye.copy(game.player.position); });
+    this._off = game.bus.on('run:start', () => { this.yaw = P.startYawDeg * RAD; this.pitch = this.turning = 0; this.eye.copy(game.player.position); this.hint(); });
   }
 
   /** ¿Se ve la partida en primera persona? (en el menú principal se queda la vista clásica) */
@@ -76,6 +78,14 @@ export class FirstPerson {
   setEnabled(on) {
     this.enabled = on;
     this.game.meta.setSetting('view', on ? 'fps' : 'clasica');
+  }
+
+  /** La primera vez en el móvil, cómo se mira y se dispara. */
+  hint() {
+    const { game } = this, s = game.meta.settings;
+    if (!this.enabled || s.fpHint || game.input.lastDevice !== 'touch') return;
+    game.meta.setSetting('fpHint', true);
+    game.hud?.toast(`👆 Desliza el pulgar derecho para mirar. ${this.auto ? 'Con un zombi en la mira, dispara solo' : 'Dispara con los botones amarillos'} (se cambia en Opciones)`, P.hintSeconds);
   }
 
   capture() {
@@ -91,8 +101,18 @@ export class FirstPerson {
   // ------------------------------------------------------------------ mirar
   turn(rad) { this.yaw = wrapAngle(this.yaw + rad); }
 
-  /** Arrastre del dedo (px). Con alguien en la mira gira más despacio: cuesta menos seguirlo. */
-  drag(px) { this.turn(-px * P.touchDegPerPx * RAD * (this.target ? P.targetFriction : 1)); }
+  /**
+   * Arrastre del dedo (px en `ms`). Despacio es preciso y rápido gira más, para darse la vuelta con
+   * un gesto. Con alguien en la mira va más lento: cuesta menos seguirlo.
+   */
+  drag(px, ms) {
+    const [v0, v1] = P.touchAccelPxPerMs, k = Math.min(1, Math.max(0, (Math.abs(px) / Math.max(ms || 16, 4) - v0) / (v1 - v0)));
+    this.turn(-px * P.touchDegPerPx * RAD * this.sensitivity * (1 + (P.touchAccelMax - 1) * k) * (this.target ? P.targetFriction + (1 - P.targetFriction) * k : 1));
+  }
+
+  /** Ajustes del jugador: velocidad de giro y disparo automático (solo táctil). */
+  get sensitivity() { return this.game.meta.settings.look ?? 1; }
+  get auto() { return this.game.meta.settings.fpFire !== 'manual'; }
 
   halfTurn() { if (!this.turning) this.turning = Math.PI; }
 
@@ -100,6 +120,7 @@ export class FirstPerson {
   sample(dt) {
     const { game } = this, { input } = game;
     this.sync();
+    this.dt = dt;
     const look = input.look; input.look = 0;
     if (!this.live) { if (this.active && (game.state !== 'playing' || game.shop.open || game.build.planning)) this.release(); return; }
     if (look) this.turn(-look * P.mouseDegPerPx * RAD);
@@ -116,6 +137,11 @@ export class FirstPerson {
     this.target = hit?.z ?? null;
     this.targetDist = hit?.d ?? 0;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    // Disparo automático: el zombi centrado, a tiro y un instante en la mira (no al barrer la vista).
+    const on = !!hit && this.live && this.auto && game.input.lastDevice === 'touch' && game.player.alive && hit.off <= P.autoFire.angleDeg * RAD && hit.d <= Math.min(range, P.autoFire.range);
+    this.onTarget = on ? this.onTarget + (this.dt || 0) : 0;
+    this.autoFire = on && this.onTarget >= P.autoFire.delay;
+    game.touch?.syncFire();
     if (hit) game.aimPoint.set(hit.z.pos.x, game.aimPoint.y, hit.z.pos.z);
     else game.aimPoint.set(p.x + s * P.aimDistance, game.aimPoint.y, p.z + c * P.aimDistance);
     // La obra de noche se hace en la casilla de delante.
@@ -138,7 +164,7 @@ export class FirstPerson {
       const rig = game.cameraRig;
       rig.lens = on ? P : null;
       rig.applyFov();
-      if (on) this.eye.copy(game.player.position); else { this.release(); this.target = null; rig.snap(game.player.position); }
+      if (on) this.eye.copy(game.player.position); else { this.release(); this.target = null; this.autoFire = false; game.touch?.syncFire(); rig.snap(game.player.position); }
     }
     const inside = on && !game.build.planning; // el plano se mira desde arriba: sin techo
     this.showArms(inside && game.player.alive);

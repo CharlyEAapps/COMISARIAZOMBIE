@@ -111,7 +111,7 @@ Mejoras de la comisaría para el turno en curso, todas visibles en el mapa:
 
 ## Menús, medallas y récords
 - **Menú principal:** empezar el turno (Enter), Tablón de la comisaría, Récords, Opciones y Controles.
-- **Primera persona (prueba):** se elige en el menú o en Opciones. En móvil, el pulgar izquierdo anda, arrastrar a la derecha gira, el botón de disparo también gira y ↩ da media vuelta; la altura del disparo la pone el juego. En PC, ratón y WASD.
+- **Primera persona (prueba):** se elige en el menú o en Opciones. En móvil, el pulgar izquierdo anda, deslizar por la mitad derecha mira sin disparar (aunque empieces sobre un botón) y ↩ da media vuelta; la altura del disparo la pone el juego. En Opciones se elige el disparo automático (con un zombi en la mira) o manual (un botón a cada lado) y la velocidad de giro. En PC, ratón y WASD.
 - **Medallas:** al acabar cada turno ganas medallas por noche sobrevivida, hitos (3, 5, 10 y 15 noches) y logros (jefe abatido, 100/300/600 bajas, combo de 30, noches sin un rasguño, casos resueltos, 25 construcciones, 5 armas usadas).
 - **Tablón de la comisaría:** mejoras permanentes que se compran con medallas: vida máxima, puntos iniciales, botiquines, empezar con escopeta, descuento en la armería, recarga más rápida, linterna más potente y barricadas gratis al empezar.
 - **Récords:** los 10 mejores turnos (puntos, noches, bajas, tiempo, arma favorita y fecha).

@@ -143,6 +143,15 @@ export class Menus {
     return `<div class="views" role="group" aria-label="Vista">${b('clasica', !fps, '🎥', 'Vista clásica')}${b('fps', fps, '👁️', 'Primera persona <small>prueba</small>')}</div>`;
   }
 
+  /** Ajustes propios de la primera persona (el disparo automático solo existe en táctil). */
+  fpsOptions() {
+    const { fp, input } = this.game;
+    if (!fp?.enabled) return '';
+    const b = (v, on, t, sub) => `<button class="${on ? 'on' : ''}" data-fire="${v}" aria-pressed="${on}">${t}<small>${sub}</small></button>`;
+    return `<label><span>👆 Velocidad de giro</span><input type="range" min="0.4" max="2" step="0.05" data-set="look" value="${fp.sensitivity}"></label>
+      ${input.lastDevice === 'touch' ? `<div class="views fire" role="group" aria-label="Disparo">${b('auto', fp.auto, 'Disparo automático', 'al apuntar a un zombi')}${b('manual', !fp.auto, 'Disparo manual', 'botón a cada lado')}</div>` : ''}`;
+  }
+
   screen_main() {
     const m = this.game.meta;
     const best = m.records[0];
@@ -208,10 +217,10 @@ export class Menus {
     return `
       <div class="menu-header"><h2>Opciones</h2></div>
       <div class="panel menu-box options">
+        ${this.viewPicker()}${this.fpsOptions()}
         ${vol('music', '🎵 Música')}${vol('sfx', '🔊 Efectos')}${vol('ambient', '🌧️ Ambiente')}${vol('master', '🎚️ General')}
         <label><span>🖥️ Calidad gráfica</span><select data-set="quality">${q}</select></label>
         <label><span>📳 Temblor de cámara</span><input type="checkbox" data-set="shake" ${s.shake === false ? '' : 'checked'}></label>
-        ${this.viewPicker()}
         ${this.game.state === STATE_MENU ? `<button class="btn danger small" data-act="reset">${this.resetArmed ? '¿Seguro? Pulsa otra vez para borrar todo' : 'Borrar el progreso (medallas, mejoras y récords)'}</button>` : ''}
       </div>
       <div class="menu-footer"><button class="btn ghost" data-act="back">Volver <span class="key">Esc</span></button></div>`;
@@ -308,7 +317,7 @@ export class Menus {
 
   // ------------------------------------------------------------------ interacción
   onClick(e) {
-    const el = e.target.closest('[data-act],[data-go],[data-buy],[data-scenario],[data-view]');
+    const el = e.target.closest('[data-act],[data-go],[data-buy],[data-scenario],[data-view],[data-fire]');
     if (!el || el.disabled) return;
     const g = this.game;
     if (el.dataset.scenario) {
@@ -320,6 +329,7 @@ export class Menus {
       return;
     }
     if (el.dataset.view) { g.fp.setEnabled(el.dataset.view === 'fps'); g.audio?.play('ui_click'); this.render(); return; }
+    if (el.dataset.fire) { g.meta.setSetting('fpFire', el.dataset.fire); g.audio?.play('ui_click'); this.render(); return; }
     if (el.dataset.go) { this.show(el.dataset.go); return; }
     if (el.dataset.buy) {
       // En el móvil, doble toque: el primero pide confirmación (las medallas no se recuperan).
@@ -359,6 +369,7 @@ export class Menus {
     const t = e.target;
     const g = this.game;
     if (t.dataset.vol) g.audio?.setVolume(t.dataset.vol, Number(t.value));
+    if (t.dataset.set === 'look') g.meta.setSetting('look', Number(t.value));
     if (t.dataset.set === 'quality' && e.type === 'change') {
       g.setQuality(t.value);
       g.meta.setSetting('quality', t.value);

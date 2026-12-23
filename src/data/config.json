@@ -497,9 +497,9 @@
     }
   },
   "firstPerson": {
-    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acerca el arma a la vista por clase [derecha negativa, arriba, delante, cabeceo, guiñada, balanceo en radianes]; sprintPose y reloadPose: lo que se añade al correr o recargar; swing: golpe cuerpo a cuerpo (alturas desde el suelo); elbow: codos respecto a los ojos; targetHeight: altura a la que se mira a cada zombi en la mira; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
+    "_comment": "Vista en primera persona. Ángulos en grados, distancias en metros. hold: cuánto se acerca el arma a la vista por clase [derecha negativa, arriba, delante, cabeceo, guiñada, balanceo en radianes]; touchAccel: el giro táctil se multiplica hasta touchAccelMax entre esas velocidades del dedo; autoFire: disparo automático con alguien en la mira; sprintPose y reloadPose: lo que se añade al correr o recargar; swing: golpe cuerpo a cuerpo (alturas desde el suelo); elbow: codos respecto a los ojos; targetHeight: altura a la que se mira a cada zombi en la mira; targetFriction: cuánto se frena el giro con alguien en la mira; shake: parte del temblor de cámara.",
     "fov": 58, "near": 0.06, "eyeHeight": 1.78, "startYawDeg": 180, "followSharpness": 28,
-    "touchDegPerPx": 0.32, "mouseDegPerPx": 0.12, "padDegPerSecond": 190, "halfTurnSeconds": 0.22, "targetFriction": 0.6,
+    "touchDegPerPx": 0.3, "touchAccelPxPerMs": [0.5, 2.2], "touchAccelMax": 1.9, "hintSeconds": 8, "autoFire": { "angleDeg": 0.8, "range": 14, "delay": 0.1 }, "mouseDegPerPx": 0.12, "padDegPerSecond": 190, "halfTurnSeconds": 0.22, "targetFriction": 0.6,
     "assistAngleDeg": 4.5, "aimDistance": 8, "buildDistance": 1.6,
     "pitchDeg": -3, "maxDownDeg": 32, "pitchSharpness": 7, "targetHeight": { "default": 1.5, "perro": 0.5, "reptador": 0.35 },
     "bob": 0.028, "shake": 0.35, "fallSeconds": 0.7, "fallHeight": 0.35, "fallRollDeg": 65,
@@ -529,7 +529,8 @@
     "cameraDistance": 17,
     "fireStickInset": 95,
     "fireGrab": 1.9,
-    "fireGrabFps": 1.25,
+    "fireGrabFps": 0.8,
+    "tapSlop": 12,
     "buildDistance": 1.6,
     "buildFollowDeadZone": 0.2
   },

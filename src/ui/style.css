@@ -855,8 +855,23 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
 .fp-cross.on { filter: drop-shadow(0 0 1px #000) sepia(1) saturate(12) hue-rotate(-38deg) brightness(0.9); transform: scale(0.8); }
 .fps .fp-cross { display: block; }
 .fps.in-menu .fp-cross, .fps.planning .fp-cross { display: none; }
-.tb-turn { display: none; right: calc(var(--sr) + 214px); bottom: calc(var(--sb) + 8px); width: 48px; height: 48px; }
+/* Táctil en primera persona: el centro de la mitad derecha queda libre para mirar. Botones en fila
+   abajo y disparo pequeño junto al borde. */
+.tb-turn, .tb-fire2 { display: none; }
 .fps .tb-turn { display: flex; }
+.fps .tb-reload, .fps .tb-grenade, .fps .tb-medkit, .fps .tb-turn { width: 48px; height: 48px; bottom: calc(var(--sb) + 10px); font-size: 19px; }
+.fps .tb-reload { right: calc(var(--sr) + 14px); }
+.fps .tb-grenade { right: calc(var(--sr) + 72px); }
+.fps .tb-medkit { right: calc(var(--sr) + 130px); }
+.fps .tb-turn { right: calc(var(--sr) + 188px); }
+.fps .tb-use { right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 164px); width: 56px; height: 56px; }
+.fps .stick-right.fixed { width: 74px; height: 74px; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 74px); }
+.fps .stick-right .stick-knob, .tb-fire2::before { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; box-shadow: none;
+  background: radial-gradient(circle, #16181e 0 4px, transparent 5px 10px, #16181e 11px 13px, transparent 14px), rgba(232, 178, 58, 0.8); }
+.fps .touch-layer.manual-fire .stick-right.fixed { width: 84px; height: 84px; opacity: 0.85; }
+.fps .touch-layer.manual-fire .tb-use { bottom: calc(var(--sb) + 172px); }
+.fps .touch-layer.manual-fire .tb-fire2 { display: flex; left: calc(var(--sl) + 112px); top: calc(var(--st) + 74px); width: 52px; height: 52px; }
+.fps .touch-layer.building .tb-fire2, .fps .touch-layer.shop-open .tb-fire2 { display: none; }
 .fps .touch-layer.building .tb-turn, .fps .touch-layer.shop-open .tb-turn { display: none; }
 .views { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .views button { min-height: 42px; padding: 6px 8px; font: 700 14px var(--font); color: var(--hud-dim); background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 12px; cursor: pointer; }
@@ -866,3 +881,4 @@ table.records td.ini { font: 800 14px ui-monospace, Consolas, monospace; color: 
 .fps .hurt-dir.top, .fps .hurt-dir.bottom { height: 24%; }
 .fps .hurt-dir.left, .fps .hurt-dir.right { width: 20%; }
 .fps .hurt { filter: opacity(0.45); }
+.views.fire small { display: block; font-size: 11px; }

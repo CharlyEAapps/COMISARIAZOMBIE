@@ -3,7 +3,8 @@ import config from '../src/data/config.json';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import weapons from '../src/data/weapons.json';
-import { viewToWorld, pickTarget, wrapAngle } from '../src/render/FirstPerson.js';
+import { FirstPerson, viewToWorld, pickTarget, wrapAngle } from '../src/render/FirstPerson.js';
+import { TouchControls } from '../src/input/TouchControls.js';
 import { HANDS, FOREARMS } from '../src/render/gfx/HandsData.js';
 import { HandsRig } from '../src/render/gfx/HandsRig.js';
 import { NB, parseCharacters } from '../src/render/gfx/Characters.js';
@@ -93,4 +94,53 @@ describe('Primera persona: manos y armas', () => {
     expect(at({ belt: 0, mag: 0.1, hasMag: false })[0]).toBe('guardamanos');
   });
   it('los ángulos dan la vuelta', () => { expect(wrapAngle(3 * Math.PI)).toBeCloseTo(Math.PI); });
+});
+
+describe('Primera persona: mirar y disparar en el móvil', () => {
+  const F = FirstPerson.prototype, C = TouchControls.prototype;
+  const gun = () => { const held = new Set(); return { held, lastDevice: 'touch', hold: (a) => held.add(a), release: (a) => held.delete(a) }; };
+  /** Controles táctiles mínimos, con el giro acumulado en `turned`. */
+  const touch = () => {
+    const input = gun(), t = { turned: 0, input, looks: new Map(), sticks: new Map(), buildTouch: -1, firing: false, knobR: { classList: { toggle() {} } } };
+    t.game = { fp: { live: true, autoFire: false, drag: (px) => { t.turned += px; } } };
+    for (const k of ['startLook', 'endLook', 'syncFire', 'onMove', 'onUp']) t[k] = C[k];
+    return t;
+  };
+  const ev = (x, ms = 0, id = 1) => ({ pointerId: id, clientX: x, timeStamp: ms, preventDefault() {} });
+
+  it('mirar no dispara; el botón de disparo, sí, y también deja mirar', () => {
+    const t = touch();
+    t.startLook(ev(500), { fire: false, tap: null, free: true }); t.onMove(ev(560, 16));
+    expect(t.turned).toBe(60); expect(t.input.held.has('fire')).toBe(false);
+    t.startLook(ev(780, 0, 2), { fire: true, tap: null, free: true }); expect(t.input.held.has('fire')).toBe(true);
+    t.onMove(ev(770, 16, 2)); expect(t.turned).toBe(50);
+    t.onUp(ev(770, 32, 2)); expect(t.input.held.has('fire')).toBe(false);
+    expect(t.looks.size).toBe(1); // el otro dedo sigue mirando
+  });
+  it('un botón actúa con un toque, pero no si el gesto era para mirar', () => {
+    const t = touch(); let n = 0;
+    t.startLook(ev(700), { fire: false, tap: () => n++, free: false }); t.onMove(ev(705, 16)); t.endLook(1, true);
+    expect([n, t.turned]).toEqual([1, 0]);
+    t.startLook(ev(700), { fire: false, tap: () => n++, free: false }); t.onMove(ev(660, 16)); t.onMove(ev(640, 32)); t.endLook(1, true);
+    expect([n, t.turned]).toEqual([1, -20]);
+  });
+  it('un gesto rápido gira más que uno lento de la misma longitud, y la velocidad se ajusta', () => {
+    const turn = (px, ms, look) => { let a = 0; F.drag.call({ target: null, sensitivity: look, turn: (r) => { a += r; } }, px, ms); return Math.abs(a); };
+    expect(turn(40, 10, 1)).toBeGreaterThan(turn(40, 200, 1) * 1.5);
+    expect(turn(40, 200, 2)).toBeCloseTo(turn(40, 200, 1) * 2);
+  });
+  it('el disparo automático espera a tener al zombi centrado y a tiro, y se puede quitar', () => {
+    const A = config.firstPerson.autoFire;
+    const run = (z, { auto = true, time = 1, range = 35, device = 'touch' } = {}) => {
+      const me = { yaw: Math.PI, live: true, auto, dt: time, onTarget: 0, _seen: () => true, game: { player: { alive: true, position: { x: 0, z: 0 } }, build: {}, zombies: { active: [z] }, input: { lastDevice: device }, aimPoint: { y: 1, set() {} }, groundPoint: { set() {} } } };
+      F.aim.call(me, range); return me.autoFire;
+    };
+    expect(run(zombie(0, -5))).toBe(true);
+    expect(run(zombie(0, -5), { time: A.delay / 2 })).toBe(false); // al barrer la vista no dispara
+    expect(run(zombie(0, -A.range - 1))).toBe(false);
+    expect(run(zombie(0, -5), { range: 2 })).toBe(false); // fuera del alcance del arma
+    expect(run(zombie(0, 5))).toBe(false);
+    expect(run(zombie(0, -5), { auto: false })).toBe(false);
+    expect(run(zombie(0, -5), { device: 'mouse' })).toBe(false);
+  });
 });
